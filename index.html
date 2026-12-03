@@ -1278,8 +1278,8 @@ body.v140-ready #v140Nav.v140-nav>button{min-width:0!important;max-width:100%;wh
 <div id="v14034SeasonHub" class="v14034-season-hub" hidden aria-label="공식 리그 시즌 선택">
  <div class="v14034-season-heading"><div><small>OFFICIAL LEAGUE</small><h2>시즌 기록</h2></div><button type="button" class="v14034-subtle" data-v14034-archive>시즌 아카이브 보기</button></div>
  <div class="v14034-season-switch" role="group" aria-label="시즌 구분">
-  <button type="button" data-v14034-season="season3" aria-pressed="true"><span class="v14034-season-num">SEASON 03</span><strong>종료</strong><small>최종 순위 · 경기 · 컵대회</small></button>
-  <button type="button" data-v14034-season="season4" aria-pressed="false"><span class="v14034-season-num">SEASON 04</span><strong>준비 중</strong><small>개막 전 · 공식 성적 없음</small></button>
+  <button type="button" data-v14034-season="season4" aria-pressed="true"><span class="v14034-season-num">SEASON 04</span><strong>진행 중</strong><small>현재 운영 시즌 · 공식 경기</small></button>
+  <button type="button" data-v14034-season="season3" aria-pressed="false"><span class="v14034-season-num">SEASON 03</span><strong>종료</strong><small>최종 순위 · 경기 · 컵대회</small></button>
  </div>
 </div>
 <section id="v14034Season4" class="section v140-custom" aria-label="시즌 4 준비 현황">
@@ -4683,8 +4683,8 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
  const root=document.body,nav=document.getElementById('v140Nav'),sub=document.getElementById('v140Sub'),pick=document.getElementById('v1271SeasonPicker');
  const legacyNav=document.querySelector('nav.tabs');
  if(!nav||!sub||!pick||!legacyNav)return;
- const subsections={league:[['home','시즌 3 홈'],['standings','최종 순위'],['fixtures','공식 경기'],['tournament','컵대회']],friendly:[['home','친선 홈'],['fixtures','경기'],['rivalry','전력 분석'],['standings','친선 통계']]};
- let current='home',leagueTab='home',friendlyTab='home',lastFriendlyTime=0;
+ const subsections={league:[['home','리그 홈'],['standings','순위표'],['fixtures','경기 결과'],['tournament','컵대회']],season4:[['s4-overview','리그 홈'],['s4-standings','순위표'],['s4-matches','경기 결과'],['s4-cups','컵대회'],['s4-profiles','선수 프로필'],['s4-awards','개인 기록'],['s4-operations','운영 관리']],friendly:[['home','친선 홈'],['fixtures','경기'],['rivalry','전력 분석'],['standings','친선 통계']]};
+ let current='home',leagueTab='season4',friendlyTab='home',lastFriendlyTime=0;
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const selectLegacy=id=>{const btn=legacyNav.querySelector(`[data-tab="${id}"]`);if(btn)btn.click();else if(typeof window.activate==='function')window.activate(id);};
  function setSeason(val){
@@ -4699,15 +4699,17 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    const hub=document.getElementById('v14034SeasonHub');if(hub)hub.hidden=section!=='league';
    const s4=section==='league'&&tab==='season4';
    hub?.querySelectorAll('[data-v14034-season]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v14034Season===(s4?'season4':'season3'))));
-   sub.hidden=!(section==='league'||section==='friendly')||s4;sub.replaceChildren();
-   for(const [id,name] of (subsections[section]||[])){
+   sub.hidden=!(section==='league'||section==='friendly');sub.replaceChildren();
+   for(const [id,name] of (s4?subsections.season4:(subsections[section]||[]))){
+     if(id==='s4-operations'&&window.v148IsAdmin!==true)continue;
      const btn=document.createElement('button');btn.type='button';btn.textContent=name;btn.dataset.v140Child=id;
-     btn.setAttribute('aria-pressed',String(id===tab));sub.appendChild(btn);
+     btn.setAttribute('aria-pressed',String(s4?id==='s4-'+(window.v148CurrentTab||'overview'):id===tab));sub.appendChild(btn);
    }
  }
  function navigate(section,tab){
    if(!['home','league','friendly','players','hall','news'].includes(section))section='home';
    current=section;
+   if(section==='league'&&(!tab||tab===''))tab=leagueTab||'season4';
    if(section==='home')custom('v140Portal');
    else if(section==='players'){custom('v140People');roster();}
    else if(section==='hall'){if(pick.value!=='live')setSeason('live');selectLegacy('halloffame');}
@@ -4812,8 +4814,8 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    adminShortcut.addEventListener('click',()=>{if(!originalAdmin.hidden)originalAdmin.click();});
  }
  window.v143Navigate=navigate;
- nav.addEventListener('click',e=>{const b=e.target.closest('[data-v140-main]');if(b)navigate(b.dataset.v140Main);});
- sub.addEventListener('click',e=>{const b=e.target.closest('[data-v140-child]');if(b)navigate(current,b.dataset.v140Child);});
+ nav.addEventListener('click',e=>{const b=e.target.closest('[data-v140-main]');if(b)navigate(b.dataset.v140Main,b.dataset.v140Main==='league'?'season4':undefined);});
+ sub.addEventListener('click',e=>{const b=e.target.closest('[data-v140-child]');if(!b)return;if(current==='league'&&b.dataset.v140Child.startsWith('s4-')){window.v148SelectTab?.(b.dataset.v140Child.slice(3));paint('league','season4');return;}navigate(current,b.dataset.v140Child);});
  document.addEventListener('click',e=>{
    const route=e.target.closest('[data-v140-route]');if(route){const [section,tab]=route.dataset.v140Route.split(':');navigate(section,tab);return;}
    if(e.target.closest('[data-v141-my-profile]')){const member=typeof v115Member!=='undefined'?v115Member?.player_name:null;if(member&&players().includes(member)&&typeof renderProfile==='function')renderProfile(member);return;}
@@ -4841,7 +4843,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
  // If an in-page link switches the legacy view, retain the four-menu navigation.
  legacyNav.addEventListener('click',e=>{
    const btn=e.target.closest('button[data-tab]');if(!btn)return;
-   if(current==='league'){leagueTab=btn.dataset.tab;paint('league',leagueTab);}
+   if(current==='league'&&leagueTab!=='season4'){leagueTab=btn.dataset.tab;paint('league',leagueTab);}
    else if(current==='friendly'){friendlyTab=btn.dataset.tab;paint('friendly',friendlyTab);}
  });
  root.classList.add('v140-ready');
@@ -5076,6 +5078,14 @@ body.v144-active #v14034Season4 .v14034-prep-grid,body.v144-active #v14034Season
 @media(max-width:630px){.v144-wrap{padding:12px}.v144-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v144-game{grid-template-columns:minmax(0,1fr) 95px minmax(0,1fr);gap:4px;font-size:11px}.v144-game .v144-edit{grid-column:1/-1;justify-content:center}.v144-game input{width:45px}.v144-table{min-width:380px}}
 </style>
 
+<style id="v1481Style">
+/* Shared league subnavigation in the same top location for both official seasons. */
+#v140Sub:has([data-v140-child^="s4-"]){display:flex;flex-wrap:wrap;gap:7px}
+#v140Sub [data-v140-child^="s4-"]{flex:1 1 auto;min-width:105px}
+#v140Sub [data-v140-child^="s4-"][hidden]{display:none!important}
+body.v140-ready #v14034SeasonHub .v14034-season-heading h2::after{content:' · 현재 시즌 우선';font-size:12px;color:#d6bd87;font-weight:500}
+@media(max-width:640px){#v140Sub [data-v140-child^="s4-"]{min-width:calc(33% - 7px);font-size:12px;padding:9px 5px}}
+</style>
 <style id="v148Style">
 /* V14.8: Season 4 portal layout; older seasons, Supabase writes and history are untouched. */
 #v14034Season4 .v14034-prep-head{border-bottom:1px solid #34536d;padding-bottom:13px;margin-bottom:15px}
@@ -5317,11 +5327,20 @@ Match ID: ${l.match_id}
   const selectionNote=document.querySelector('[data-v14034-season="season4"] small');if(selectionNote&&season)selectionNote.textContent='독립 순위 · 공식 경기 · 컵대회';
   const oldPrep=target.querySelector('.v14034-prep-head small');if(oldPrep&&season)oldPrep.textContent='SEASON 04 · '+String(season.status).toUpperCase();
   if(!season){area.append(adminOps());return;}
-  const nav=el('div','v148-nav');nav.setAttribute('role','group');nav.setAttribute('aria-label','시즌 4 메뉴');
-  for(const [id,label] of [['overview','리그 홈'],['standings','순위표'],['matches','경기 결과'],['cups','컵대회'],['profiles','선수 프로필'],['awards','개인 기록'],['operations','운영 관리']]){
-   if(id==='operations'&&!admin)continue;
-   const b=createButton(label,()=>{view=id;render();});b.setAttribute('aria-pressed',String(view===id));nav.append(b);
-  }area.append(nav);
+  // V14.8.1: Season 4 uses the shared top navigation (#v140Sub), not nested tabs.
+  window.v148CurrentTab=view;
+  window.v148IsAdmin=admin;
+  const topSub=document.getElementById('v140Sub');
+  if(topSub&&document.querySelector('#v140Nav [data-v140-main="league"][aria-current="page"]')&&document.querySelector('[data-v14034-season="season4"][aria-pressed="true"]')){
+   if(admin&&!topSub.querySelector('[data-v140-child="s4-operations"]')){
+    const operations=el('button','','운영 관리');operations.type='button';operations.dataset.v140Child='s4-operations';
+    operations.onclick=()=>{window.v148SelectTab?.('operations');};topSub.append(operations);
+   }
+   topSub.querySelectorAll('[data-v140-child^="s4-"]').forEach(b=>{
+    b.hidden=b.dataset.v140Child==='s4-operations'&&!admin;
+    b.setAttribute('aria-pressed',String(b.dataset.v140Child==='s4-'+view));
+   });
+  }
   const regular=matches.filter(m=>m.phase==='regular'),done=regular.filter(m=>m.home_score!==null&&m.away_score!==null).length;
   const stats=el('div','v144-grid');for(const [l,v] of [['참가자',(season.participants||[]).length],['정규 경기',`${done} / ${regular.length}`],['운영 상태',label(season.status)]]){
    const box=el('div','v144-kpi');box.append(el('span','',l),el('strong','',v));stats.append(box);
@@ -5338,6 +5357,11 @@ Match ID: ${l.match_id}
   if(season.status==='completed')content.append(el('p','v144-note','시즌 종료 · 공식 기록은 읽기 전용으로 고정되었습니다.'));
   queueMicrotask(()=>window.v147PaintMedia?.());
  }
+ window.v148SelectTab=function(tab){
+  const allowed=['overview','standings','matches','cups','profiles','awards','operations'];
+  if(!allowed.includes(tab)||(tab==='operations'&&!admin))return;
+  view=tab;render();
+ };
  // Historical profile integration; never rewrites V14.2's S3 career data.
  const oldCareer=window.v142LoadCareer;
  if(typeof oldCareer==='function')window.v142LoadCareer=async function(name){const prior=oldCareer(name);
@@ -5458,8 +5482,8 @@ Match ID: ${l.match_id}
  document.addEventListener('click',event=>{
    if(restoring)return;
    const el=event.target;
-   const main=el.closest('[data-v140-main]');if(main){const section=main.dataset.v140Main;setTimeout(()=>{lastBase={section,tab:'home'};setHash(pageRoute(section,'home'))},0);return;}
-   const sub=el.closest('[data-v140-child]');if(sub){const section=document.querySelector('#v140Nav [aria-current="page"]')?.dataset.v140Main||lastBase.section;const tab=sub.dataset.v140Child;setTimeout(()=>{lastBase={section,tab};setHash(pageRoute(section,tab))},0);return;}
+   const main=el.closest('[data-v140-main]');if(main){const section=main.dataset.v140Main;const tab=section==='league'?'season4':'home';setTimeout(()=>{lastBase={section,tab};setHash(pageRoute(section,tab))},0);return;}
+   const sub=el.closest('[data-v140-child]');if(sub){const section=document.querySelector('#v140Nav [aria-current="page"]')?.dataset.v140Main||lastBase.section;const tab=sub.dataset.v140Child.startsWith('s4-')?'season4':sub.dataset.v140Child;setTimeout(()=>{lastBase={section,tab};setHash(pageRoute(section,tab))},0);return;}
    const season=el.closest('[data-v14034-season]');if(season){const tab=season.dataset.v14034Season==='season4'?'season4':'home';setTimeout(()=>{lastBase={section:'league',tab};setHash(make('league',tab))},0);return;}
    const route=el.closest('[data-v140-route]');if(route){const [section,tab]=route.dataset.v140Route.split(':');setTimeout(()=>{lastBase={section,tab};setHash(pageRoute(section,tab))},0);return;}
    const match=el.closest('[data-v141-match-id]');if(match){const id=match.dataset.v141MatchId;setTimeout(()=>setHash('#/friendly/matches/'+encode(id)),20);return;}
