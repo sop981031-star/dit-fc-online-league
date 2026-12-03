@@ -1242,6 +1242,29 @@ body.v140-ready #v140Nav.v140-nav>button{min-width:0!important;max-width:100%;wh
 <link rel="apple-touch-icon" href="./assets/dit-fc-192.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./assets/dit-fc-192.png">
   <meta name="dit-fc-release" content="14.6.0-smart-friendly-sync">
+
+<style id="v149ActualSharedPageLayout">
+/* V14.9: both seasons use the exact same .wrap, .section and global nav DOM. */
+body.v149-season4 #home > :not(#v144Panel),
+body.v149-season4 #standings > :not(#v144Panel),
+body.v149-season4 #fixtures > :not(#v144Panel),
+body.v149-season4 #tournament > :not(#v144Panel){display:none!important}
+body:not(.v149-season4) #v144Panel{display:none!important}
+body.v149-season4 #v144Panel{display:block!important;width:100%;max-width:100%;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;min-width:0}
+body.v149-season4 #v144Panel>.v148-header{border:0!important;border-bottom:1px solid var(--line,#31465d)!important;background:transparent!important;padding:0 0 13px!important;margin:0 0 17px!important;border-radius:0!important;box-shadow:none!important}
+body.v149-season4 #v144Panel>.v148-header h3{font-size:clamp(21px,2.4vw,29px)!important;line-height:1.25}
+body.v149-season4 #v144Panel>.v148-header p{font-size:12px;margin-top:6px}
+body.v149-season4 #v144Panel>.v144-note{margin:0 0 13px}
+body.v149-season4 #v144Panel>.v144-grid{margin:0 0 18px;gap:12px}
+body.v149-season4 #v144Panel .v148-panel{min-width:0;width:100%}
+body.v149-season4 #v144Panel .v144-card,
+body.v149-season4 #v144Panel .v1482-cup-section{min-width:0}
+body.v149-season4 #v144Panel .v1482-cups{width:100%}
+/* Avoid nested dashboard card border: S3 page sections are direct children of the same wrapper. */
+body.v149-season4 #v144Panel .v148-dashboard{width:100%}
+/* Ensure Season 4 league views remain within the exact same desktop content width as S3. */
+@media(max-width:680px){body.v149-season4 #v144Panel{padding:0!important}body.v149-season4 #v144Panel>.v144-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head><body>
 <header><div class="head"><div class="brand"><div class="logo">DIT</div><div><h1>DIT FC ONLINE LEAGUE</h1><small>OFFICIAL LEAGUE PORTAL</small></div></div><div class="headright"><div class="v128-season-selector"><label for="v1271SeasonPicker" class="v128-label">시즌</label><select id="v1271SeasonPicker" class="field" aria-label="조회 시즌"><option value="live">시즌 3</option></select></div><span class="status" id="adminStatus">일반 모드</span><div class="v118-account-shell"><button type="button" class="v118-account-trigger" id="v118AccountTrigger" aria-expanded="false" aria-controls="v118AccountMenu">☰ <span id="v118AccountLabel">내 계정</span> ▾</button><div class="v118-account-menu v12823-account-menu" id="v118AccountMenu" hidden role="group" aria-label="계정 및 운영 메뉴">
 <div class="v12823-menu-top"><strong>계정 및 운영</strong><span>참가자 설정 · 운영 도구</span></div>
@@ -1282,7 +1305,7 @@ body.v140-ready #v140Nav.v140-nav>button{min-width:0!important;max-width:100%;wh
   <button type="button" data-v14034-season="season3" aria-pressed="false"><span class="v14034-season-num">SEASON 03</span><strong>종료</strong><small>최종 순위 · 경기 · 컵대회</small></button>
  </div>
 </div>
-<section id="v14034Season4" class="section v140-custom" aria-label="시즌 4 준비 현황">
+<section id="v14034Season4" class="section v140-custom" aria-label="시즌 4 공식 운영 데이터">
  <div class="v14034-prep-head"><div><small>SEASON 04 · UPCOMING</small><h2>시즌 4</h2><p>시즌 준비 중 · 공식 경기와 순위는 개막 이후 표시됩니다.</p></div><span class="v14034-status-chip">준비 중</span></div>
  <div class="v14034-prep-grid">
   <article class="v14034-info"><small>운영 상태</small><strong id="v14034S4Status">조회 중</strong><p id="v14034S4Note">준비 중인 시즌의 상태를 확인합니다.</p></article>
@@ -4713,21 +4736,25 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    if(!['home','league','friendly','players','hall','news'].includes(section))section='home';
    current=section;
    if(section==='league'&&(!tab||tab===''))tab=leagueTab||'season4';
-   if(section==='home')custom('v140Portal');
-   else if(section==='players'){custom('v140People');roster();}
-   else if(section==='hall'){if(pick.value!=='live')setSeason('live');selectLegacy('halloffame');}
-   else if(section==='news')custom('v143NewsArchive');
+   if(section==='home'){root.classList.remove('v149-season4');custom('v140Portal');}
+   else if(section==='players'){root.classList.remove('v149-season4');custom('v140People');roster();}
+   else if(section==='hall'){root.classList.remove('v149-season4');if(pick.value!=='live')setSeason('live');selectLegacy('halloffame');}
+   else if(section==='news'){root.classList.remove('v149-season4');custom('v143NewsArchive');}
    else if(section==='league'){
      leagueTab=tab||leagueTab;
      // A preparation page, not a Season 4 league-state or fixture view.
      if(leagueTab==='season4'){
-       custom('v14034Season4');refreshSeasonStatus();
+       if(typeof window.v149SwitchS4==='function')window.v149SwitchS4(window.v148CurrentTab||'overview');
+       else custom('v14034Season4');
+       refreshSeasonStatus();
      }else{
        // Existing Season 3 state stays the read-only historical presentation.
+       document.body.classList.remove('v149-season4');
        if(pick.value!=='live')setSeason('live');
        selectLegacy(leagueTab);
      }
    }else{
+     root.classList.remove('v149-season4');
      friendlyTab=tab||friendlyTab;
      if(pick.value!=='preseason')setSeason('preseason');
      if(friendlyTab==='rivalry'){
@@ -4818,7 +4845,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
  }
  window.v143Navigate=navigate;
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-v140-main]');if(b)navigate(b.dataset.v140Main,b.dataset.v140Main==='league'?'season4':undefined);});
- sub.addEventListener('click',e=>{const b=e.target.closest('[data-v140-child]');if(!b)return;if(current==='league'&&b.dataset.v140Child.startsWith('s4-')){window.v148SelectTab?.(b.dataset.v140Child.slice(3));paint('league','season4');return;}navigate(current,b.dataset.v140Child);});
+ sub.addEventListener('click',e=>{const b=e.target.closest('[data-v140-child]');if(!b)return;if(current==='league'&&b.dataset.v140Child.startsWith('s4-')){const requested=b.dataset.v140Child.slice(3);window.v148SelectTab?.(requested);window.v149SwitchS4?.(requested);paint('league','season4');return;}navigate(current,b.dataset.v140Child);});
  document.addEventListener('click',e=>{
    const route=e.target.closest('[data-v140-route]');if(route){const [section,tab]=route.dataset.v140Route.split(':');navigate(section,tab);return;}
    if(e.target.closest('[data-v141-my-profile]')){const member=typeof v115Member!=='undefined'?v115Member?.player_name:null;if(member&&players().includes(member)&&typeof renderProfile==='function')renderProfile(member);return;}
@@ -5498,10 +5525,24 @@ Match ID: ${l.match_id}
   if(season.status==='completed')content.append(el('p','v144-note','시즌 종료 · 공식 기록은 읽기 전용으로 고정되었습니다.'));
   queueMicrotask(()=>window.v147PaintMedia?.());
  }
+ // V14.9: Render Season 4 into the *same four legacy page sections* used by Season 3.
+ // No data copies; the v144 module still owns all reads and writes.
+ const v149SectionByView={overview:'home',standings:'standings',matches:'fixtures',cups:'tournament',operations:'home'};
+ window.v149SwitchS4=function(requested){
+  const which=v149SectionByView[requested]||'home';
+  const shared=document.getElementById(which);
+  if(!shared)return;
+  if(panel.parentElement!==shared)shared.appendChild(panel);
+  document.body.classList.add('v149-season4');
+  document.querySelectorAll('.section').forEach(node=>node.classList.toggle('active',node===shared));
+  // Page metadata is shared; only the selected season / data differs.
+  panel.dataset.v149Page=which;
+ };
  window.v148SelectTab=function(tab){
   const allowed=['overview','standings','matches','cups','operations'];
   if(!allowed.includes(tab)||(tab==='operations'&&!admin))return;
   view=tab;render();
+  if(document.body.classList.contains('v149-season4'))window.v149SwitchS4(tab);
  };
  // Historical profile integration; never rewrites V14.2's S3 career data.
  const oldCareer=window.v142LoadCareer;
