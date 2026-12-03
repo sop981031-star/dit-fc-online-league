@@ -1829,9 +1829,11 @@ function v1402ArrangeProfile(name){
  const summary=document.createElement('div');summary.id='v1402FriendlySummary';summary.className='v1402-friendly-summary';summary.setAttribute('aria-live','polite');summary.textContent='친선전 기록을 불러오는 중…';panels.friendly.append(summary);
  if(rivalry)panels.friendly.append(rivalry);
  const offhead=document.createElement('div');offhead.className='v1402-tab-intro';offhead.innerHTML='<strong>OFFICIAL LEAGUE</strong><span>공식 시즌 전적 · 친선전 미포함</span>';panels.official.append(offhead);
- const seasonTitle=document.createElement('div');seasonTitle.className='v1402-season-title';seasonTitle.innerHTML='<b>SEASON 03</b><span>종료 · 공식 기록</span>';panels.official.append(seasonTitle);
- const career=document.createElement('div');career.id='v142Career';career.className='v142-career';career.textContent='시즌별 기록을 확인하는 중…';panels.official.append(career);
- for(const x of [metrics,overview,progress,...official])if(x)panels.official.append(x);
+ const career=document.createElement('div');career.id='v142Career';panels.official.append(career);
+ const legacy=document.createElement('div');legacy.id='profileSeason3';
+ for(const x of [metrics,overview,progress,...official])if(x)legacy.append(x);
+ if(state.matches.length&&state.matches.every(done))overview?.remove();
+ panels.official.append(legacy);
  const squadhead=document.createElement('div');squadhead.className='v1402-tab-intro';squadhead.innerHTML='<strong>MY SQUAD</strong><span>주력 선수 · 현재 저장된 FC 온라인 선수단</span>';panels.squad.append(squadhead);
  for(const x of [signature,squad])if(x)panels.squad.append(x);
  shell.append(nav,...Object.values(panels));
@@ -1842,7 +1844,7 @@ function v1402ArrangeProfile(name){
  };
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-v1402-tab]');if(b)open(b.dataset.v1402Tab);});
  nav.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;const bs=[...nav.querySelectorAll('button')],current=bs.indexOf(document.activeElement);let next=e.key==='Home'?0:e.key==='End'?bs.length-1:(current+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;e.preventDefault();bs[next].focus();open(bs[next].dataset.v1402Tab);});
- open('friendly');
+ open(location.hash.startsWith('#/friendly')?'friendly':'official');
 }
 
 function renderProfile(name){
@@ -1902,7 +1904,7 @@ function renderProfile(name){
       <div class="v6-profile-metric"><small>골득실</small><strong>${season3Row.gd>0?'+':''}${season3Row.gd}</strong></div>
       <div class="v6-profile-metric"><small>정규리그 경기 수</small><strong>${season3Row.mp}</strong></div>
     </div>
-    ${state.matches.every(done)?`<div class="v114-overview" aria-label="정규리그 완료"><div><small>SEASON 03 · LEAGUE COMPLETE</small><strong>정규리그 9경기 완료</strong><div class="note" style="margin-top:5px">시즌 3 정규리그 최종 기록입니다.</div></div><div class="v114-count">✓</div></div>`:`<div class="v114-overview" aria-label="잔여 경기 요약"><div><small>REMAINING FIXTURES · 정규리그</small><strong>잔여 경기 ${remainingFixtures.length} / ${playerFixtures.length}</strong><div class="note" style="margin:5px 0 0">완료 ${completedFixtures}경기 · 남은 상대 ${remainingFixtures.length}명</div></div><div class="v114-count">${remainingFixtures.length}<span style="font-size:12px;color:#cfba96;margin-left:3px">경기</span></div></div>
+    ${state.matches.every(done)?`<div class="v114-overview" aria-label="정규리그 완료"><div><small>SEASON 03 · LEAGUE COMPLETE</small><strong>정규리그 ${completedFixtures}경기 완료</strong><div class="note" style="margin-top:5px">시즌 3 정규리그 최종 기록입니다.</div></div><div class="v114-count">✓</div></div>`:`<div class="v114-overview" aria-label="잔여 경기 요약"><div><small>REMAINING FIXTURES · 정규리그</small><strong>잔여 경기 ${remainingFixtures.length} / ${playerFixtures.length}</strong><div class="note" style="margin:5px 0 0">완료 ${completedFixtures}경기 · 남은 상대 ${remainingFixtures.length}명</div></div><div class="v114-count">${remainingFixtures.length}<span style="font-size:12px;color:#cfba96;margin-left:3px">경기</span></div></div>
     <div class="v114-progress" role="progressbar" aria-valuenow="${completedFixtures}" aria-valuemin="0" aria-valuemax="${playerFixtures.length}" aria-label="리그 경기 완료 진행률"><span style="width:${completedRatio}%"></span></div>
     <div class="v6-profile-block"><h3>🗓 잔여 경기 · 아직 만나지 않은 상대</h3><div class="v114-fixtures">${remainingMarkup}</div><p class="v6-hint">상대를 선택하면 해당 미완료 경기로 이동합니다. 경기 점수가 등록되면 목록에서 자동 제외됩니다.</p></div>`}
     ${signatureProfileHTML(name)}
@@ -1912,19 +1914,7 @@ function renderProfile(name){
     <div class="v6-profile-block"><h3>시즌 3 컵대회 경기 기록</h3><div class="v6-history">${cups.join('')||'<p class="note">아직 기록된 컵 대회 경기가 없습니다.</p>'}</div></div>
     <div class="v6-profile-block"><h3>시즌 3 정규리그 경기 기록</h3><div class="v6-history">${history}</div></div>`;
   v1402ArrangeProfile(name);
-  if(!row){
-    const panel=document.querySelector('#v1402-panel-official');
-    if(panel){
-      for(const child of [...panel.children]){
-        if(child.classList?.contains('v1402-tab-intro')||child.id==='v142Career')continue;
-        child.hidden=true;
-      }
-      const note=document.createElement('p'); note.className='note v1461-new-member-note';
-      note.textContent='시즌 3 참가 이력이 없습니다. 시즌 4 기록은 해당 시즌 운영 화면에서 확인할 수 있습니다.';
-      panel.prepend(note);
-    }
-  }
-  window.v142LoadCareer?.(name);
+  window.v142LoadCareer?.(name,!!row);
   document.getElementById('profileOverlay').style.display='flex';
   window.v1294LoadProfile?.(name);
   window.v1305ShowProfile?.(name);
@@ -4981,6 +4971,11 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
 .v142-directory-link h3{margin:5px 0!important;color:#f2daa4;font-size:17px}
 .v142-directory-link p{font-size:12px;margin:5px 0 0;color:#adc4d8}
 .v142-directory-link button{min-height:43px}
+.profile-seasons{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.profile-seasons button{color:#d7e6f1;background:#132e45;border:1px solid #496177;border-radius:8px;padding:9px 16px;min-height:40px;font-weight:700;cursor:pointer}
+.profile-seasons button[aria-pressed=true]{color:#172330;background:#dbc18a;border-color:#dbc18a}
+.profile-season-body{display:grid;gap:12px}.profile-season-body h3{margin:0 0 8px}
+#profileSeason3[hidden],.profile-season-body[hidden]{display:none}
 .v142-career{margin:12px 0 15px;display:grid;gap:9px}
 .v142-career-status{margin:0;padding:12px;border:1px dashed #54718d;border-radius:10px;font-size:12px;color:#b8cce1;line-height:1.6}
 .v142-career-card{padding:13px 14px;border:1px solid #365a76;border-radius:12px;background:#102d44}
@@ -5021,41 +5016,117 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    })();
    try{return await pending;}finally{pending=null;}
  }
- function message(target,msg){target.replaceChildren();const p=document.createElement('p');p.className='v142-career-status';p.textContent=msg;target.append(p);}
- function metric(label,value){const c=document.createElement('div'),small=document.createElement('small'),b=document.createElement('b');small.textContent=label;b.textContent=String(value);c.append(small,b);return c;}
- function card(season,career){
-   const article=document.createElement('article');article.className='v142-career-card';
-   const head=document.createElement('div');head.className='v142-career-head';
-   const title=document.createElement('strong');title.textContent='SEASON '+String(season.season_id).padStart(2,'0');
-   const status=document.createElement('span');status.textContent='보관된 공식 기록 · '+career.rank+'위';head.append(title,status);
-   const metrics=document.createElement('div');metrics.className='v142-career-metrics';
-   metrics.append(metric('승 · 무 · 패',career.w+' · '+career.d+' · '+career.l),metric('승점',career.pts),metric('득점 / 실점',career.gf+' / '+career.ga),metric('경기',career.mp));
-   article.append(head,metrics);return article;
+ function node(tag,cls,text){
+   const n=document.createElement(tag);n.className=cls;
+   if(text!==undefined)n.textContent=text;
+   return n;
  }
- async function show(name){
-   const target=document.getElementById('v142Career');if(!target)return;
-   message(target,'공식 시즌 보관 기록 확인 중…');
-   try{
-     const seasons=await fetchArchives();
-     if(!target.isConnected||document.getElementById('profileName')?.textContent!==name)return;
-     target.replaceChildren();
-     // Season 3 is already rendered in this profile through the original validated state.
-     const archivedS3=seasons.some(row=>Number(row.season_id)===3);
-     const info=document.createElement('p');info.className='v142-career-status';
-     info.textContent=archivedS3?'시즌 3 DB 보관본 확인됨 · 아래 시즌 3 상세는 기존 공식 기록을 사용합니다.':'시즌 3 DB 보관본 미확인 · 아래 기존 시즌 3 기록은 계속 조회할 수 있습니다.';
-     target.append(info);
-     let added=0;
-     for(const season of seasons){
-       if(Number(season.season_id)===3)continue;
-       const snap=season.snapshot?.snapshot||season.snapshot;
-       if(!Array.isArray(snap?.matches)||snap.matches.length>3000||!snap.matches.every(m=>m&&typeof m.a==='string'&&typeof m.b==='string'))continue;
-       const career=compute(snap.matches,snap.teams,name);if(!career||!career.mp)continue;
-       target.append(card(season,career));added++;
-     }
-     if(!added){const p=document.createElement('p');p.className='v142-career-status';p.textContent='현재 조회 가능한 다른 시즌 공식 성적이 없습니다.';target.append(p);}
-   }catch(err){
-     if(target.isConnected&&document.getElementById('profileName')?.textContent===name)message(target,'시즌별 아카이브를 불러오지 못했습니다. 기존 시즌 3 성적은 아래에서 확인할 수 있습니다.');
+ function summary(label,value){
+   const box=node('div','v6-profile-metric');
+   box.append(node('small','',label),node('strong','',value));return box;
+ }
+ function seasonView(body,season,matches,name){
+   const id=season.season_id, roster=season.participants||[];
+   const title=node('h3','','시즌 '+id+' 정규리그');
+   body.replaceChildren(title);
+   if(!roster.length||!roster.includes(name)){
+     body.append(node('p','note',!roster.length?'참가 명단 확정 전입니다.':'이 시즌에는 참가하지 않았습니다.'));return;
    }
+   const regular=matches.filter(m=>m.phase==='regular');
+   const mine=regular.filter(m=>m.a===name||m.b===name);
+   const pending=mine.filter(m=>!validMatch(m));
+   const played=mine.filter(validMatch).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||b.id-a.id);
+   const opponent=m=>m.a===name?m.b:m.a;
+   const group=(heading,lines)=>{
+     const block=node('section','v6-profile-block');block.append(node('h3','',heading));
+     for(const line of lines)block.append(node('div','v6-history-row',line));
+     body.append(block);
+   };
+   const score=m=>(m.a===name?m.sa:m.sb)+' : '+(m.a===name?m.sb:m.sa);
+   if(played.length){
+     const totals=compute(regular,roster,name);
+     const grid=node('div','v6-profile-metrics');
+     const final=regular.length&&regular.every(validMatch);
+     grid.append(summary(final?'팀 최종 순위':'팀 현재 순위',totals.rank+'위'),summary('승점',totals.pts),
+       summary('전적',totals.w+'승 '+totals.d+'무 '+totals.l+'패'),summary('승률',Math.round(100*totals.w/totals.mp)+'%'),
+       summary('팀 득점',totals.gf),summary('팀 실점',totals.ga),summary('골득실',totals.gf-totals.ga),summary('경기 수',totals.mp));
+     body.append(grid);
+   }
+   if(pending.length){
+     group(played.length?'다음 대진':'첫 대진',['vs '+opponent(pending[0]),'남은 정규리그 '+pending.length+'경기 · 대진표 순서']);
+   }else if(!mine.length){body.append(node('p','v142-career-status','참가 확정 · 대진 편성 대기 중입니다.'));}
+   if(played.length){
+     const form=played.slice(0,5).map(m=>{const diff=(m.sa-m.sb)*(m.a===name?1:-1);return diff>0?'승':diff<0?'패':'무';});
+     group('최근 5경기',[form.join(' · ')]);
+     group('정규리그 경기 기록',played.map(m=>opponent(m)+'　'+score(m)));
+   }
+   const cups=matches.filter(m=>m.phase!=='regular'&&(m.a===name||m.b===name));
+   if(cups.length)group('컵대회 기록',cups.map(m=>[({ucl:'챔피언스리그',uel:'유로파리그',supercup:'슈퍼컵'})[m.phase]||m.phase,
+     ({sf1:'준결승 1',sf2:'준결승 2',final:'결승'})[m.slot]||'',opponent(m)||'상대 미정',validMatch(m)?score(m):'예정'].join(' · ')));
+ }
+ async function show(name,hasLegacy){
+   const root=document.getElementById('v142Career'),legacy=document.getElementById('profileSeason3');
+   if(!root||!legacy)return;
+   const bar=node('div','profile-seasons'),body=node('section','profile-season-body');
+   bar.setAttribute('role','group');bar.setAttribute('aria-label','공식 기록 시즌 선택');
+   body.setAttribute('aria-live','polite');root.replaceChildren(bar,body);
+   const records=new Map(), loaded=new Map();
+   const league=location.hash.startsWith('#/league');
+   let selected=league&&!location.hash.includes('season4')?3:4,explicit=league,request=0,failed=false;
+   function buttons(){
+     bar.replaceChildren();
+     for(const id of [...new Set([4,3,...records.keys()])].sort((a,b)=>b-a)){
+       const b=node('button','','시즌 '+id);b.type='button';b.setAttribute('aria-pressed',String(selected===id));
+       b.onclick=()=>{explicit=true;selected=id;draw();bar.querySelector('[aria-pressed="true"]').focus();};bar.append(b);
+     }
+   }
+   async function draw(){
+     const ticket=++request,id=selected;buttons();legacy.hidden=id!==3||!hasLegacy;body.hidden=false;
+     if(id===3){
+       body.replaceChildren(node('h3','','시즌 3 정규리그'+(hasLegacy&&state.matches.length&&state.matches.every(done)?' · 최종 성적':'')));
+       if(!hasLegacy)body.append(node('p','note','이 시즌에는 참가하지 않았습니다.'));
+       return;
+     }
+     try{
+       if(failed)throw Error();
+       const season=records.get(id);
+       if(!season){body.replaceChildren(node('p','v142-career-status',ready?'참가 명단 확정 전입니다.':'공식 기록을 불러오는 중…'));return;}
+       if(!loaded.has(id)){
+         body.replaceChildren(node('p','note','경기 기록을 불러오는 중…'));
+         const {data,error}=await cloudClient.from('v144_matches').select('id,phase,slot,home,away,home_score,away_score,updated_at').eq('season_id',id).order('id');
+         if(error)throw error;
+         loaded.set(id,data.map(m=>({id:m.id,phase:m.phase,slot:m.slot,a:m.home,b:m.away,sa:m.home_score,sb:m.away_score,date:m.updated_at})));
+       }
+       if(root.isConnected&&ticket===request)seasonView(body,season,loaded.get(id),name);
+     }catch{
+       if(!root.isConnected||ticket!==request)return;
+       const retry=node('button','v144-btn','다시 조회');retry.type='button';retry.onclick=()=>{failed?load():draw();};
+       body.replaceChildren(node('p','note','공식 기록을 불러오지 못했습니다.'),retry);
+     }
+   }
+   let ready=false;
+   async function load(){
+     failed=false;draw();
+     try{
+       const {data,error}=await cloudClient.from('v144_seasons').select('season_id,status,participants').order('season_id',{ascending:false});
+       if(error)throw error;
+       if(!root.isConnected)return;
+       for(const row of data){const id=Number(row.season_id);records.set(id,row);loaded.delete(id);}
+       ready=true;
+       if(!explicit)selected=Number(data.find(r=>r.participants?.includes(name))?.season_id)||(hasLegacy?3:4);
+     }catch{failed=true;}
+     if(root.isConnected)draw();
+   }
+   load();
+   fetchArchives().then(rows=>{
+     if(!root.isConnected)return;
+     for(const row of rows){
+       const id=Number(row.season_id),snap=row.snapshot?.snapshot||row.snapshot;
+       if(id<=4||records.has(id)||!Array.isArray(snap?.matches)||!snap.matches.every(m=>typeof m?.a==='string'&&typeof m?.b==='string'))continue;
+       records.set(id,{season_id:id,participants:snap.teams||[]});loaded.set(id,snap.matches.map(m=>({...m,phase:'regular'})));
+     }
+     buttons();
+   }).catch(()=>{});
  }
  window.v142LoadCareer=show;
 })();
@@ -5270,7 +5341,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   for(const s of ['순위','참가자','경기','승','무','패','득점','실점','득실','승점'])head.append(el('th','',s));const th=el('thead');th.append(head);t.append(th);
   const body=el('tbody');standings().forEach((p,i)=>{const row=el('tr');const rank=el('td');const marker=el('span','v148-rank '+(i<4?'v148-rank-ucl':i<8?'v148-rank-uel':''),i+1);marker.title=i<4?'챔피언스리그 진출권':i<8?'유로파리그 진출권':'정규 리그';rank.append(marker);row.append(rank);const nameCell=el('td','v1482-teamname');
    if(typeof crest==='function'){const icon=el('span','v1482-crest');icon.innerHTML=crest(p.name);nameCell.append(icon);}
-   nameCell.append(el('strong','',p.name));row.append(nameCell);
+   const profile=el('button','v144-btn',p.name);profile.type='button';profile.dataset.profile=p.name;nameCell.append(profile);row.append(nameCell);
    for(const v of [p.p,p.w,p.d,p.l,p.gf,p.ga,(p.gf-p.ga>0?'+':'')+(p.gf-p.ga),p.pts])row.append(el('td','',v));body.append(row);});t.append(body);scroll.append(t);wrap.append(scroll);return wrap;
  }
  function matchCard(m){const row=el('div','v144-game'),left=el('span','v144-home',m.home),right=el('span','v144-away',m.away),score=el('div','v144-score');
@@ -5289,6 +5360,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   row.dataset.v147Official=String(m.id);
    for(const [side,name] of [[left,m.home],[right,m.away]]){
     side.classList.add('v1482-match-team');
+    const profile=el('button','v144-btn',name);profile.type='button';profile.dataset.profile=name;side.replaceChildren(profile);
     if(typeof crest==='function'){const badge=el('span','v1482-crest');badge.innerHTML=crest(name);side.prepend(badge);}
    }
    row.append(left,score,right,tools);return row;
@@ -5593,24 +5665,6 @@ Match ID: ${l.match_id}
   if(!allowed.includes(tab)||(tab==='operations'&&!admin))return;
   view=tab;render();
   if(document.body.classList.contains('v149-season4'))window.v149SwitchS4(tab);
- };
- // Historical profile integration; never rewrites V14.2's S3 career data.
- const oldCareer=window.v142LoadCareer;
- if(typeof oldCareer==='function')window.v142LoadCareer=async function(name){const prior=oldCareer(name);
-  const container=document.getElementById('v142Career');if(!container)return;
-  const db=publicClient();if(!db)return;
-  const {data,error}=await db.from('v144_archives').select('season_id,snapshot').order('season_id',{ascending:false}).limit(50);
-  if(error||!data?.length)return;
-  const other=el('div','v144-career');let has=false;
-  for(const row of data){const names=row.snapshot?.participants||row.snapshot?.teams||[];if(!names.includes(name))continue;has=true;
-   const ms=(row.snapshot?.matches||[]).filter(m=>m.phase==='regular'&&(m.a===name||m.b===name));
-   let w=0,d=0,l=0;for(const m of ms){if(m.sa===m.sb)d++;else if((m.a===name?m.sa:m.sb)>(m.a===name?m.sb:m.sa))w++;else l++;}
-   other.append(el('p','v144-note',`SEASON ${row.season_id} · 공식 리그 ${ms.length}경기 · ${w}승 ${d}무 ${l}패`));
-  }
-  if(!has)return;
-  // Await the preexisting career loader before appending to avoid a race/replacement.
-  try{await prior;}catch(e){console.warn('Legacy career unavailable',e)}
-  if(container.isConnected&&document.getElementById('profileName')?.textContent===name)container.append(other);
  };
  // Hall of Fame: existing historical S3 remains untouched; append links to newly archived official seasons.
  const hall=document.getElementById('halloffame');if(hall){const archivePanel=el('div','v144-card');archivePanel.id='v144Hall';archivePanel.append(el('h4','','추가 시즌 · 공식 기록 보관'));hall.append(archivePanel);
