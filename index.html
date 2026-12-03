@@ -4683,7 +4683,10 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
  const root=document.body,nav=document.getElementById('v140Nav'),sub=document.getElementById('v140Sub'),pick=document.getElementById('v1271SeasonPicker');
  const legacyNav=document.querySelector('nav.tabs');
  if(!nav||!sub||!pick||!legacyNav)return;
- const subsections={league:[['home','리그 홈'],['standings','순위표'],['fixtures','경기 결과'],['tournament','컵대회']],season4:[['s4-overview','리그 홈'],['s4-standings','순위표'],['s4-matches','경기 결과'],['s4-cups','컵대회'],['s4-profiles','선수 프로필'],['s4-awards','개인 기록'],['s4-operations','운영 관리']],friendly:[['home','친선 홈'],['fixtures','경기'],['rivalry','전력 분석'],['standings','친선 통계']]};
+ // V14.8.2: season switcher above the season-specific detail tabs.
+ const seasonHub=document.getElementById('v14034SeasonHub');
+ if(seasonHub&&sub.parentElement===seasonHub.parentElement)sub.parentElement.insertBefore(seasonHub,sub);
+ const subsections={league:[['home','리그 홈'],['standings','순위표'],['fixtures','경기 결과'],['tournament','컵대회']],season4:[['s4-overview','리그 홈'],['s4-standings','순위표'],['s4-matches','경기 결과'],['s4-cups','컵대회'],['s4-operations','운영 관리']],friendly:[['home','친선 홈'],['fixtures','경기'],['rivalry','전력 분석'],['standings','친선 통계']]};
  let current='home',leagueTab='season4',friendlyTab='home',lastFriendlyTime=0;
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const selectLegacy=id=>{const btn=legacyNav.querySelector(`[data-tab="${id}"]`);if(btn)btn.click();else if(typeof window.activate==='function')window.activate(id);};
@@ -5078,6 +5081,41 @@ body.v144-active #v14034Season4 .v14034-prep-grid,body.v144-active #v14034Season
 @media(max-width:630px){.v144-wrap{padding:12px}.v144-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v144-game{grid-template-columns:minmax(0,1fr) 95px minmax(0,1fr);gap:4px;font-size:11px}.v144-game .v144-edit{grid-column:1/-1;justify-content:center}.v144-game input{width:45px}.v144-table{min-width:380px}}
 </style>
 
+<style id="v1482DesignParity">
+/* Shared hierarchy: major menu -> season selector -> season details. */
+#v14034SeasonHub{margin:13px 0 9px}
+#v14034SeasonHub .v14034-season-heading{margin-bottom:8px}
+#v14034SeasonHub .v14034-season-switch button{min-height:79px;padding:11px 15px}
+#v140Sub{margin-bottom:20px}
+.v1482-teamname{white-space:nowrap}.v1482-teamname strong{font-weight:850}
+.v1482-crest{display:inline-flex;vertical-align:middle;flex:none}
+.v1482-teamname .v1482-crest{margin-right:9px}
+.v1482-teamname .branding-badge{width:34px;height:34px}
+.v1482-match-team{display:inline-flex!important;align-items:center;gap:8px;min-width:0;justify-content:center}
+.v1482-match-team .branding-badge{width:33px;height:33px}
+.v1482-ranking-tabs,.v1482-award-tabs{display:flex;gap:8px;margin:0 0 13px;padding:7px;background:#08192b;border:1px solid #355370;border-radius:12px}
+.v1482-ranking-tabs .v144-btn,.v1482-award-tabs .v144-btn{flex:1;min-width:0;cursor:pointer}
+.v1482-ranking-tabs [aria-pressed=true],.v1482-award-tabs [aria-pressed=true]{background:linear-gradient(100deg,#f4d99c,#c4a264)!important;color:#102538!important;border-color:#e8c983!important}
+.v1482-award-content{padding:27px 20px;min-height:180px}
+.v1482-award-content h4{color:#f1d28f;font-size:23px;margin:8px 0}
+.v1482-pending{padding:22px 15px;margin-top:15px;text-align:center;border:1px dashed #536c82;border-radius:11px;background:#0b1f33;color:#b4cad9;font-size:13px}
+.v1482-cups{display:grid;gap:27px}.v1482-cup-section{padding:17px;border-radius:17px;border:1px solid #365778;background:linear-gradient(115deg,#0d2844,#081628)}
+.v1482-cup-section .v9-cup-showcase{margin-bottom:16px}
+.v1482-bracket-game{min-height:116px}.v1482-bracket-game .gteam{gap:6px;align-items:center}
+.v1482-cup-ident{display:inline-flex;align-items:center;gap:7px;min-width:0;font-size:12px;font-weight:800;word-break:keep-all}
+.v1482-cup-ident .branding-badge{width:30px;height:30px}
+.v1482-unknown{width:30px;height:30px;display:grid;place-items:center;border:1px solid #536c85;border-radius:8px;color:#9ab6ca}
+.v1482-game-score{font-weight:900;color:#f2d39b}.v1482-champion{text-align:center}
+.v1482-champion>.v1482-cup-ident{flex-direction:column;justify-content:center;font-size:15px}
+.v1482-champion .branding-badge{width:56px;height:56px;border-radius:13px}
+.v1482-uel-mark{background-image:var(--v9-uel-logo)!important}
+.v1482-supercup{padding:22px;min-width:0}.v1482-supercup .v1482-bracket-game{max-width:610px;margin:auto}
+.v1482-spotlight{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:14px;margin-bottom:16px}
+.v1482-spotlight .v8-feature{min-height:255px}.v1482-side-crest{float:right}.v1482-side-crest .branding-badge{width:46px;height:46px}
+.v1482-feature-crest .branding-badge.large{width:64px;height:64px}
+@media(max-width:900px){.v1482-spotlight{grid-template-columns:1fr}.v1482-spotlight .v8-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.v1482-ranking-tabs,.v1482-award-tabs{gap:5px;padding:5px}.v1482-ranking-tabs .v144-btn,.v1482-award-tabs .v144-btn{padding:9px 4px;font-size:12px}.v1482-match-team{font-size:11px;gap:4px}.v1482-match-team .branding-badge{width:23px;height:23px}.v1482-cup-section{padding:9px}.v1482-cup-section .v9-cup-showcase{min-height:150px}.v1482-cup-ident{font-size:11px}}
+</style>
 <style id="v1481Style">
 /* Shared league subnavigation in the same top location for both official seasons. */
 #v140Sub:has([data-v140-child^="s4-"]){display:flex;flex-wrap:wrap;gap:7px}
@@ -5117,7 +5155,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
  const target=document.getElementById('v14034Season4');if(!target)return;
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=String(text);return x};
  const panel=el('section','v144-wrap');panel.id='v144Panel';target.append(panel);
- let season=null,matches=[],archives=[],admin=false,busy=false,fixtureView='pending',view='overview',mine='';
+ let season=null,matches=[],archives=[],admin=false,busy=false,fixtureView='pending',view='overview',rankingView='teams',awardView='goals',mine='';
  const publicClient=()=>typeof cloudClient!=='undefined'?cloudClient:null;
  const me=()=>typeof state!=='undefined'&&!!state.admin&&typeof currentUser!=='undefined'&&!!currentUser;
  const createButton=(text,fn,kind='')=>{const b=el('button','v144-btn '+kind,text);b.type='button';b.onclick=fn;return b};
@@ -5160,7 +5198,10 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
  function table(){const wrap=el('div','v144-card v148-standings-card'),title=el('h4','','SEASON 04 · 정규 리그 순위');wrap.append(title);
   const scroll=el('div','v144-scroll'),t=el('table','v144-table'),head=el('tr');
   for(const s of ['순위','참가자','경기','승','무','패','득점','실점','득실','승점'])head.append(el('th','',s));const th=el('thead');th.append(head);t.append(th);
-  const body=el('tbody');standings().forEach((p,i)=>{const row=el('tr');const rank=el('td');const marker=el('span','v148-rank '+(i<4?'v148-rank-ucl':i<8?'v148-rank-uel':''),i+1);marker.title=i<4?'챔피언스리그 진출권':i<8?'유로파리그 진출권':'정규 리그';rank.append(marker);row.append(rank);for(const v of [p.name,p.p,p.w,p.d,p.l,p.gf,p.ga,(p.gf-p.ga>0?'+':'')+(p.gf-p.ga),p.pts])row.append(el('td','',v));body.append(row);});t.append(body);scroll.append(t);wrap.append(scroll);return wrap;
+  const body=el('tbody');standings().forEach((p,i)=>{const row=el('tr');const rank=el('td');const marker=el('span','v148-rank '+(i<4?'v148-rank-ucl':i<8?'v148-rank-uel':''),i+1);marker.title=i<4?'챔피언스리그 진출권':i<8?'유로파리그 진출권':'정규 리그';rank.append(marker);row.append(rank);const nameCell=el('td','v1482-teamname');
+   if(typeof crest==='function'){const icon=el('span','v1482-crest');icon.innerHTML=crest(p.name);nameCell.append(icon);}
+   nameCell.append(el('strong','',p.name));row.append(nameCell);
+   for(const v of [p.p,p.w,p.d,p.l,p.gf,p.ga,(p.gf-p.ga>0?'+':'')+(p.gf-p.ga),p.pts])row.append(el('td','',v));body.append(row);});t.append(body);scroll.append(t);wrap.append(scroll);return wrap;
  }
  function matchCard(m){const row=el('div','v144-game'),left=el('span','v144-home',m.home),right=el('span','v144-away',m.away),score=el('div','v144-score');
   const editing=admin&&season?.status!=='completed'&&(m.phase==='regular'?season.status==='active':season.status==='playoffs');
@@ -5175,7 +5216,12 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    sync.onclick=()=>openMatchFinder(m);const group=el('div','v148-match-tools');group.append(sync);
    const apply=el('button','','연결 기록 반영');apply.type='button';apply.title='확인된 넥슨 경기 연결의 스코어를 운영진 승인 후 공식 리그에 저장';apply.onclick=()=>applyLinkedScore(m);group.append(apply);tools.append(group);
   }
-  row.dataset.v147Official=String(m.id);row.append(left,score,right,tools);return row;
+  row.dataset.v147Official=String(m.id);
+   for(const [side,name] of [[left,m.home],[right,m.away]]){
+    side.classList.add('v1482-match-team');
+    if(typeof crest==='function'){const badge=el('span','v1482-crest');badge.innerHTML=crest(name);side.prepend(badge);}
+   }
+   row.append(left,score,right,tools);return row;
  }
  async function applyLinkedScore(m){
   if(busy||!me()||season?.status!=='active'||m.phase!=='regular')return;
@@ -5280,14 +5326,84 @@ Match ID: ${l.match_id}
   const completed=matches.filter(m=>m.phase==='regular'&&m.home_score!==null&&m.away_score!==null).length;
   const regular=matches.filter(m=>m.phase==='regular');
   wrap.append(el('p','v148-status',`정규리그 ${completed} / ${regular.length}경기 완료 · 미완료 ${regular.length-completed}경기`));
-  const quick=el('div','v148-quick');for(const [label,tab] of [['전체 순위','standings'],['미완료 경기','matches'],['컵대회','cups'],['개인 기록','awards']])quick.append(createButton(label,()=>{view=tab;if(tab==='matches')fixtureView='pending';render();}));wrap.append(quick);return wrap;
+  const quick=el('div','v148-quick');for(const [label,tab] of [['순위표','standings'],['미완료 경기','matches'],['컵대회','cups'],['개인 순위','standings']])quick.append(createButton(label,()=>{view=tab;if(tab==='matches')fixtureView='pending';if(label==='개인 순위')rankingView='individual';render();}));wrap.append(quick);return wrap;
  }
- function cupPanel(){const wrap=el('div','v144-card');wrap.append(el('h4','','SEASON 04 · 컵대회'));
-  const phases=[['ucl','CHAMPIONS LEAGUE · 1~4위'],['uel','EUROPA LEAGUE · 5~8위'],['supercup','SUPER CUP']];
-  for(const [key,name] of phases){const box=el('div','v144-card');box.append(el('h4','',name));const games=matches.filter(m=>m.phase===key);
-   if(!games.length){box.append(el('p','v148-empty','정규리그 종료 후 대진이 확정됩니다.'));}
-   else {const list=el('div','v144-games');games.forEach(m=>list.append(matchCard(m)));box.append(list);}wrap.append(box);
-  }return wrap;
+ function seasonSpotlight(){
+  const shell=el('div','v1482-spotlight');
+  const latest=matches.filter(m=>m.phase==='regular'&&m.home_score!=null&&m.away_score!=null).sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')))[0];
+  const feature=el('div','v8-feature');
+  const top=el('div','v8-feature-top');top.append(el('span','','★ SEASON 04 · FEATURED MATCH'),el('span','v8-livetag',latest?'RESULT':'UPCOMING'));
+  feature.append(top);
+  const game=el('div','v8-match');
+  const pending=matches.find(m=>m.phase==='regular'&&(m.home_score==null||m.away_score==null));
+  const m=latest||pending;
+  if(m){
+   const side=(name)=>{
+    const box=el('div','v8-side');
+    if(typeof crest==='function'){const holder=el('span','v1482-feature-crest');holder.innerHTML=crest(name,'large');box.append(holder);}
+    box.append(el('strong','',name));return box;
+   };
+   const middle=el('div','v8-middle');middle.append(el('b','',latest?`${m.home_score} : ${m.away_score}`:'VS'),el('span','',latest?'FINAL':'미완료 경기'));
+   game.append(side(m.home),middle,side(m.away));
+  }else game.append(el('p','v148-empty','정규리그 대진표를 불러오는 중입니다.'));
+  feature.append(game,el('div','v8-feature-bottom','DIT SEASON 04 · MATCH CENTER'));
+  const aside=el('div','v8-info-grid');
+  const ranking=standings();const leader=ranking[0];
+  const info=el('div','v8-info');info.append(el('small','','LEAGUE LEADER'),el('b','',leader?.name||'—'),el('p','',leader&&leader.p?`${leader.pts}점 · ${leader.w}승 ${leader.d}무 ${leader.l}패`:'공식 경기 진행 후 순위 확정'));
+  if(leader&&typeof crest==='function'){const ico=el('span','v1482-side-crest');ico.innerHTML=crest(leader.name);info.prepend(ico);}
+  const total=el('div','v8-info');const regular=matches.filter(m=>m.phase==='regular');const done=regular.filter(m=>m.home_score!==null&&m.away_score!==null).length;
+  total.append(el('small','','SEASON PROGRESS'),el('b','',`${done} / ${regular.length}`),el('p','','공식 정규리그 완료 경기'));
+  aside.append(info,total);shell.append(feature,aside);return shell;
+ }
+ function cupPanel(){
+  const wrap=el('div','v1482-cups');
+  const badge=name=>{
+   const span=el('span','v1482-cup-ident');
+   if(name&&name!=='TBD'&&typeof crest==='function'){
+    const icon=el('span','v1482-crest');icon.innerHTML=crest(name);span.append(icon);
+   }else span.append(el('span','v1482-unknown','?'));
+   span.append(el('span','',name&&name!=='TBD'?name:'미정'));return span;
+  };
+  function bracketEntry(match,title){
+   const node=el('div','game v1482-bracket-game');node.append(el('label','',title));
+   const a=match?.home||'TBD',b=match?.away||'TBD';
+   for(const [side,name,score] of [['home',a,match?.home_score],['away',b,match?.away_score]]){
+    const row=el('div','gteam');row.append(badge(name),el('span','v1482-game-score',score==null?'–':score));node.append(row);
+   }
+   if(match&&admin&&season?.status==='playoffs')node.append(createButton('경기 결과 관리',()=>{fixtureView='pending';view='matches';render();}));
+   return node;
+  }
+  function cupSection(phase,title,seed,skin){
+   const section=el('section','v1482-cup-section');
+   const showcase=el('div','v9-cup-showcase '+skin);
+   const copy=el('div','v9-cup-copy');copy.append(el('small','','DIT · SEASON 04 / KNOCKOUT'),el('h3','',title),el('p','','정규리그 '+seed+'위 진출 · 준결승 → 결승 → 우승'));
+   showcase.append(copy,el('span','v9-official-mark'));section.append(showcase);
+   const list=matches.filter(m=>m.phase===phase).sort((a,b)=>String(a.slot||'').localeCompare(String(b.slot||''),undefined,{numeric:true}));
+   const bracket=el('div','bracket v6-cup-stage');
+   const semifinal=el('div','roundcol');semifinal.append(el('h4','','SEMI-FINALS · 준결승'));
+   const finalCol=el('div','roundcol');finalCol.append(el('h4','','FINAL · 결승'));
+   const champion=el('div','roundcol');champion.append(el('h4','','CHAMPION · 우승자'));
+   // Slot labels vary by deployment; prefer explicit final labels, otherwise use ordered matches.
+   const explicitFinal=list.find(m=>/final|결승/i.test(String(m.slot))&&!/semi|준결승/i.test(String(m.slot)));
+   const finalMatch=explicitFinal||(list.length>=3?list[list.length-1]:null);
+   const semis=list.filter(m=>m!==finalMatch).slice(0,2);
+   semifinal.append(bracketEntry(semis[0],'준결승 1경기'),bracketEntry(semis[1],'준결승 2경기'));
+   finalCol.append(bracketEntry(finalMatch,'결승'));
+   const winner=finalMatch&&finalMatch.home_score!=null&&finalMatch.away_score!=null&&finalMatch.home_score!==finalMatch.away_score?(finalMatch.home_score>finalMatch.away_score?finalMatch.home:finalMatch.away):null;
+   const champCard=el('div','game v6-champion v1482-champion');
+   const mark=el('span','v9-champion-mark');if(phase==='uel')mark.classList.add('v1482-uel-mark');champCard.append(mark,badge(winner||'TBD'));champion.append(champCard);
+   bracket.append(semifinal,finalCol,champion);section.append(bracket);
+   if(!list.length)section.append(el('p','v144-note','정규리그 종료 후 대진이 확정됩니다. 현재 화면은 토너먼트 구조를 보여주는 미리보기입니다.'));
+   wrap.append(section);
+  }
+  cupSection('ucl','CHAMPIONS LEAGUE','1~4','ucl');
+  cupSection('uel','EUROPA LEAGUE','5~8','uel');
+  const supercup=el('section','v6-supercup-wrap v1482-supercup');
+  const title=el('div','v6-cup-heading');title.append(el('span','cup-icon','🏆'));
+  const names=el('div');names.append(el('h3','','SUPER CUP'),el('small','','챔피언스리그 우승자 vs 유로파리그 우승자'));title.append(names);supercup.append(title);
+  const games=matches.filter(m=>m.phase==='supercup');
+  supercup.append(bracketEntry(games[0],'슈퍼컵 결승'));wrap.append(supercup);
+  return wrap;
  }
  function awardsPanel(){const wrap=el('div','v144-card');wrap.append(el('h4','','SEASON 04 · 개인 기록 / 수상 경쟁'));
   const info=el('p','v144-note','개인상 수치의 신뢰성을 위해 넥슨 공식 매치 상세 데이터 연결 및 시즌별 누적 기록 저장이 필요합니다. 현재 점수 테이블만으로 참가자별 골·도움 또는 선수별 평점을 계산하지 않습니다.');wrap.append(info);
@@ -5295,6 +5411,32 @@ Match ID: ${l.match_id}
   for(const [name,detail] of [['득점왕','참가자 기준 · 팀 변경 전후 공식전 누적 득점'],['어시스트왕','참가자 기준 · 팀 변경 전후 공식전 누적 도움'],['발롱도르','게임 내 선수 기준 · 평점과 출전 수 반영']]){
    const card=el('article');card.append(el('strong','',name),el('small','',detail),el('div','v144-muted','집계 데이터 연동 전 · 순위 미제공'));grid.append(card);
   }wrap.append(grid);return wrap;
+ }
+ function rankingsPanel(){
+  const wrap=el('section','v1482-rankings');
+  const tabs=el('div','v1482-ranking-tabs');
+  for(const [key,title] of [['teams','팀 순위'],['individual','개인 순위']]){
+   const button=createButton(title,()=>{rankingView=key;render()});
+   button.setAttribute('aria-pressed',String(rankingView===key));tabs.append(button);
+  }
+  wrap.append(tabs);
+  if(rankingView==='teams'){
+   wrap.append(table(),el('p','v144-note','1~4위 챔피언스리그 · 5~8위 유로파리그 진출권 / 순위상: 1·4·7·10위'));
+   return wrap;
+  }
+  const categories=el('div','v1482-award-tabs');
+  for(const [key,title] of [['goals','득점'],['assists','도움'],['ballon','발롱도르']]){
+   const button=createButton(title,()=>{awardView=key;render()});button.setAttribute('aria-pressed',String(awardView===key));categories.append(button);
+  }
+  wrap.append(categories);
+  const detail={
+   goals:['득점 순위','참가자 기준 · 팀 변경 전후 공식 리그전 누적 득점'],
+   assists:['도움 순위','참가자 기준 · 팀 변경 전후 공식 리그전 누적 도움'],
+   ballon:['발롱도르','게임 내 축구 선수 기준 · 경기 수와 평균 평점을 함께 고려']
+  }[awardView]||['개인 순위',''];
+  const card=el('div','v144-card v1482-award-content');card.append(el('small','v140-kicker','SEASON 04 · INDIVIDUAL RANKINGS'),el('h4','',detail[0]),el('p','v144-note',detail[1]));
+  card.append(el('div','v1482-pending','공식전 선수별 상세 기록 수집·검증 기능 연동 전입니다. 임의의 순위나 수치를 표시하지 않습니다.'));
+  wrap.append(card);return wrap;
  }
  function profilesPanel(){
   const wrap=el('div','v144-card');wrap.append(el('h4','','시즌 4 · 참가자 프로필 / 상대 전적'));
@@ -5347,18 +5489,17 @@ Match ID: ${l.match_id}
   }area.append(stats);
   const content=el('div','v148-panel');area.append(content);
   if(view==='overview'){
-   const dashboard=el('div','v148-dashboard');dashboard.append(quickNews(),table(),recentPanel());content.append(dashboard);
-  }else if(view==='standings'){content.append(table());const note=el('p','v144-note','금색: 챔피언스리그 진출권(1~4위) · 파란색: 유로파리그 진출권(5~8위). 1·4·7·10위에 동일 순위상이 지급되는 운영 계획입니다.');content.append(note);
+   content.append(seasonSpotlight());const dashboard=el('div','v148-dashboard');dashboard.append(quickNews(),table(),recentPanel());content.append(dashboard);
+  }else if(view==='standings'){content.append(rankingsPanel());
   }else if(view==='matches'){content.append(fixtures());
   }else if(view==='cups'){content.append(cupPanel());
-  }else if(view==='profiles'){content.append(profilesPanel());
-  }else if(view==='awards'){content.append(awardsPanel());
+  }else if(view==='profiles'||view==='awards'){view='standings';rankingView='individual';content.append(rankingsPanel());
   }else if(view==='operations'&&admin){content.append(adminOps());}
   if(season.status==='completed')content.append(el('p','v144-note','시즌 종료 · 공식 기록은 읽기 전용으로 고정되었습니다.'));
   queueMicrotask(()=>window.v147PaintMedia?.());
  }
  window.v148SelectTab=function(tab){
-  const allowed=['overview','standings','matches','cups','profiles','awards','operations'];
+  const allowed=['overview','standings','matches','cups','operations'];
   if(!allowed.includes(tab)||(tab==='operations'&&!admin))return;
   view=tab;render();
  };
