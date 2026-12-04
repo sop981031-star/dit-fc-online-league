@@ -1,8 +1,5 @@
-html.dfl-v15 {
- --navy:#0b203c;--action:#1769b5;--gold:#d4af37;--bg:#f3f5f7;--panel:#fff;--panel2:#f3f5f7;
- --txt:#17212d;--muted:#526171;--line:#dce2e8;--win:#21864c;--draw:#64748b;--loss:#c03636;--pitch:#246047;
- color-scheme:light;
-}
+/* Existing league tokens (--bg, --panel, --txt and --gold) come from index.html. */
+html.dfl-v15 {--navy:#040b17;--action:var(--gold);--pitch:#246047;color-scheme:dark}
 html.dfl-v15 body {background:var(--bg)!important;color:var(--txt);font:14px/1.55 Pretendard,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 html.dfl-v15 body::before,html.dfl-v15 body::after{background:none!important;pointer-events:none}
 .dfl-v15 header{background:var(--navy)!important;color:white;border-bottom:1px solid #263e58;box-shadow:none}
@@ -15,18 +12,17 @@ html.dfl-v15 body::before,html.dfl-v15 body::after{background:none!important;poi
 .dfl-v15 body :is(.panel,.v144-card,.v140-card,.v8-info,.v143-heading,.v140-heading,.v141-simple-header,.v14034-head,.v14034-headcopy,.v1402-panel,.v144-wrap,.v144-stat,.v1231-summary,.v6-profile-block) :is(h2,h3,h4,b,strong,label,.team,.ph,.v140-kicker){color:var(--txt)!important}
 .dfl-v15 body :is(.v140-msg,.v144-note,.v148-status,.note,.v1402-tab-intro,.v1294-msg,.v148-match-summary,.v140-heading small,.v8-info small,.v8-info p){color:var(--muted)!important}
 .dfl-v15 body :is(#v140Nav,#v140Sub,.v1482-award-tabs,.v118-subnav,.v1402-tabs,.v144-toolbar,.v148-fixture-controls) {background:transparent!important;box-shadow:none!important}
-.dfl-v15 body :is(#v140Nav,#v140Sub,#v14034SeasonHub,.v118-subnav,.v1482-award-tabs,.v1402-tabs,.v144-toolbar,.v148-fixture-controls) button,.dfl-v15 body :is(.v144-btn,.v140-action,.v143-textbtn,.xi-panel button:not(.xi-card),.xi-sheet button){color:#244462!important;background:white!important;border:1px solid #bfcbd7!important;border-radius:8px!important;box-shadow:none!important;min-height:44px!important}
-.dfl-v15 body :is(#v140Nav,#v140Sub,#v14034SeasonHub,.v118-subnav,.v1482-award-tabs,.v1402-tabs,.v144-toolbar,.v148-fixture-controls) button:is([aria-current=page],[aria-pressed=true],[aria-selected=true],.selected,.active){background:var(--action)!important;color:white!important;border-color:var(--action)!important}
+.dfl-v15 body :is(#v140Nav,#v140Sub,#v14034SeasonHub,.v118-subnav,.v1482-award-tabs,.v1402-tabs,.v144-toolbar,.v148-fixture-controls) button,.dfl-v15 body :is(.v144-btn,.v140-action,.v143-textbtn,.xi-panel button:not(.xi-card),.xi-sheet button){border-radius:8px!important;box-shadow:none!important;min-height:44px!important}
 .dfl-v15 body #v144Panel .v1482-award-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .dfl-v15 body #v144Panel .v1482-award-tabs button{min-width:0;width:100%;padding:4px;white-space:normal}
-.dfl-v15 body :is(#v144Panel,#standings,#home,#fixtures,.v1402-panel,.v12910-pane) table{background:white!important;color:var(--txt)!important;box-shadow:none!important;border-collapse:collapse}
-.dfl-v15 body :is(#v144Panel,#standings,#home,#fixtures,.v1402-panel,.v12910-pane) :is(th,td){background:white!important;color:var(--txt)!important;border-color:var(--line)!important;height:44px}
-.dfl-v15 body :is(#v144Panel,#standings,#home,#fixtures,.v1402-panel,.v12910-pane) th{background:#edf2f7!important;color:#42546a!important}
+.dfl-v15 body :is(#v144Panel,#standings,#home,#fixtures,.v1402-panel,.v12910-pane) table{background:var(--panel)!important;color:var(--txt)!important;box-shadow:none!important;border-collapse:collapse}
+.dfl-v15 body :is(#v144Panel,#standings,#home,#fixtures,.v1402-panel,.v12910-pane) :is(th,td){background:var(--panel)!important;color:var(--txt)!important;border-color:var(--line)!important;height:44px}
+.dfl-v15 body :is(#v144Panel,#standings,#home,#fixtures,.v1402-panel,.v12910-pane) th{background:var(--panel2)!important;color:var(--muted)!important}
 .dfl-v15 :is(.s4-team-standings,.v148-standings-card,#standings) tbody tr:nth-child(-n+4)>td:first-child{border-left:3px solid #1769b5}
 .dfl-v15 :is(.s4-team-standings,.v148-standings-card,#standings) tbody tr:nth-child(n+5):nth-child(-n+8)>td:first-child{border-left:3px solid #ba621c}
 .dfl-v15 :is(.tablewrap,.v144-scroll){overflow-x:auto;max-width:100%}
-.dfl-v15 :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#fff;color:#17212d;border:1px solid #bbc8d4;border-radius:6px}
-.dfl-v15 button:focus-visible,.dfl-v15 a:focus-visible{outline:3px solid #428ee2;outline-offset:2px}
+.dfl-v15 :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:6px}
+.dfl-v15 button:focus-visible,.dfl-v15 a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .dfl-v15 body #v144Panel progress{width:100%;height:7px;accent-color:var(--action)}
 .dfl-v15 body :is(#v140Portal,#v144Panel) .v15-art{
  background-color:var(--navy)!important;background-image:linear-gradient(90deg,#07172bfa,#08192cd9 40%,#08192c36),var(--art)!important;
@@ -38,16 +34,16 @@ html.dfl-v15 body::before,html.dfl-v15 body::after{background:none!important;poi
 .v15-league{--art:url('./assets/dfl_league_pc.webp')}
 .v15-award{--art:url('./assets/dfl_award_pc.webp');min-height:110px}
 .v15-ucl{--art:url('./assets/dfl_ucl_pc.webp')}.v15-uel{--art:url('./assets/dfl_uel_pc.webp')}.v15-supercup{--art:url('./assets/dfl_supercup_pc.webp');padding:16px}
-.xi-panel,.xi-sheet{color:#17212d;background:#fff;border:1px solid #dce2e8;border-radius:8px;padding:20px}
-.xi-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.xi-heading h2{font-size:28px;margin:0}.xi-status,.xi-score{color:#124e83;background:#e7f0fa;border-radius:5px;padding:3px 7px}
+.xi-panel,.xi-sheet{color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px}
+.xi-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.xi-heading h2{font-size:28px;margin:0}.xi-status,.xi-score{color:var(--gold);background:var(--panel2);border-radius:5px;padding:3px 7px}
 .xi-layout{display:grid;grid-template-columns:minmax(0,760px) minmax(190px,1fr);gap:16px}
 .xi-pitch{display:grid;gap:8px;padding:14px;background:linear-gradient(transparent 49.8%,#c9e1d166 50%,transparent 50.2%),repeating-linear-gradient(0deg,#246047 0 12.5%,#28674c 12.5% 25%);border:2px solid #52836d;border-radius:8px;position:relative}
 .xi-pitch:before{content:'';position:absolute;inset:39% 39%;border:1px solid #a7c7b3;border-radius:50%;pointer-events:none}
 .xi-row{position:relative;display:flex;justify-content:center;align-items:stretch;gap:8px;min-height:144px}
-.xi-card{width:calc(25% - 6px);max-width:154px;min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;flex-flow:column;gap:2px;border:1px solid #cad8cf;border-radius:7px;background:#fff;color:#17212d;text-align:center;padding:4px}
+.xi-card{width:calc(25% - 6px);max-width:154px;min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;flex-flow:column;gap:2px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--txt);text-align:center;padding:4px}
 .xi-empty{background:#174d38;color:white;border:1px dashed #84ad98}
-.xi-pos{font-size:12px}.xi-photo{display:inline-grid;place-items:center;width:48px;height:48px;position:relative;color:#687889;background:#edf2f6;border-radius:50%;overflow:hidden}.xi-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#edf2f6}
-.xi-class,.xi-card small,.xi-note{color:#526171}.xi-count{display:block;font-size:24px}.xi-aside{padding:12px}.xi-detail dl{display:grid;grid-template-columns:1fr auto;gap:8px}.xi-detail dd{font-weight:700;margin:0}.xi-owner,.xi-history{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.xi-sheet::backdrop{background:#07172baa}
+.xi-pos{font-size:12px}.xi-photo{display:inline-grid;place-items:center;width:48px;height:48px;position:relative;color:var(--muted);background:var(--panel2);border-radius:50%;overflow:hidden}.xi-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--panel2)}
+.xi-class,.xi-card small,.xi-note{color:var(--muted)}.xi-count{display:block;font-size:24px}.xi-aside{padding:12px}.xi-detail dl{display:grid;grid-template-columns:1fr auto;gap:8px}.xi-detail dd{font-weight:700;margin:0}.xi-owner,.xi-history{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.xi-sheet::backdrop{background:#07172baa}
 @media(max-width:1023px){.xi-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:767px){
 .dfl-v15 .head{min-height:56px}.dfl-v15 .v15-home{--art:url('./assets/dfl_home_mobile.webp');padding-top:52vw!important;background-position:center top!important}
@@ -56,14 +52,15 @@ html.dfl-v15 body::before,html.dfl-v15 body::after{background:none!important;poi
 .xi-panel{padding:10px}.xi-pitch{padding:6px}.xi-row{gap:4px;min-height:126px}.xi-card{width:calc(25% - 3px);font-size:12px}.xi-heading h2{font-size:24px}.xi-sheet{width:100%;max-width:100%;max-height:88dvh;margin:auto 0 0;border-radius:14px 14px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom))}
 }
 @media(max-width:359px){.xi-panel{padding:6px}.xi-card{padding:2px}.xi-heading h2{font-size:21px}.xi-pos{font-size:10px}}
-.dfl-v15 body #v14034SeasonHub .v14034-season-heading :is(h2,small),.dfl-v15 body #v14034SeasonHub .v14034-season-heading h2::after{color:#243b54!important}
-.dfl-v15 body #v14034SeasonHub button :is(strong,small,span){color:inherit!important}
-.dfl-v15 body #v144Panel .section-titlebar :is(p,small),.dfl-v15 body #v144Panel .v144-kpi span{color:#526171!important}
-.dfl-v15 body .v140-sub [aria-pressed=true],.dfl-v15 body .v140-nav [aria-current=page]{color:#fff!important}
+.dfl-v15 body #v14034SeasonHub .v14034-season-heading :is(h2,small),.dfl-v15 body #v14034SeasonHub .v14034-season-heading h2::after{color:var(--txt)!important}
+.dfl-v15 body #v144Panel .section-titlebar :is(p,small),.dfl-v15 body #v144Panel .v144-kpi span{color:var(--muted)!important}
 .dfl-v15 body #v144Panel .xi-pitch :is(.xi-pos,.xi-empty span){color:inherit!important}
 .dfl-v15 body #v144Panel .xi-pitch .xi-empty{color:white!important}
 
 .xi-slot{flex:0 1 calc(25% - 6px);max-width:154px;min-width:0;display:flex;flex-direction:column;gap:4px}
 .xi-slot>.xi-card{width:100%;flex:1}
-.xi-card .xi-tie{color:#124e83;background:#e7f0fa;padding:1px 4px;border-radius:4px}
+.xi-card .xi-tie{color:var(--gold);background:var(--panel2);padding:1px 4px;border-radius:4px}
 @media(max-width:767px){.xi-slot{flex-basis:calc(25% - 3px)}}
+
+.dfl-v15 .xi-sheet button,.dfl-v15 .xi-panel button:not(.xi-card){background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+.dfl-v15 body :is(.s4-team-standings,.v148-standings-card) tbody tr:first-child td:last-child{color:var(--gold)!important}
