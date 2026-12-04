@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {inspectLineup,latestLineup} from '../squad-lineup.mjs';
+const game = Array.from({length:11},(_,n)=>({sp_id:100+n,sp_position:n,sp_grade:5}));
+const swapped = game.map((p,i)=>i===9?{...p,sp_id:555}:p);
+const current = [...swapped,{...game[9],sp_position:28,rating:7}];
+assert.equal(inspectLineup([game]).squad.length,11);
+assert.equal(inspectLineup([current,game,game]).squad[9].sp_id,109);
+assert.equal(inspectLineup([current,game,game]).squad[9].estimated,true);
+assert.equal(inspectLineup([current,game]).squad[0].lineup_uncertain,true);
+assert.equal(inspectLineup([current,swapped,swapped,game,game]).squad[9].sp_id,555);
+assert.equal(inspectLineup([game.slice(1)]).status,'invalid');
+assert.equal(inspectLineup([[...game,{...game[0],sp_position:28}]]).status,'invalid');
+const api=async path=>path==='user/match'?['match-1']:{matchId:'match-1',matchDate:'2026-12-02',matchType:40,matchInfo:[{ouid:'a',player:game.map(p=>({spId:p.sp_id,spPosition:p.sp_position}))}]};
+const old={match_id:'match-1',match_date:'2026-12-02',squad:game};
+const result=await latestLineup('a',old,api);
+assert.equal(result.status,'valid');
+assert.equal((await latestLineup('a',result.payload,api)).status,'unchanged');
+assert.equal((await latestLineup('a',{...old,match_id:'match-2',match_date:'2026-12-03'},api)).status,'old_or_invalid');
