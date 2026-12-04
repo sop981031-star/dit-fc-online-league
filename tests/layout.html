@@ -1,0 +1,19 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>V15.0 반응형 검수</title>
+<style>body{margin:0;font:14px system-ui;color:#17212d;background:#eef2f6}nav,output{display:block;padding:6px}button{min-height:44px}iframe{display:block;background:white;border:0;margin:auto}</style>
+<nav aria-label="검수 해상도"></nav><output aria-live="polite"></output><iframe title="실제 리그 페이지"></iframe>
+<script>
+const frame=document.querySelector('iframe'),nav=document.querySelector('nav'),out=document.querySelector('output');
+if(location.hostname==='localhost'||/^dit-fc-online-league-.+-sop-64e9\.vercel\.app$/.test(location.hostname)){
+ const report=()=>{const d=frame.contentDocument;
+  if(!d?.body)return;
+  out.textContent='화면 '+frame.width+'px · 문서 '+d.documentElement.scrollWidth+'px · 표시 슬롯 '+d.querySelectorAll('.xi-card').length;
+ };
+ for(const width of [320,360,390,430,768,1024,1440]){
+  const b=document.createElement('button');b.textContent=width+'px';b.onclick=()=>{frame.width=width;requestAnimationFrame(report)};nav.append(b);
+ }
+ frame.width=390;frame.height=980;frame.src='/';frame.onload=()=>{
+  new ResizeObserver(report).observe(frame.contentDocument.documentElement);
+  new MutationObserver(report).observe(frame.contentDocument.body,{childList:true,subtree:true});
+ };
+}
+</script></html>
