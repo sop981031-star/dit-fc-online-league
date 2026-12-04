@@ -3977,15 +3977,17 @@ button.v12941-player,button.v12941-player:hover,button.v12941-player:focus-visib
   const preview=location.hostname!=='dit-fc-online-league.vercel.app' && location.hostname.endsWith('.vercel.app');
   if(preview){
    try{
-    const {inspectLineup}=await import('/squad-lineup.mjs');
-    const fields='match_id,match_date,player_a,player_b,match_stats';
-    const lists=await Promise.all(['player_a','player_b'].map(k=>cloudClient.from('league_preseason_matches_v1298').select(fields).eq('match_type',40).eq(k,name).order('match_date',{ascending:false}).limit(5)));
-    if(lists.some(x=>x.error))throw Error('저장된 경기 조회 실패');
-    const games=lists.flatMap(x=>x.data||[]).sort((a,b)=>Date.parse(b.match_date)-Date.parse(a.match_date)).slice(0,5);
-    const latest=games[0];
-    if(latest && (!row || latest.match_id===row.match_id || Date.parse(latest.match_date)>Date.parse(row.match_date))){
-     const result=inspectLineup(games.map(m=>m.match_stats?.[m.player_a===name?'a':'b']?.players||[]));
-     if(result.status==='valid')row={...row,match_id:latest.match_id,squad:result.squad};
+    const {selectMatch}=await import('/squad-lineup.mjs');
+    for(const type of [40,50]){
+     const fields='match_id,match_date,player_a,player_b,match_stats';
+     const lists=await Promise.all(['player_a','player_b'].map(k=>cloudClient.from('league_preseason_matches_v1298').select(fields).eq('match_type',type).eq(k,name).order('match_date',{ascending:false}).limit(5)));
+     if(lists.some(x=>x.error))throw Error('경기 조회 실패');
+     const recent=lists.flatMap(x=>x.data||[]).sort((a,b)=>Date.parse(b.match_date)-Date.parse(a.match_date)).slice(0,5);
+     const match=selectMatch(recent.map(m=>{
+      const side=m.match_stats?.[m.player_a===name?'a':'b'];
+      return {id:m.match_id,date:m.match_date,endType:side?.matchDetail?.matchEndType??side?.match_end_type,players:side?.players};
+     }));
+     if(match){row={...row,match_id:match.id,match_date:match.date,squad:match.players.filter(p=>p.sp_position!==28).map(p=>({...p,match_type:type}))};break;}
     }
    }catch{controls.append(el('span','v1294-msg','최근 경기 조회 실패 · 저장된 선수단 표시'));}
    if(document.getElementById('profileName')?.textContent!==name)return;
@@ -3997,8 +3999,11 @@ button.v12941-player,button.v12941-player:hover,button.v12941-player:focus-visib
   if(!row||!Array.isArray(row.squad)||!row.squad.length){window.v12942SyncSignature?.(name,null,names,positionName);msg.textContent='저장된 최근 스쿼드가 없습니다. 본인 또는 운영진이 「최근 선수단 갱신」을 눌러주세요. (연동된 감독 계정 필요)';return;}
   await Promise.all([getNames(),getPositions(),loadCardClasses()]);if(document.getElementById('profileName')?.textContent!==name)return;
   window.v12942SyncSignature?.(name,row,names,positionName);
-  // Operational timestamps remain in the database but are hidden from the profile UI.
-  msg.textContent=row.squad.some(p=>p.lineup_uncertain)?'추정 선발 · 교체 기록만으로 최초 선발을 모두 확인할 수 없습니다.':'';msg.hidden=!msg.textContent;
+  const type=row.squad[0]?.match_type;
+  const date=new Date(row.match_date);
+  const source=type===50?'공식경기':type===40?'클래식 매치':'기존 저장 경기';
+  msg.textContent=row.match_date && Number.isFinite(date.getTime())?source+' · '+date.toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})+' (KST)':source;
+  msg.hidden=false;
   const shell=el('div','v12941-pitch-shell');box.append(shell);
   const title=el('div','v12941-pitch-title');title.append(el('span','','STARTING XI'),el('span','','★ 대표 선수'));shell.append(title);
   const pitch=el('div','v12941-pitch');pitch.setAttribute('role','group');pitch.setAttribute('aria-label',name+' 최근 출전 선수단 포메이션');shell.append(pitch);
@@ -4011,7 +4016,7 @@ button.v12941-player,button.v12941-player:hover,button.v12941-player:focus-visib
     const card=el(!preview&&(canEdit(name)||isOperator())?'button':'div','v12941-player'+(selected?' captain':''));
     card.style.setProperty('--px',xy.x+'%');card.style.setProperty('--py',xy.y+'%');
     if(card.tagName==='BUTTON'){card.type='button';card.title='대표 선수로 지정: '+(names.get(id)||id);}
-    const pos=el('span','v12941-pos',positionName(p.sp_position)+(p.estimated?' · 추정':''));pos.insertAdjacentHTML('afterbegin',classBadge(id));card.append(pos);
+    const pos=el('span','v12941-pos',positionName(p.sp_position));pos.insertAdjacentHTML('afterbegin',classBadge(id));card.append(pos);
     const img=el('img','v12941-photo');img.alt='';img.loading='lazy';img.src=PIC+'playersAction/p'+id+'.png';img.onerror=function(){this.onerror=null;this.src=PIC+'players/p'+id+'.png';};card.append(img);
     card.append(el('span','v12941-name',names.get(id)||'SPID '+id),el('span','v12941-grade','강화 +'+(p.sp_grade??'?')));
     if(selected)card.append(el('span','v12941-crown','★'));
