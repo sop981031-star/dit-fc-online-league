@@ -1,4 +1,4 @@
-name: Daily squad validation
+name: Daily starting XI sync
 on:
   workflow_dispatch:
   schedule:
@@ -21,4 +21,3 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           NEXON_OPEN_API_KEY: ${{ secrets.NEXON_OPEN_API_KEY }}
-          SQUAD_SYNC_MODE: ${{ vars.SQUAD_SYNC_MODE }}
