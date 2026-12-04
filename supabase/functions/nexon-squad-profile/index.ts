@@ -58,7 +58,7 @@ Deno.serve(async(req:Request)=>{
    return response.json();
   }
   const {status,payload}=await latestLineup(acc.ouid,old,api);
-  if(status==='unchanged')return respond(req,{ok:true,player_name:playerName,match_id:old.match_id});
+  if(status==='unchanged'||(status==='no_match'&&old))return respond(req,{ok:true,player_name:playerName,match_id:old.match_id});
   if(status!=='valid')return respond(req,{ok:false,error:'갱신 가능한 최신 선발 기록이 없습니다.'},409);
   let write=old?db.from(table).update(payload).eq('player_name',playerName):db.from(table).insert({player_name:playerName,...payload});
   if(old)for(const key of ['match_id','synced_at'])write=old[key]===null?write.is(key,null):write.eq(key,old[key]);
