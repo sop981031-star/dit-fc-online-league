@@ -1330,7 +1330,7 @@ body.v140-league #v140Sub button{min-width:0!important;width:100%;min-height:42p
  #standings .s4-team-standings .branding-badge{width:clamp(20px,6vw,32px);height:clamp(20px,6vw,32px);flex-shrink:0}
 }
 </style>
-</head><body>
+<style>.v1304-pos,.v12941-pos{--class-logo-height:14px;--class-logo-width:24px}.v1304-pos{white-space:nowrap}@media(max-width:540px){.v1304-pos,.v12941-pos{--class-logo-height:12px;--class-logo-width:19px}}</style></head><body>
 <header><div class="head"><div class="brand"><div class="logo">DIT</div><div><h1>DIT FC ONLINE LEAGUE</h1><small>OFFICIAL LEAGUE PORTAL</small></div></div><div class="headright"><div class="v128-season-selector"><label for="v1271SeasonPicker" class="v128-label">시즌</label><select id="v1271SeasonPicker" class="field" aria-label="조회 시즌"><option value="live">시즌 3</option></select></div><span class="status" id="adminStatus">일반 모드</span><div class="v118-account-shell"><button type="button" class="v118-account-trigger" id="v118AccountTrigger" aria-expanded="false" aria-controls="v118AccountMenu">☰ <span id="v118AccountLabel">내 계정</span> ▾</button><div class="v118-account-menu v12823-account-menu" id="v118AccountMenu" hidden role="group" aria-label="계정 및 운영 메뉴">
 <div class="v12823-menu-top"><strong>계정 및 운영</strong><span>참가자 설정 · 운영 도구</span></div>
 <button type="button" class="v141-admin-entry" id="v141AdminEntry" hidden>운영 관리 <span aria-hidden="true">↗</span></button>
@@ -2017,8 +2017,53 @@ function renderV8Spotlight(){
 
 
 // Isolated entertainment data: never changes state, persist(), exportableState(), league_state or admin permissions.
+const cardClasses=new Map();
+let classRequest=null,classRetryAt=0;
+function loadCardClasses(){
+ if(cardClasses.size||Date.now()<classRetryAt)return Promise.resolve(cardClasses);
+ if(!classRequest){
+   classRequest=fetch('https://open.api.nexon.com/static/fconline/meta/class.json')
+     .then(async response=>{
+       if(!response.ok)throw Error('클래스 목록 조회 실패');
+       for(const row of await response.json()){
+         const id=Number(row.class);
+         if(Number.isSafeInteger(id)&&row.className)cardClasses.set(id,row);
+       }
+       if(!cardClasses.size)throw Error('빈 클래스 목록');
+     })
+     .catch(()=>{classRetryAt=Date.now()+10000;})
+     .finally(()=>{classRequest=null;});
+ }
+ return classRequest.then(()=>cardClasses);
+}
+function cardClass(spid){return cardClasses.get(Math.floor(Number(spid)/1000000));}
+function classBadge(spid){
+ const id=Number(spid);
+ return Number.isSafeInteger(id)&&id>0?'<fc-class-logo data-spid="'+id+'"></fc-class-logo>':'';
+}
+customElements.define('fc-class-logo',class extends HTMLElement{
+ async connectedCallback(){
+   await loadCardClasses();
+   if(!this.isConnected||this.shadowRoot)return;
+   const row=cardClass(this.dataset.spid);
+   if(!row)return;
+   this.title=row.className;
+   const root=this.attachShadow({mode:'open'});
+   const style=document.createElement('style');
+   style.textContent=':host{display:inline-flex;align-items:center;vertical-align:middle;margin-inline-end:3px;max-width:100%}img{display:block;width:auto;height:var(--class-logo-height,13px);max-width:var(--class-logo-width,38px);object-fit:contain}span{font:700 9px/1 sans-serif;color:inherit}';
+   root.append(style);
+   const fallback=()=>{
+     const label=document.createElement('span');
+     label.textContent=row.className.split(' (')[0];
+     root.replaceChildren(style,label);
+   };
+   if(!row.classImg||!String(row.classImg).startsWith('https://')){fallback();return;}
+   const img=document.createElement('img');img.alt=row.className;img.onerror=fallback;img.src=row.classImg;root.append(img);
+ }
+});
+
 const SIGNATURE_TABLE='league_signature_public';
-let signatureCatalog=null,signatureSeasons={},signatureSelection=null,signatureRecords={};
+let signatureCatalog=null,signatureSelection=null,signatureRecords={};
 // V12.9.4.2: display the owner-selected Nexon squad captain as the signature player.
 // This is a view-only preference: legacy manual records are preserved unchanged.
 const signatureSquadCache=Object.create(null);
@@ -2026,18 +2071,18 @@ const sigEl=id=>document.getElementById(id);
 function signatureImage(spid){return 'https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p'+Number(spid)+'.png';}
 function signatureProfileHTML(name){const s=signatureSquadCache[name]||signatureRecords[name];if(!s)return '<div class="v113-profile"><h3>★ MY SIGNATURE PLAYER</h3><p class="note">등록된 주력 선수가 없습니다. 상단의 주력 선수 메뉴에서 등록하실 수 있습니다.</p></div>';
  const pos=['ST','CF','LW','RW','CAM','CM','CDM','LB','RB','CB','GK'].includes(s.position)?s.position:'ST';
- return `<div class="v113-profile"><h3>★ MY SIGNATURE PLAYER</h3><div class="v113-card"><img src="${esc(signatureImage(s.spid))}" alt="${esc(s.display_name)} 선수 이미지" loading="lazy" onerror="this.onerror=null;this.src='https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/players/p${Number(s.spid)}.png';this.onerror=()=>this.style.display='none'"><div><strong>${esc(s.display_name)}</strong><p>${esc(s.season)} · ${esc(pos)}</p><span class="badge-number">${s.enhance?'+'+Number(s.enhance)+' 강화':'강화 정보 없음'}</span></div></div></div>`;
+ return `<div class="v113-profile"><h3>★ MY SIGNATURE PLAYER</h3><div class="v113-card"><img src="${esc(signatureImage(s.spid))}" alt="${esc(s.display_name)} 선수 이미지" loading="lazy" onerror="this.onerror=null;this.src='https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/players/p${Number(s.spid)}.png';this.onerror=()=>this.style.display='none'"><div><strong>${esc(s.display_name)}</strong><p>${classBadge(s.spid)}${esc(cardClass(s.spid)?.className||s.season)} · ${esc(pos)}</p><span class="badge-number">${s.enhance?'+'+Number(s.enhance)+' 강화':'강화 정보 없음'}</span></div></div></div>`;
 }
 // Called by the independent squad reader after its DB + public metadata lookup.
 // Never upserts to league_signature_public: the squad captain is the single source of truth.
-function signatureSyncFromSquad(name,row,playerNames,posName,classes){
+function signatureSyncFromSquad(name,row,playerNames,posName){
  if(!row?.captain_spid){delete signatureSquadCache[name];}
  else {
   const id=Number(row.captain_spid);
   const current=Array.isArray(row.squad)?row.squad.find(p=>Number(p.sp_id)===id):null;
   if(Number.isSafeInteger(id)&&id>0){
    const old=signatureSquadCache[name];
-   const cls=classes?.get(Math.floor(id/1000000))||'FC ONLINE';
+   const cls=cardClass(id)?.className||'FC ONLINE';
    signatureSquadCache[name]={player_name:name,spid:id,
     display_name:playerNames?.get(id)||old?.display_name||'SPID '+id,
     season:cls,position:current?posName(current.sp_position):(old?.position||'—'),
@@ -2054,9 +2099,9 @@ window.v12942SyncSignature=signatureSyncFromSquad;
 async function signatureRefresh(){if(!cloudClient)return;const {data,error}=await cloudClient.from(SIGNATURE_TABLE).select('player_name,spid,display_name,season,position,enhance');if(error){console.warn('signature fetch:',error.message);sigEl('signatureCatalogMessage').textContent='주력 선수 저장 테이블을 연결할 수 없습니다. v11.3 SQL 적용 여부를 확인해주세요.';return;}
  signatureRecords=Object.fromEntries((data||[]).filter(s=>(window.v1461PlayerNames||DATA.teams).includes(s.player_name)).map(s=>[s.player_name,s]));const overlay=sigEl('profileOverlay');if(overlay&&overlay.style.display==='flex'){const n=sigEl('profileName').textContent;if((window.v1461PlayerNames||DATA.teams).includes(n))renderProfile(n);}
 }
-async function signatureLoadCatalog(){if(signatureCatalog)return;try{const [a,b]=await Promise.all([fetch('https://open.api.nexon.com/static/fconline/meta/spid.json'),fetch('https://open.api.nexon.com/static/fconline/meta/seasonid.json')]);if(!a.ok||!b.ok)throw Error('FC 온라인 DB 응답 오류');const [ps,ss]=await Promise.all([a.json(),b.json()]);signatureCatalog=ps;signatureSeasons=Object.fromEntries(ss.map(s=>[String(s.seasonId),s.className]));sigEl('signatureCatalogMessage').textContent='FC 온라인 공식 선수 목록이 연결되었습니다.';}catch(e){sigEl('signatureCatalogMessage').textContent='선수 목록을 불러오지 못했습니다. 연결 상태를 확인해주세요.';console.warn(e);}}
-function signatureDrawPreview(){const box=sigEl('signaturePreview'),owner=sigEl('signatureOwner').value;if(!owner){box.textContent='리그 참가자를 먼저 선택해주세요.';return;}if(!signatureSelection){box.textContent='선수 검색 결과에서 시즌 카드를 선택해주세요.';return;}const p=signatureSelection;box.innerHTML=`<img src="${esc(signatureImage(p.id))}" alt="" onerror="this.onerror=null;this.src='https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/players/p${Number(p.id)}.png';this.onerror=()=>this.style.display='none'"><strong>${esc(p.name)}</strong><small>${esc(signatureSeasons[String(p.id).slice(0,3)]||'FC ONLINE')}</small>`;}
-function signatureSearch(){const q=sigEl('signatureSearch').value.trim().toLowerCase(),box=sigEl('signatureOptions');if(!signatureCatalog||q.length<2){box.innerHTML='';return;}const matches=signatureCatalog.filter(p=>String(p.name).toLowerCase().includes(q)).slice(0,35);box.innerHTML=matches.map(p=>`<button type="button" class="v113-choice" data-sigid="${Number(p.id)}"><b>${esc(p.name)}</b><small>${esc(signatureSeasons[String(p.id).slice(0,3)]||'FC ONLINE')}</small></button>`).join('')||'<span class="note">검색 결과가 없습니다.</span>';}
+async function signatureLoadCatalog(){if(signatureCatalog)return;try{const [response]=await Promise.all([fetch('https://open.api.nexon.com/static/fconline/meta/spid.json'),loadCardClasses()]);if(!response.ok)throw Error('선수 목록 조회 실패');signatureCatalog=await response.json();sigEl('signatureCatalogMessage').textContent='FC 온라인 공식 선수 목록이 연결되었습니다.';}catch(e){sigEl('signatureCatalogMessage').textContent='선수 목록을 불러오지 못했습니다. 연결 상태를 확인해주세요.';console.warn(e);}}
+function signatureDrawPreview(){const box=sigEl('signaturePreview'),owner=sigEl('signatureOwner').value;if(!owner){box.textContent='리그 참가자를 먼저 선택해주세요.';return;}if(!signatureSelection){box.textContent='선수 검색 결과에서 시즌 카드를 선택해주세요.';return;}const p=signatureSelection;box.innerHTML=`<img src="${esc(signatureImage(p.id))}" alt="" onerror="this.onerror=null;this.src='https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/players/p${Number(p.id)}.png';this.onerror=()=>this.style.display='none'"><strong>${esc(p.name)}</strong><small>${classBadge(p.id)}${esc(cardClass(p.id)?.className||'FC ONLINE')}</small>`;}
+function signatureSearch(){const q=sigEl('signatureSearch').value.trim().toLowerCase(),box=sigEl('signatureOptions');if(!signatureCatalog||q.length<2){box.innerHTML='';return;}const matches=signatureCatalog.filter(p=>String(p.name).toLowerCase().includes(q)).slice(0,35);box.innerHTML=matches.map(p=>`<button type="button" class="v113-choice" data-sigid="${Number(p.id)}"><b>${esc(p.name)}</b><small>${classBadge(p.id)}${esc(cardClass(p.id)?.className||'FC ONLINE')}</small></button>`).join('')||'<span class="note">검색 결과가 없습니다.</span>';}
 function signatureAuthorizedName(){
  return v115Member && (window.v1461PlayerNames||DATA.teams).includes(v115Member.player_name) ? v115Member.player_name : '';
 }
@@ -2101,7 +2146,7 @@ function signatureInit(){
    if(authError||!user)throw new Error('로그인 상태를 확인해 주세요.');
    const {data:member,error:memberError}=await cloudClient.from('league_members').select('player_name').eq('auth_user_id',user.id).eq('enabled',true).maybeSingle();
    if(memberError||member?.player_name!==name)throw new Error('본인 계정 인증을 확인해 주세요.');
-   const p=signatureSelection,payload={player_name:name,spid:p.id,display_name:p.name,season:signatureSeasons[String(p.id).slice(0,3)]||'FC ONLINE',position:sigEl('signaturePosition').value,enhance:Number(sigEl('signatureEnhance').value),updated_at:new Date().toISOString()};
+   const p=signatureSelection,payload={player_name:name,spid:p.id,display_name:p.name,season:cardClass(p.id)?.className||'FC ONLINE',position:sigEl('signaturePosition').value,enhance:Number(sigEl('signatureEnhance').value),updated_at:new Date().toISOString()};
    const {error}=await cloudClient.from(SIGNATURE_TABLE).upsert(payload,{onConflict:'player_name'});
    if(error)throw error;
    signatureRecords[name]=payload;status.textContent='본인의 주력 선수가 저장되었습니다.';
@@ -3563,13 +3608,13 @@ window.addEventListener('focus',()=>{if(cloudClient&&cloudReady)clubRefresh();})
    metaTask=(async()=>{
      const settled=await Promise.allSettled([
        fetch(META_ROOT+'spid.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('spid '+r.status);return r.json();}),
-       fetch(META_ROOT+'class.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('class '+r.status);return r.json();})
+       loadCardClasses()
      ]);
      if(settled[0].status==='fulfilled'){
        playerMeta=new Map(metaRows(settled[0].value).map(r=>[metaId(r),String(r.name??r.spName??r.playerName??'')]).filter(([id,name])=>Number.isFinite(id)&&!!name));
      }
      if(settled[1].status==='fulfilled'){
-       classMeta=new Map(metaRows(settled[1].value).map(r=>[metaId(r),String(r.className??r.name??r.seasonName??'')]).filter(([id,name])=>Number.isFinite(id)&&!!name));
+       classMeta=settled[1].value;
      }
      metaStatus=playerMeta?.size?'넥슨 공식 선수 이름 연결 완료 ('+playerMeta.size+'명)':'선수 메타데이터 조회 실패 · SPID 표시 유지';
      if(!classMeta?.size)metaStatus+=' · 클래스 정보 미제공';
@@ -3577,7 +3622,7 @@ window.addEventListener('focus',()=>{if(cloudClient&&cloudReady)clubRefresh();})
    })();return metaTask;
  }
  function compactPlayers(arr){return (Array.isArray(arr)?arr:[]).filter(x=>x?.sp_id!=null).sort((x,y)=>(Number(y.rating) || -1)-(Number(x.rating)||-1));}
- function clsOf(spid){const id=Math.floor(Number(spid)/1000000);return classMeta?.get(id)||'';}
+ function clsOf(spid){const id=Math.floor(Number(spid)/1000000);return classMeta?.get(id)?.className||'';}
  function nameOf(spid){return playerMeta?.get(Number(spid))||'선수명 확인 불가';}
  function node(tag,className,text){const x=document.createElement(tag);if(className)x.className=className;if(text!=null)x.textContent=String(text);return x;}
  function statRow(root,title,aa,bb,percent){
@@ -3589,7 +3634,7 @@ window.addEventListener('focus',()=>{if(cloudClient&&cloudReady)clubRefresh();})
    const pic=node('img','v1293-photo');pic.alt='';pic.loading='lazy';pic.decoding='async';pic.referrerPolicy='no-referrer';pic.src=PHOTO_ROOT+'playersAction/p'+sp+'.png';
    pic.onerror=()=>{if(pic.dataset.fallback)return;pic.dataset.fallback='1';pic.src=PHOTO_ROOT+'players/p'+sp+'.png';pic.onerror=()=>{pic.hidden=true;};};item.append(pic);
    const content=node('div','v1293-playercopy');const nm=nameOf(sp);content.append(node('div','v1293-playername',nm));
-   const cl=clsOf(sp);content.append(node('span','v1293-class',cl||'시즌 클래스 확인 필요'));
+   const cl=clsOf(sp);const label=node('span','v1293-class',cl||'시즌 클래스 확인 필요');label.insertAdjacentHTML('afterbegin',classBadge(sp));content.append(label);
    content.append(node('div','v1293-stats','평점 '+val(p.rating)+' · '+val(p.goals)+'골 · '+val(p.assists)+'도움 · 포지션 '+val(p.sp_position)));
    if(nm==='선수명 확인 불가')content.append(node('div','v1293-id','SPID '+sp));
    item.append(content);return item;
@@ -3836,7 +3881,7 @@ button.v12941-player,button.v12941-player:hover,button.v12941-player:focus-visib
 (function v1294SquadUI(){
  'use strict';
  const TABLE='league_nexon_squad_profiles_v1294',ROOT='https://open.api.nexon.com/static/fconline/meta/',PIC='https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/';
- let lookupTask=null,names=new Map(),positionTask=null,positions=new Map(),classTask=null,classes=new Map();
+ let lookupTask=null,names=new Map(),positionTask=null,positions=new Map();
  // FC Online's official position metadata; static fallback for temporary network failures.
  const fallbackPositions=['GK','SW','RWB','RB','RCB','CB','LCB','LB','LWB','RDM','CDM','LDM','RM','RCM','CM','LCM','LM','RAM','CAM','LAM','RF','CF','LF','RW','RS','ST','LS','LW','SUB'];
  const getPositions=()=>positionTask||(positionTask=fetch(ROOT+'spposition.json').then(r=>{if(!r.ok)throw Error('포지션 메타데이터 조회 실패');return r.json();}).then(rows=>{positions=new Map((Array.isArray(rows)?rows:[]).map(x=>[Number(x.spposition??x.id),String(x.desc||x.name||'')]).filter(x=>x[1]));}).catch(()=>{}));
@@ -3908,7 +3953,7 @@ button.v12941-player,button.v12941-player:hover,button.v12941-player:focus-visib
    return results;
  }
 
- const getClasses=()=>classTask||(classTask=fetch(ROOT+'class.json').then(r=>{if(!r.ok)throw Error('클래스 메타데이터 조회 실패');return r.json();}).then(rows=>{classes=new Map((Array.isArray(rows)?rows:[]).map(x=>[Number(x.id??x.classId),String(x.className||x.name||'')]).filter(x=>Number.isFinite(x[0])&&x[1]));}).catch(()=>{}));
+
  const getNames=()=>lookupTask||(lookupTask=fetch(ROOT+'spid.json').then(r=>{if(!r.ok)throw Error('선수 메타데이터 조회 실패');return r.json();}).then(rows=>{names=new Map((Array.isArray(rows)?rows:[]).map(x=>[Number(x.id),String(x.name||'')]))}).catch(()=>{}));
  const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x;};
  const who=()=>typeof v115Member!=='undefined'?v115Member?.player_name:null;
@@ -3929,13 +3974,33 @@ button.v12941-player,button.v12941-player:hover,button.v12941-player:focus-visib
   catch(e){msg.textContent='조회 실패: '+e.message;return;}
   if(document.getElementById('profileName')?.textContent!==name)return;
   const controls=el('div','v1294-controls');box.insertBefore(controls,msg);
+  const inspect=el('button','btn','최근 선발 검증');inspect.type='button';controls.append(inspect);
+  const audit=el('div','v1294-msg');audit.hidden=true;controls.after(audit);
+  inspect.onclick=async()=>{
+   inspect.disabled=true;audit.hidden=false;audit.textContent='최근 클래식 매치 확인 중…';
+   try{
+    const {inspectLineup}=await import('/squad-lineup.mjs');
+    const fields='match_id,match_date,player_a,player_b,match_stats';
+    const lists=await Promise.all(['player_a','player_b'].map(k=>cloudClient.from('league_preseason_matches_v1298').select(fields).eq('match_type',40).eq(k,name).order('match_date',{ascending:false}).limit(5)));
+    if(lists.some(x=>x.error))throw Error('저장된 경기 조회 실패');
+    const games=lists.flatMap(x=>x.data||[]).sort((a,b)=>Date.parse(b.match_date)-Date.parse(a.match_date)).slice(0,5);
+    if(!games.length){audit.textContent='검증할 클래식 매치가 없습니다.';return;}
+    const result=inspectLineup(games.map(m=>m.match_stats?.[m.player_a===name?'a':'b']?.players||[]));
+    const labels={valid:'선발 11명 · GK 1명 확인',review:'교체 기록이 있어 최초 선발 확인 필요',invalid:'선발 인원 또는 포지션 검증 보류'};
+    audit.textContent='저장된 최신 경기 기준 · '+labels[result.status]+(row?.match_id===games[0].match_id?' · 현재 선수단과 같은 경기':'')+' · 검증 전용';
+    if(result.candidates.length){
+     await getNames();
+     for(const p of result.candidates)audit.append(el('p','',(names.get(p.id)||'선수 '+p.id)+' · '+(p.position==null?'이전 경기 근거 부족':'이전 경기 추정 포지션 '+positionName(p.position))));
+    }
+   }catch{audit.textContent='최근 경기 기록을 불러오지 못했습니다.';}finally{inspect.disabled=false;}
+  };
   if(canEdit(name)||isOperator()){
    const refresh=el('button','btn','↻ 최근 선수단 갱신');refresh.type='button';controls.append(refresh);
    refresh.onclick=async()=>{refresh.disabled=true;msg.hidden=false;msg.textContent='넥슨 최근 경기에서 선수단을 확인 중…';try{await call({action:'refresh',player_name:name});await show(name);}catch(e){msg.textContent='갱신 실패: '+e.message;}finally{refresh.disabled=false;}};
   }
-  if(!row||!Array.isArray(row.squad)||!row.squad.length){window.v12942SyncSignature?.(name,null,names,positionName,classes);msg.textContent='저장된 최근 스쿼드가 없습니다. 본인 또는 운영진이 「최근 선수단 갱신」을 눌러주세요. (연동된 감독 계정 필요)';return;}
-  await Promise.all([getNames(),getPositions(),getClasses()]);if(document.getElementById('profileName')?.textContent!==name)return;
-  window.v12942SyncSignature?.(name,row,names,positionName,classes);
+  if(!row||!Array.isArray(row.squad)||!row.squad.length){window.v12942SyncSignature?.(name,null,names,positionName);msg.textContent='저장된 최근 스쿼드가 없습니다. 본인 또는 운영진이 「최근 선수단 갱신」을 눌러주세요. (연동된 감독 계정 필요)';return;}
+  await Promise.all([getNames(),getPositions(),loadCardClasses()]);if(document.getElementById('profileName')?.textContent!==name)return;
+  window.v12942SyncSignature?.(name,row,names,positionName);
   // Operational timestamps remain in the database but are hidden from the profile UI.
   msg.textContent='';msg.hidden=true;
   const shell=el('div','v12941-pitch-shell');box.append(shell);
@@ -3950,7 +4015,7 @@ button.v12941-player,button.v12941-player:hover,button.v12941-player:focus-visib
     const card=el((canEdit(name)||isOperator())?'button':'div','v12941-player'+(selected?' captain':''));
     card.style.setProperty('--px',xy.x+'%');card.style.setProperty('--py',xy.y+'%');
     if(card.tagName==='BUTTON'){card.type='button';card.title='대표 선수로 지정: '+(names.get(id)||id);}
-    card.append(el('span','v12941-pos',positionName(p.sp_position)));
+    const pos=el('span','v12941-pos',positionName(p.sp_position));pos.insertAdjacentHTML('afterbegin',classBadge(id));card.append(pos);
     const img=el('img','v12941-photo');img.alt='';img.loading='lazy';img.src=PIC+'playersAction/p'+id+'.png';img.onerror=function(){this.onerror=null;this.src=PIC+'players/p'+id+'.png';};card.append(img);
     card.append(el('span','v12941-name',names.get(id)||'SPID '+id),el('span','v12941-grade','강화 +'+(p.sp_grade??'?')));
     if(selected)card.append(el('span','v12941-crown','★'));
@@ -4358,10 +4423,10 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      const mx=mobile.x,my=mobile.y;
      const rate=Number.isFinite(rating)&&rating>0?rating.toFixed(1):'—',isMvp=mvpKeys.has(side+':'+sp);
      return `<button type="button" class="v1304-player ${isB?'away':''} ${isMvp?'v1401-mvp-player':''}" style="--dx:${dx}%;--dy:${dy}%;--mx:${mx}%;--my:${my}%" data-v1304-player data-v1304-match="${safe(m.match_id)}" data-v1304-side="${side}" data-v1304-idx="${originalIdx}" aria-pressed="false" title="${safe(display)} · ${v1304Position(player.sp_position)} · 평점 ${rate}">`+
-       `<span class="v1304-pos">${v1304Position(player.sp_position)}</span><img alt="" loading="lazy" src="https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${sp}.png" onerror="if(this.dataset.fallback)return this.hidden=true;this.dataset.fallback='1';this.src='https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/players/p${sp}.png'">`+
+       `<span class="v1304-pos">${classBadge(sp)}${v1304Position(player.sp_position)}</span><img alt="" loading="lazy" src="https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${sp}.png" onerror="if(this.dataset.fallback)return this.hidden=true;this.dataset.fallback='1';this.src='https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/players/p${sp}.png'">`+
        `<span class="v1304-name">${safe(display)}</span><span class="v1304-rating ${rate==='—'?'missing':''}">${rate}</span>${isMvp?'<span class="v1401-mvp-mini">MVP</span>':''}</button>`;
    });
-   const reserveLine=split.reserves.length?`<details class="v1304-reserves"><summary>교체·후보 선수 (${split.reserves.length})</summary><div class="v1304-reserve-lines">${split.reserves.map(x=>`<span>${safe(playerName(x.sp_id))} · ${v1304Position(x.sp_position)} · 평점 ${x.rating==null?'—':safe(x.rating)}</span>`).join('')}</div></details>`:'';
+   const reserveLine=split.reserves.length?`<details class="v1304-reserves"><summary>교체·후보 선수 (${split.reserves.length})</summary><div class="v1304-reserve-lines">${split.reserves.map(x=>`<span>${classBadge(x.sp_id)}${safe(playerName(x.sp_id))} · ${v1304Position(x.sp_position)} · 평점 ${x.rating==null?'—':safe(x.rating)}</span>`).join('')}</div></details>`:'';
    return `<div class="v1304-side ${side==='b'?'away':''}"><div class="v1304-side-head"><b class="v1401-pitch-owner">${crest(owner)}${safe(owner)}</b><small>STARTING XI</small></div><div class="v1304-field"><div class="v1304-lines" aria-hidden="true"></div><div class="v1304-area" aria-hidden="true"></div>${nodes.join('')}</div>${reserveLine}</div>`;
  }
  function details(m){
@@ -4372,7 +4437,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      const total=valid?(av+bv):0,percent=total?av/total*100:50;
      return `<div class="v1304-metric"><div class="v1304-metric-row"><b>${valid?safe(av)+suffix:'—'}</b><span>${title}</span><b>${valid?safe(bv)+suffix:'—'}</b></div>${valid?`<div class="v1304-metric-track" role="img" aria-label="${title}: ${av} 대 ${bv}"><i style="width:${percent.toFixed(1)}%"></i><em style="width:${(100-percent).toFixed(1)}%"></em></div>`:''}</div>`;
    };
-   const award=v1401Mvp(m),awardLine=award.length?`<div class="v1401-detail-mvp"><span class="v1401-award">★ MATCH MVP · ${award.map(p=>`${crest(p.owner)} ${safe(p.name)} (${p.rating.toFixed(1)})`).join(' · ')}</span></div>`:'';
+   const award=v1401Mvp(m),awardLine=award.length?`<div class="v1401-detail-mvp"><span class="v1401-award">★ MATCH MVP · ${award.map(p=>`${crest(p.owner)} ${classBadge(p.spid)}${safe(p.name)} (${p.rating.toFixed(1)})`).join(' · ')}</span></div>`:'';
    return `<div class="v1304-detail" data-v1304-detail="${safe(m.match_id)}"><div class="v1304-head"><h4>MATCH PITCH</h4><span>선수 선택 시 개별 기록 표시</span></div>${awardLine}`+
      `<div class="v1433-team-switch" role="group" aria-label="포메이션 팀 선택"><button type="button" data-v1433-team="a" aria-pressed="true">${crest(m.player_a)}${safe(m.player_a)}</button><button type="button" data-v1433-team="b" aria-pressed="false">${crest(m.player_b)}${safe(m.player_b)}</button></div>`+
      `<div class="v1304-boards" data-v1433-active-team="a">${v1304Pitch(m,'a',m.player_a)}${v1304Pitch(m,'b',m.player_b)}</div>`+
@@ -4383,7 +4448,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
  function matchCard(m,adminControls=false){
    const a=safe(m.player_a),b=safe(m.player_b),date=m.match_date?new Date(m.match_date).toLocaleDateString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit'}):'경기 일시 미확인';
    const winners=v1401Mvp(m);
-   const award=winners.length?`<span class="v1401-award" title="양 팀 전체 최고 평점">★ MVP ${winners.map(w=>safe(w.name)).join(' · ')} <b>${winners[0].rating.toFixed(1)}</b></span>`:'';
+   const award=winners.length?`<span class="v1401-award" title="양 팀 전체 최고 평점">★ MVP ${winners.map(w=>classBadge(w.spid)+safe(w.name)).join(' · ')} <b>${winners[0].rating.toFixed(1)}</b></span>`:'';
    return `<details class="v130-match"><span data-v130-match-id="${safe(m.match_id)}" hidden></span><summary aria-label="${a} 대 ${b} 경기 상세 보기"><div class="v130-match-head"><span>FRIENDLY MATCH</span><span>${safe(date)}</span></div>`+
     `<div class="v130-match-main"><div class="v130-team">${crest(m.player_a)}<span class="v130-team-name">${a}</span></div>`+
     `<div class="v130-score">${num(m.score_a)} : ${num(m.score_b)}</div><div class="v130-team right"><span class="v130-team-name">${b}</span>${crest(m.player_b)}</div></div>`+
@@ -4697,7 +4762,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      const name=playerName(person.sp_id),owner=side==='a'?row.player_a:row.player_b,mvp=v1401Mvp(row).some(x=>x.side===side&&x.spid===Number(person.sp_id));
      const stat=value=>value===null||value===undefined?'—':safe(value);
      const target=panel.querySelector('.v1304-selection');
-     if(target)target.innerHTML=`<strong>${crest(owner)} ${safe(owner)} · ${safe(name)}</strong> ${mvp?'<span class="v1401-award">★ MATCH MVP</span>':''} · ${v1304Position(person.sp_position)} · 강화 +${stat(person.sp_grade)}<br>⚽ 골 ${stat(person.goals)} · 도움 ${stat(person.assists)} · 평점 ${stat(person.rating)}`;
+     if(target)target.innerHTML=`<strong>${crest(owner)} ${safe(owner)} · ${classBadge(person.sp_id)}${safe(name)}</strong> ${mvp?'<span class="v1401-award">★ MATCH MVP</span>':''} · ${v1304Position(person.sp_position)} · 강화 +${stat(person.sp_grade)}<br>⚽ 골 ${stat(person.goals)} · 도움 ${stat(person.assists)} · 평점 ${stat(person.rating)}`;
      return;
    }
    if(pre()){ 
