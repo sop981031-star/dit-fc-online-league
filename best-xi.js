@@ -50,7 +50,9 @@ window.DFLBestXI = (() => {
     const status={live:'실시간 후보',final:'최종 확정',pending:'최종 확정 대기'}[data.status];
     heading.append(node('h2','','시즌 베스트 XI'),node('strong','xi-status',status));
     const grid=node('div','xi-layout'),pitch=node('div','xi-pitch'),aside=node('aside','xi-aside');
-    const asideInfo=()=>aside.replaceChildren(node('h3','','선정 현황'),node('strong','xi-count',data.players.length+' / 11명'),node('p','','평균 평점 + 0.05 × 공식 경기 출전 수'),node('p','','참가자별 정규리그 예정 경기의 50% 이상 출전'));
+    const occupied = new Set(data.players.map(p => p.slot+':'+p.ordinal)).size;
+    const tieLabel = data.status==='final'?'공동 수상':'공동 후보';
+    const asideInfo=()=>aside.replaceChildren(node('h3','','선정 현황'),node('strong','xi-count',occupied+' / 11자리 · '+data.players.length+'명'),node('p','','평균 평점 + 0.05 × 공식 경기 출전 수'),node('p','','참가자별 정규리그 예정 경기의 50% 이상 출전'),node('p','','점수·평균 평점·출전 수가 모두 같으면 공동 수상'));
     asideInfo();
     function open(p,slot,button) {
       if(matchMedia('(min-width:1024px)').matches) {
@@ -69,16 +71,24 @@ window.DFLBestXI = (() => {
       const row=node('div','xi-row');pitch.append(row);
       for(const slot of slots){
         used[slot]=(used[slot]||0)+1;
-        const p=data.players.find(s=>s.slot===slot&&s.ordinal===used[slot]);
-        const card=node(p?'button':'div','xi-card'+(p?'':' xi-empty'));
-        card.append(node('strong','xi-pos',slot));
-        if(p) {
+        const selected=data.players.filter(s=>s.slot===slot&&s.ordinal===used[slot]);
+        const stack=node('div','xi-slot');
+        row.append(stack);
+        if(!selected.length){
+          const empty=node('div','xi-card xi-empty');
+          empty.append(node('strong','xi-pos',slot),node('span','','미선정'));
+          stack.append(empty);
+        }
+        for(const p of selected) {
+          const card=node('button','xi-card');
+          card.append(node('strong','xi-pos',slot));
+          if(p.joint)card.append(node('small','xi-tie',tieLabel+' '+p.rank+'위'));
           const id=p.cards[0];card.type='button';card.onclick=()=>open(p,slot,card);
           const badge=node('span','xi-class');badge.innerHTML=classBadge(id);
           badge.append(document.createTextNode((cardClass(id)?.className||'클래스 '+Math.floor(id/1000000))+(p.cards.length>1?' +'+(p.cards.length-1):'')));
           card.append(photo(id),node('b','',nameOf(p)),badge,node('small','',p.owner),node('strong','xi-score',value(p.score)));
-        }else card.append(node('span','','미선정'));
-        row.append(card);
+          stack.append(card);
+        }
       }
     }
     grid.append(pitch,aside);box.replaceChildren(heading);
@@ -101,7 +111,7 @@ window.DFLBestXI = (() => {
       const players=data.players.filter(p=>p.owner===owner);if(!players.length)return;
       await signatureLoadCatalog();if(!target.isConnected)return;
       target.append(node('h3','','시즌 '+data.season+' · 베스트 XI'));
-      for(const p of players){const item=node('div','xi-history');item.append(photo(p.cards[0]),node('strong','',nameOf(p)),node('span','',classes(p)+' · '+p.slot+' · '+value(p.score)));target.append(item);}
+      for(const p of players){const item=node('div','xi-history');item.append(photo(p.cards[0]),node('strong','',nameOf(p)),node('span','',classes(p)+' · '+p.slot+(p.joint?' · 공동 수상':'')+' · '+value(p.score)));target.append(item);}
     }catch{/* Profile remains usable when award history is unavailable. */}
   }
   return {panel,history};

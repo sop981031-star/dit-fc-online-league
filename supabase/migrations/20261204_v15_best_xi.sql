@@ -55,9 +55,9 @@ language sql stable security invoker set search_path='' as $xi$
  ranked as (select *,rank() over(partition by slot order by score desc,average desc,games desc) place,
  count(*) over(partition by slot,score,average,games) peers,
  row_number() over(partition by slot order by score desc,average desc,games desc,owner,person) ordinal from pool),
- selected as (select * from ranked where place+peers-1<=capacity)
+ selected as (select * from ranked where place<=capacity)
  select jsonb_build_object('season',4,'status','live','players',coalesce((select jsonb_agg(jsonb_build_object(
- 'slot',slot,'ordinal',ordinal,'owner',owner,'person',person,'position',pos,'cards',cards,'games',games,'average',average,'bonus',games*0.05,'score',score)
+ 'slot',slot,'ordinal',least(ordinal,capacity),'rank',place,'joint',peers>1,'owner',owner,'person',person,'position',pos,'cards',cards,'games',games,'average',average,'bonus',games*0.05,'score',score)
  order by slot,ordinal) from selected),'[]'::jsonb))
 $xi$;
 revoke all on function dfl_awards_private.s4_candidates() from public, anon, authenticated;

@@ -62,3 +62,8 @@ html.dfl-v15 body::before,html.dfl-v15 body::after{background:none!important;poi
 .dfl-v15 body .v140-sub [aria-pressed=true],.dfl-v15 body .v140-nav [aria-current=page]{color:#fff!important}
 .dfl-v15 body #v144Panel .xi-pitch :is(.xi-pos,.xi-empty span){color:inherit!important}
 .dfl-v15 body #v144Panel .xi-pitch .xi-empty{color:white!important}
+
+.xi-slot{flex:0 1 calc(25% - 6px);max-width:154px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.xi-slot>.xi-card{width:100%;flex:1}
+.xi-card .xi-tie{color:#124e83;background:#e7f0fa;padding:1px 4px;border-radius:4px}
+@media(max-width:767px){.xi-slot{flex-basis:calc(25% - 3px)}}
