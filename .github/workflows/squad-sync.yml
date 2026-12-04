@@ -1,0 +1,24 @@
+name: Daily squad validation
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 18 * * *'
+permissions:
+  contents: read
+concurrency: dfl-daily-squad
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/squad-sync.mjs
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NEXON_OPEN_API_KEY: ${{ secrets.NEXON_OPEN_API_KEY }}
+          SQUAD_SYNC_MODE: ${{ vars.SQUAD_SYNC_MODE }}
