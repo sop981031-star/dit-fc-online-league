@@ -29,7 +29,7 @@ end $$;
 revoke all on function public.dfl_s4_link_cup(bigint,text) from public,anon;
 grant execute on function public.dfl_s4_link_cup(bigint,text) to authenticated;
 
-create function public.dfl_s4_award_records() returns jsonb
+create function public.dfl_s4_ballon_top10() returns jsonb
 language sql stable security definer set search_path='' as $$
  with links as (
  select m.id,l.match_id,l.player_a,l.player_b,l.score_a,l.score_b,l.match_stats
@@ -46,17 +46,40 @@ language sql stable security definer set search_path='' as $$
  where uses=1 and options=1 and m.season_id=4 and
  ((m.home=l.player_a and m.away=l.player_b and m.home_score=l.score_a and m.away_score=l.score_b)
  or (m.home=l.player_b and m.away=l.player_a and m.home_score=l.score_b and m.away_score=l.score_a))
- ), sides as (
- select v.id,side.owner,(select jsonb_agg(jsonb_build_object('spid',p->'sp_id','rating',p->'rating'))
- from jsonb_array_elements(case when jsonb_typeof(v.match_stats->side.k->'players')='array'
- then v.match_stats->side.k->'players' else '[]'::jsonb end) p
- where jsonb_typeof(p->'rating')='number' and (p->>'rating')::numeric between 0.01 and 10
- and jsonb_typeof(p->'sp_id')='number') players
- from verified v cross join lateral (values('a',v.player_a),('b',v.player_b)) side(k,owner)
- ), games as (
- select id,jsonb_object_agg(owner,players) sides from sides group by id having count(players)=2
- )
- select coalesce(jsonb_object_agg(id,sides),'{}'::jsonb) from games
+ ), appearances as (
+ select distinct on (v.id,side.owner,mod((p->>'sp_id')::bigint,1000000))
+ v.id, m.phase,side.owner,mod((p->>'sp_id')::bigint,1000000) person,(p->>'rating')::numeric rating
+ from verified v join public.v144_matches m using(id)
+ cross join lateral (values('a',v.player_a),('b',v.player_b)) side(k,owner)
+ cross join lateral jsonb_array_elements(case when jsonb_typeof(v.match_stats->side.k->'players')='array'
+ then v.match_stats->side.k->'players' else '[]'::jsonb end) with ordinality as entry(p,ord)
+ where p->>'sp_id' ~ '^[1-9][0-9]{0,12}$' and mod((p->>'sp_id')::numeric,1000000)>0
+ and jsonb_typeof(p->'rating')='number' and (p->>'rating')::numeric between 0.01 and 10
+ order by v.id,side.owner,mod((p->>'sp_id')::bigint,1000000),ord
+ ), covered as (select id from appearances group by id having count(distinct owner)=2),
+ schedule as (
+ select m.phase,m.slot,m.home owner,m.home_score gf,m.away_score ga from public.v144_matches m where season_id=4
+ union all select phase,slot,away,away_score,home_score from public.v144_matches where season_id=4
+ ), champions as (
+ (select owner,'regular' phase,0.50 bonus from schedule where phase='regular' and
+ not exists(select 1 from schedule where phase='regular' and (gf is null or ga is null))
+ group by owner order by sum(case when gf>ga then 3 when gf=ga then 1 else 0 end) desc,sum(gf-ga) desc,sum(gf) desc,owner limit 1)
+ union all select owner,phase,case phase when 'ucl' then 0.40 when 'uel' then 0.20 else 0.10 end from schedule
+ where phase in ('ucl','uel','supercup') and slot='final' and gf>ga
+ ), totals as (select owner,phase,count(*) scheduled from schedule group by owner,phase),
+ phases as (select owner,person,phase,count(*) n,sum(rating) ratings from appearances join covered using(id) group by owner,person,phase),
+ players as (
+ select p.owner,p.person,sum(p.n)::integer as count,sum(p.ratings)/sum(p.n) average,
+ coalesce(sum(c.bonus) filter(where 2*p.n>=t.scheduled),0) as bonus,
+ coalesce(array_agg(c.phase order by c.phase) filter(where c.phase is not null and 2*p.n>=t.scheduled),'{}') titles
+ from phases p join totals t using(owner,phase) left join champions c using(owner,phase)
+ join totals reg on reg.owner=p.owner and reg.phase='regular'
+ group by p.owner,p.person,reg.scheduled having 2*sum(p.n)>=reg.scheduled
+ ), scores as (select *,average+count*0.05+bonus as score from players),
+ ranked as (select *,rank() over(order by score desc,average desc,count desc) as rank from scores),
+ finalists as (select * from ranked order by rank,owner,person limit 10)
+ select coalesce(jsonb_agg(jsonb_build_object('rank',rank,'owner',owner,'person',person,'count',count,
+ 'average',round(average,4),'titleBonus',bonus,'titles',titles,'score',round(score,4)) order by rank,owner,person),'[]'::jsonb) from finalists
 $$;
-revoke all on function public.dfl_s4_award_records() from public;
-grant execute on function public.dfl_s4_award_records() to anon,authenticated;
+revoke all on function public.dfl_s4_ballon_top10() from public;
+grant execute on function public.dfl_s4_ballon_top10() to anon,authenticated;
