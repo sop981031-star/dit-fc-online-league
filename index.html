@@ -3974,35 +3974,31 @@ button.v12941-player,button.v12941-player:hover,button.v12941-player:focus-visib
   catch(e){msg.textContent='조회 실패: '+e.message;return;}
   if(document.getElementById('profileName')?.textContent!==name)return;
   const controls=el('div','v1294-controls');box.insertBefore(controls,msg);
-  const inspect=el('button','btn','최근 선발 검증');inspect.type='button';controls.append(inspect);
-  const audit=el('div','v1294-msg');audit.hidden=true;controls.after(audit);
-  inspect.onclick=async()=>{
-   inspect.disabled=true;audit.hidden=false;audit.textContent='최근 클래식 매치 확인 중…';
+  const preview=location.hostname!=='dit-fc-online-league.vercel.app' && location.hostname.endsWith('.vercel.app');
+  if(preview){
    try{
     const {inspectLineup}=await import('/squad-lineup.mjs');
     const fields='match_id,match_date,player_a,player_b,match_stats';
     const lists=await Promise.all(['player_a','player_b'].map(k=>cloudClient.from('league_preseason_matches_v1298').select(fields).eq('match_type',40).eq(k,name).order('match_date',{ascending:false}).limit(5)));
     if(lists.some(x=>x.error))throw Error('저장된 경기 조회 실패');
     const games=lists.flatMap(x=>x.data||[]).sort((a,b)=>Date.parse(b.match_date)-Date.parse(a.match_date)).slice(0,5);
-    if(!games.length){audit.textContent='검증할 클래식 매치가 없습니다.';return;}
-    const result=inspectLineup(games.map(m=>m.match_stats?.[m.player_a===name?'a':'b']?.players||[]));
-    const labels={valid:'선발 11명 · GK 1명 확인',review:'교체 기록이 있어 최초 선발 확인 필요',invalid:'선발 인원 또는 포지션 검증 보류'};
-    audit.textContent='저장된 최신 경기 기준 · '+labels[result.status]+(row?.match_id===games[0].match_id?' · 현재 선수단과 같은 경기':'')+' · 검증 전용';
-    if(result.candidates.length){
-     await getNames();
-     for(const p of result.candidates)audit.append(el('p','',(names.get(p.id)||'선수 '+p.id)+' · '+(p.position==null?'이전 경기 근거 부족':'이전 경기 추정 포지션 '+positionName(p.position))));
+    const latest=games[0];
+    if(latest && (!row || latest.match_id===row.match_id || Date.parse(latest.match_date)>Date.parse(row.match_date))){
+     const result=inspectLineup(games.map(m=>m.match_stats?.[m.player_a===name?'a':'b']?.players||[]));
+     if(result.status==='valid')row={...row,match_id:latest.match_id,squad:result.squad};
     }
-   }catch{audit.textContent='최근 경기 기록을 불러오지 못했습니다.';}finally{inspect.disabled=false;}
-  };
+   }catch{controls.append(el('span','v1294-msg','최근 경기 조회 실패 · 저장된 선수단 표시'));}
+   if(document.getElementById('profileName')?.textContent!==name)return;
+  }
   if(canEdit(name)||isOperator()){
    const refresh=el('button','btn','↻ 최근 선수단 갱신');refresh.type='button';controls.append(refresh);
-   refresh.onclick=async()=>{refresh.disabled=true;msg.hidden=false;msg.textContent='넥슨 최근 경기에서 선수단을 확인 중…';try{await call({action:'refresh',player_name:name});await show(name);}catch(e){msg.textContent='갱신 실패: '+e.message;}finally{refresh.disabled=false;}};
+   refresh.onclick=async()=>{refresh.disabled=true;msg.hidden=false;msg.textContent='넥슨 최근 경기에서 선수단을 확인 중…';try{if(!preview)await call({action:'refresh',player_name:name});await show(name);}catch(e){msg.textContent='갱신 실패: '+e.message;}finally{refresh.disabled=false;}};
   }
   if(!row||!Array.isArray(row.squad)||!row.squad.length){window.v12942SyncSignature?.(name,null,names,positionName);msg.textContent='저장된 최근 스쿼드가 없습니다. 본인 또는 운영진이 「최근 선수단 갱신」을 눌러주세요. (연동된 감독 계정 필요)';return;}
   await Promise.all([getNames(),getPositions(),loadCardClasses()]);if(document.getElementById('profileName')?.textContent!==name)return;
   window.v12942SyncSignature?.(name,row,names,positionName);
   // Operational timestamps remain in the database but are hidden from the profile UI.
-  msg.textContent='';msg.hidden=true;
+  msg.textContent=row.squad.some(p=>p.lineup_uncertain)?'추정 선발 · 교체 기록만으로 최초 선발을 모두 확인할 수 없습니다.':'';msg.hidden=!msg.textContent;
   const shell=el('div','v12941-pitch-shell');box.append(shell);
   const title=el('div','v12941-pitch-title');title.append(el('span','','STARTING XI'),el('span','','★ 대표 선수'));shell.append(title);
   const pitch=el('div','v12941-pitch');pitch.setAttribute('role','group');pitch.setAttribute('aria-label',name+' 최근 출전 선수단 포메이션');shell.append(pitch);
@@ -4012,14 +4008,14 @@ button.v12941-player,button.v12941-player:hover,button.v12941-player:focus-visib
   for(const p of row.squad){
     const id=Number(p.sp_id);if(!Number.isSafeInteger(id))continue;
     const selected=Number(row.captain_spid)===id, xy=coords.get(p)||{x:50,y:50};
-    const card=el((canEdit(name)||isOperator())?'button':'div','v12941-player'+(selected?' captain':''));
+    const card=el(!preview&&(canEdit(name)||isOperator())?'button':'div','v12941-player'+(selected?' captain':''));
     card.style.setProperty('--px',xy.x+'%');card.style.setProperty('--py',xy.y+'%');
     if(card.tagName==='BUTTON'){card.type='button';card.title='대표 선수로 지정: '+(names.get(id)||id);}
-    const pos=el('span','v12941-pos',positionName(p.sp_position));pos.insertAdjacentHTML('afterbegin',classBadge(id));card.append(pos);
+    const pos=el('span','v12941-pos',positionName(p.sp_position)+(p.estimated?' · 추정':''));pos.insertAdjacentHTML('afterbegin',classBadge(id));card.append(pos);
     const img=el('img','v12941-photo');img.alt='';img.loading='lazy';img.src=PIC+'playersAction/p'+id+'.png';img.onerror=function(){this.onerror=null;this.src=PIC+'players/p'+id+'.png';};card.append(img);
     card.append(el('span','v12941-name',names.get(id)||'SPID '+id),el('span','v12941-grade','강화 +'+(p.sp_grade??'?')));
     if(selected)card.append(el('span','v12941-crown','★'));
-    if(canEdit(name)||isOperator())card.onclick=async()=>{
+    if(card.tagName==='BUTTON')card.onclick=async()=>{
       if(selected)return;
       if(!confirm((names.get(id)||'해당 선수')+'을(를) 대표 선수로 지정할까요?'))return;
       card.disabled=true;msg.hidden=false;msg.textContent='대표 선수 저장 중…';
