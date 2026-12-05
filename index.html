@@ -1383,8 +1383,7 @@ body.v140-league #v140Sub button{min-width:0!important;width:100%;min-height:42p
  
  <section id="v143NewsHome" class="v143-news-home" aria-label="DIT FC 카드뉴스">
   <div class="v143-heading"><div><span class="v140-kicker">LATEST MEDIA</span><h2>뉴스</h2></div><button type="button" class="v143-textbtn" id="v143NewsAll">전체 뉴스 보기 ›</button></div>
-  <div class="v143-stage" id="v143NewsStage"><button class="v143-arrow" type="button" id="v143Prev" aria-label="이전 뉴스">‹</button><div class="v143-slide" id="v143Slide"><div class="v143-empty">등록된 카드뉴스가 없습니다.</div></div><button class="v143-arrow" type="button" id="v143Next" aria-label="다음 뉴스">›</button></div>
-  <div class="v143-dots" id="v143Dots" aria-label="뉴스 페이지 표시"></div>
+  <div id="v143NewsStage"></div>
  </section>
  <div class="v140-heading"><h3>공식 리그</h3><small>SEASON STATUS</small></div>
  <div class="v140-card v140-status v15-art v15-home"><div><div class="v140-kicker">OFFICIAL SEASONS</div><strong>SEASON 03 · COMPLETED</strong><p id="v142HomeSeasonStatus">시즌 3 종료 · 시즌 4 상태 확인 중</p></div><div><span class="v140-pill">시즌 3 종료</span><button type="button" class="v140-action alt" data-v140-route="league:home">시즌 기록 보기</button></div></div>
@@ -1392,13 +1391,13 @@ body.v140-league #v140Sub button{min-width:0!important;width:100%;min-height:42p
  <div class="v140-cards"><div class="v140-card"><strong>최근 경기 결과</strong><p class="v140-msg" id="v140RecentStatus">기록을 불러오는 중…</p><div id="v140Recent" class="v140-match-list"></div><button type="button" class="v140-action alt" data-v140-route="friendly:fixtures">매치센터 열기</button></div><div class="v140-card"><strong>라이벌 분석</strong><p>직접 맞대결 · 최근 흐름 · 공격·수비 지표</p><button type="button" class="v140-action" data-v140-route="friendly:rivalry">RIVALRY CENTER</button><div class="v140-note" style="margin-top:16px">친선전 기록은 최근 30일만 보관하며 공식 리그에 반영되지 않습니다.</div></div></div>
  <div class="v140-card v142-directory-link"><div><span class="v140-kicker">PLAYERS</span><h3>선수 프로필</h3><p>전체 참가자와 개인 기록 확인</p></div><button type="button" class="v140-action" data-v140-route="players">전체 선수 프로필 보기</button></div>
 </section>
-<section id="v143NewsArchive" class="section v140-custom" aria-label="뉴스 전체 보기">
- <div class="v143-heading"><div><span class="v140-kicker">MEDIA ARCHIVE</span><h2>전체 뉴스</h2></div><button type="button" class="v140-action alt" id="v143ArchiveBack">홈으로</button></div>
- <div class="v143-archive-grid" id="v143ArchiveGrid"></div>
+<section id="v143NewsArchive" class="section v140-custom" aria-label="DFL 공식 뉴스룸">
+ <div class="v143-heading"><div><span class="v140-kicker">NEWSROOM</span><h2>DFL 공식 뉴스룸</h2></div><button type="button" class="v140-action alt" id="v143ArchiveBack">홈으로</button></div>
+ <div id="dflNewsCategories" class="v130-tabs dfl-news-categories" aria-label="뉴스 분류"></div>
+ <div id="dflNewsHeadline"></div>
+ <h3 class="dfl-news-list-heading">최신 뉴스</h3>
+ <div id="v143ArchiveGrid" class="dfl-news-list"></div>
 </section>
-<div id="v143Viewer" class="v143-modal" hidden role="dialog" aria-modal="true" aria-label="카드뉴스 확대">
- <div class="v143-viewer"><div class="v143-modal-head"><strong id="v143ViewTitle">카드뉴스</strong><button type="button" id="v143ViewClose">닫기 ✕</button></div><div class="v143-viewer-body"><button type="button" class="v143-arrow" id="v143ViewPrev" aria-label="이전 페이지">‹</button><img id="v143ViewImage" alt="카드뉴스 확대 이미지"><button type="button" class="v143-arrow" id="v143ViewNext" aria-label="다음 페이지">›</button></div><div id="v143ViewCounter" class="v143-view-count"></div></div>
-</div>
 <div id="v143Editor" class="v143-modal" hidden role="dialog" aria-modal="true" aria-label="뉴스 관리">
  <div class="v143-editor-dialog"><div class="v143-modal-head"><h2>뉴스 관리</h2><button type="button" id="v143EditorClose">닫기 ✕</button></div>
   <form id="v143EditorForm"><label>제목 <input required id="v143Title" maxlength="100" placeholder="예: 시즌 4 소식"></label><label>카테고리 <select id="v143Category"><option>리그</option><option>친선전</option><option>선수</option><option>공지</option><option>기타</option></select></label><label>카드뉴스 이미지 <input id="v143Files" type="file" accept="image/png,image/jpeg,image/webp" multiple required></label><p class="v143-helper">한 게시물당 최대 8장 · 각 파일 4MB 이하. 이미지가 클 경우 별도 압축 후 업로드해 주세요.</p><label class="v143-check"><input type="checkbox" id="v143Pinned"> 홈 상단 고정</label><button type="submit" class="v140-action" id="v143Publish">게시하기</button><p id="v143EditorStatus" aria-live="polite"></p></form>
@@ -1854,7 +1853,6 @@ function v1402ArrangeProfile(name){
  if(rivalry)panels.friendly.append(rivalry);
  const offhead=document.createElement('div');offhead.className='v1402-tab-intro';offhead.innerHTML='<strong>OFFICIAL LEAGUE</strong><span>공식 시즌 전적 · 친선전 미포함</span>';panels.official.append(offhead);
  const career=document.createElement('div');career.id='v142Career';panels.official.append(career);
- const honours=document.createElement('section');panels.official.append(honours);DFLBestXI.history(name,honours);
  const legacy=document.createElement('div');legacy.id='profileSeason3';
  for(const x of [metrics,overview,progress,...official])if(x)legacy.append(x);
  if(state.matches.length&&state.matches.every(done))overview?.remove();
@@ -1918,7 +1916,7 @@ function renderProfile(name){
   const brand=teamBrand(name);
   document.getElementById('profileName').textContent=name;
   document.getElementById('profileContent').innerHTML=`
-    <div class="v9-profile-hero" style="--team-color:${esc(brand.color)}">${brand.emblem?`<img class="v9-profile-watermark" src="${esc(brand.emblem)}" alt="" aria-hidden="true" onerror="this.onerror=null;this.outerHTML='<span class=&quot;cup-photo-fallback&quot;>🏆</span>'">`:''}${crest(name,'large')}<div class="v9-profile-copy"><small>DIT FC ONLINE LEAGUE · PLAYER</small><h3>${esc(name)}</h3><p>${esc(brand.club)}</p><span class="v9-profile-meta">공식 리그 · 친선전 · 선수단</span><span class="v6-rank-chip">통합 선수 프로필</span></div></div>
+    <div class="v9-profile-hero" style="--team-color:${esc(brand.color)}">${brand.emblem?`<img class="v9-profile-watermark" src="${esc(brand.emblem)}" alt="" aria-hidden="true" onerror="this.onerror=null;this.outerHTML='<span class=&quot;cup-photo-fallback&quot;>🏆</span>'">`:''}${crest(name,'large')}<div class="v9-profile-copy"><small>DIT FC ONLINE LEAGUE · PLAYER</small><h3>${esc(name)}</h3><p>${esc(brand.club)}</p><span class="v9-profile-meta">공식 리그 · 친선전 · 선수단</span><span class="v6-rank-chip" id="dflCareerTitles">🏆 통산 우승 확인 중</span></div></div>
     <div class="v6-profile-metrics">
       <div class="v6-profile-metric highlight"><small>${state.matches.every(done)?'시즌 3 정규리그 최종 순위':'시즌 3 정규리그 현재 순위'}</small><strong>${row?rank+"위":"—"}</strong></div>
       <div class="v6-profile-metric highlight"><small>${state.matches.every(done)?'최종 승점':'승점'}</small><strong>${season3Row.pts} PTS</strong></div>
@@ -2884,26 +2882,8 @@ window.addEventListener('focus',()=>{if(cloudClient&&cloudReady)clubRefresh();})
   el('v125HomeResult').textContent=records[active].desc;
   el('v125Count').textContent=`${active+1} / ${entries.length}`;
  }
- function updateProfile(){
-  const name=el('profileName')?.textContent?.trim();const target=el('profileContent');
-  if(!name||!target)return;
-  target.querySelector('.v125-profile-awards')?.remove();
-  target.querySelector('.v1251-profile-final')?.remove();
-  if(Array.isArray(state.matches)&&state.matches.length===45&&state.matches.every(done)){
-    const standings=table(),entry=standings.find(x=>x.name===name);
-    if(entry){const n=standings.findIndex(x=>x.name===name)+1;
-      const summary=document.createElement('div');summary.className='v1251-profile-final';
-      summary.innerHTML=`<div><small>SEASON 03 · FINAL RECORD</small><strong>${n}위 · 승점 ${Number(entry.pts)}점</strong><span>${Number(entry.w)}승 ${Number(entry.d)}무 ${Number(entry.l)}패 · 팀 득점 ${Number(entry.gf)} · 득실차 ${entry.gd>0?'+':''}${Number(entry.gd)}</span></div><span class="v1251-final-stamp">정규리그 완료</span>`;
-      target.prepend(summary);
-    }
-  }
-  const c=current();if(!c.complete)return;
-  const awards=c.records.map((r,i)=>r.winner===name?{i,name:entries[i].title}:null).filter(Boolean);
-  if(!awards.length)return;
-  const block=document.createElement('div');block.className='v125-profile-awards';
-  block.innerHTML=`<strong>🏆 SEASON 3 · 우승 기록</strong><p class="v1251-award-intro">시즌 3에서 획득한 공식 타이틀 ${awards.length}개 · 우승 기념 포스터 바로가기</p>`+awards.map(a=>`<button type="button" class="v125-award-link" data-v125-poster="${a.i}">🏆 ${safe(a.name)} 우승 · 포스터 보기 ↗</button>`).join('');
-  target.prepend(block);
- }
+ window.dflSeason3Titles=name=>current().records.flatMap((r,i)=>
+  r.winner===name?[{index:i,title:entries[i].title}]:[]);
  function update(){
   const c=current();document.body.classList.toggle('v125-season-complete',c.complete);
   el('v125Home').hidden=!c.complete;
@@ -2918,7 +2898,6 @@ window.addEventListener('focus',()=>{if(cloudClient&&cloudReady)clubRefresh();})
   // Avoid reconstructing the grid every unrelated UI render.
   if(el('v125HofGrid').dataset.key!==html){el('v125HofGrid').innerHTML=html;el('v125HofGrid').dataset.key=html;}
   if(c.complete)selectHome(active);
-  updateProfile();
  }
  el('v125ToHall').onclick=()=>window.v143Navigate?window.v143Navigate('hall'):activate('halloffame');
  el('v125ExpandHome').onclick=()=>showPoster(active);
@@ -2932,10 +2911,6 @@ window.addEventListener('focus',()=>{if(cloudClient&&cloudReady)clubRefresh();})
  if(typeof window.render==='function'){
   const baseRender=window.render;
   window.render=function(){const v=baseRender.apply(this,arguments);update();return v;};
- }
- if(typeof window.renderProfile==='function'){
-  const baseProfile=window.renderProfile;
-  window.renderProfile=function(){const v=baseProfile.apply(this,arguments);updateProfile();return v;};
  }
  update();
 })();
@@ -4881,7 +4856,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      if(leagueTab==='season4'){
        if(typeof window.v149SwitchS4==='function')window.v149SwitchS4(window.v148CurrentTab||'overview');
        else custom('v14034Season4');
-       refreshSeasonStatus();
+       window.dflEnsureSeason4?.();
      }else{
        // Existing Season 3 state stays the read-only historical presentation.
        document.body.classList.remove('v149-season4');
@@ -4900,7 +4875,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      }else selectLegacy(friendlyTab);
    }
    paint(current,section==='league'?leagueTab:section==='friendly'?friendlyTab:'');
-   if(section==='home'){refreshRecent();renderPreview();refreshSeasonStatus();}
+   if(section==='home'){refreshRecent();renderPreview();window.dflEnsureSeason4?.();}
    window.scrollTo?.({top:0,behavior:'instant'});
  }
  const players=()=>window.v1461PlayerNames || (Array.isArray(window.DATA?.teams)?window.DATA.teams:(typeof DATA!=='undefined'&&Array.isArray(DATA.teams)?DATA.teams:[]));
@@ -4942,23 +4917,6 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    }catch(e){status.textContent='친선전 조회 실패: '+(e?.message||'연결 오류')+' · 기존 기록은 변경되지 않았습니다.';}
  }
  // V14.0.3/0.4: read-only season metadata; no league-state mutation.
- let seasonStatusLoaded=0;
- async function refreshSeasonStatus(){
-   const output=document.getElementById('v14034S4Status'),note=document.getElementById('v14034S4Note');
-   if(!output||!note||Date.now()-seasonStatusLoaded<30000)return;
-   seasonStatusLoaded=Date.now();
-   if(typeof cloudClient==='undefined'||!cloudClient){output.textContent='준비 중';note.textContent='시즌 상태 저장소에 연결되지 않았습니다.';return;}
-   try{
-     const {data,error}=await cloudClient.from('league_seasons_v127').select('season_id,season_name,status').eq('season_id',4).maybeSingle();
-     if(error)throw error;
-     const status=String(data?.status||'').toLowerCase();
-     const labels={draft:'준비 중',preparing:'준비 중',upcoming:'준비 중',planned:'준비 중',active:'진행 중 · 공식 화면 연결 전',completed:'종료 · 보관 기록 확인',closed:'종료 · 보관 기록 확인'};
-     output.textContent=labels[status]||'준비 중';
-     note.textContent=data?'시즌 관리 메타데이터 연결 완료 · 공식 경기 결과와는 별도로 관리합니다.':'시즌 4 메타데이터가 아직 등록되지 않았습니다.';
-     const home=document.getElementById('v142HomeSeasonStatus');if(home)home.textContent='시즌 3 종료 · 시즌 4 '+(labels[status]||'미등록');
-     if(status==='active'||status==='completed'||status==='closed')note.textContent='시즌 관리 메타데이터에 '+status+' 상태가 기록되어 있습니다. 개막 및 종료 전환은 운영진이 별도로 확인해야 합니다.';
-   }catch(err){output.textContent='준비 중';note.textContent='시즌 관리 상태 조회 불가 · 기존 기록에는 영향이 없습니다.';}
- }
  function openArchive(){const btn=document.getElementById('v124OpenSeason');if(btn)btn.click();}
  const hub=document.getElementById('v14034SeasonHub');
  hub?.addEventListener('click',e=>{
@@ -5092,8 +5050,6 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
 <script>
 (function v142ArchiveCareer(){
  'use strict';
- const TABLE='league_season_archives_v124';
- let rows=null,lastFetch=0,pending=null;
  const num=v=>v!==null&&v!==undefined&&v!==''&&Number.isInteger(Number(v))&&Number(v)>=0?Number(v):null;
  const validMatch=m=>m&&typeof m.a==='string'&&typeof m.b==='string'&&num(m.sa)!==null&&num(m.sb)!==null;
  function compute(matches,teams,name){
@@ -5107,18 +5063,6 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    const sorted=[...stats.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.name.localeCompare(b.name,'ko'));
    const idx=sorted.findIndex(r=>r.name===name);
    return idx<0?null:{...sorted[idx],rank:idx+1};
- }
- async function fetchArchives(){
-   if(rows&&Date.now()-lastFetch<120000)return rows;
-   if(pending)return pending;
-   if(typeof cloudClient==='undefined'||!cloudClient)throw Error('온라인 기록 저장소에 연결되지 않았습니다.');
-   pending=(async()=>{
-     const {data,error}=await cloudClient.from(TABLE).select('season_id,season_name,snapshot,archived_at').order('season_id',{ascending:false}).limit(50);
-     if(error)throw error;
-     rows=(data||[]).filter(r=>r.snapshot&&Number.isInteger(Number(r.season_id)));
-     lastFetch=Date.now();return rows;
-   })();
-   try{return await pending;}finally{pending=null;}
  }
  function node(tag,cls,text){
    const n=document.createElement(tag);n.className=cls;
@@ -5139,7 +5083,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    if(Number(id)===4){
      const stats=node('p','v144-note','선수별 공식 기록 조회 중…');body.append(stats);
      cloudClient.rpc('dfl_s4_player_totals').eq('owner',name).then(({data,error})=>{
-       const total=k=>data.some(p=>p[k]!=null)?data.reduce((n,p)=>n+Number(p[k]||0),0):'—';
+       const total=k=>(data||[]).some(p=>p[k]!=null)?data.reduce((n,p)=>n+Number(p[k]||0),0):'—';
        stats.textContent=error?'선수별 공식 기록 조회 실패':data.length?'공식 선수 기록 · '+total('goals')+'골 · '+total('assists')+'도움':'연결된 공식 선수 기록이 없습니다.';
      });
    }
@@ -5154,12 +5098,12 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      body.append(block);
    };
    const score=m=>(m.a===name?m.sa:m.sb)+' : '+(m.a===name?m.sb:m.sa);
-   if(played.length){
+   {
      const totals=compute(regular,roster,name);
      const grid=node('div','v6-profile-metrics');
      const final=regular.length&&regular.every(validMatch);
      grid.append(summary(final?'팀 최종 순위':'팀 현재 순위',totals.rank+'위'),summary('승점',totals.pts),
-       summary('전적',totals.w+'승 '+totals.d+'무 '+totals.l+'패'),summary('승률',Math.round(100*totals.w/totals.mp)+'%'),
+       summary('전적',totals.w+'승 '+totals.d+'무 '+totals.l+'패'),summary('승률',(totals.mp?Math.round(100*totals.w/totals.mp):0)+'%'),
        summary('팀 득점',totals.gf),summary('팀 실점',totals.ga),summary('골득실',totals.gf-totals.ga),summary('경기 수',totals.mp));
      body.append(grid);
    }
@@ -5175,69 +5119,117 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    if(cups.length)group('컵대회 기록',cups.map(m=>[({ucl:'챔피언스리그',uel:'유로파리그',supercup:'슈퍼컵'})[m.phase]||m.phase,
      ({sf1:'준결승 1',sf2:'준결승 2',final:'결승'})[m.slot]||'',opponent(m)||'상대 미정',validMatch(m)?score(m):'예정'].join(' · ')));
  }
- async function show(name,hasLegacy){
-   const root=document.getElementById('v142Career'),legacy=document.getElementById('profileSeason3');
+ function show(name,hasLegacy){
+   const root=document.getElementById('v142Career');
+   const legacy=document.getElementById('profileSeason3');
+   const badge=document.getElementById('dflCareerTitles');
    if(!root||!legacy)return;
+   legacy.hidden=true;
    const bar=node('div','profile-seasons'),body=node('section','profile-season-body');
-   bar.setAttribute('role','group');bar.setAttribute('aria-label','공식 기록 시즌 선택');
+   bar.setAttribute('role','group');bar.setAttribute('aria-label','공식 리그 기록');
    body.setAttribute('aria-live','polite');root.replaceChildren(bar,body);
-   const records=new Map(), loaded=new Map();
-   const league=location.hash.startsWith('#/league');
-   let selected=league&&!location.hash.includes('season4')?3:4,explicit=league,request=0,failed=false;
-   function buttons(){
-     bar.replaceChildren();
-     for(const id of [...new Set([4,3,...records.keys()])].sort((a,b)=>b-a)){
-       const b=node('button','','시즌 '+id);b.type='button';b.setAttribute('aria-pressed',String(selected===id));
-       b.onclick=()=>{explicit=true;selected=id;draw();bar.querySelector('[aria-pressed="true"]').focus();};bar.append(b);
+   const tabs=[['current','현재 시즌'],['career','커리어']];
+   const results=new Map(), titles3=()=>window.dflSeason3Titles?.(name)||[];
+   const phases={regular:'정규리그',ucl:'챔피언스리그',uel:'유로파리그',supercup:'슈퍼컵'};
+   let selected='current',seasons=null,ticket=0;
+   function seasonMatches(id){
+     if(!results.has(id))results.set(id,(async()=>{
+       const cached=id===4?await window.dflReadSeason4?.():null;
+       const {data,error}=cached?{data:cached.matches}:await cloudClient.from('v144_matches')
+        .select('id,phase,slot,home,away,home_score,away_score,updated_at').eq('season_id',id).order('id');
+       if(error)throw error;
+       return data.map(m=>({id:m.id,phase:m.phase,slot:m.slot,a:m.home,b:m.away,sa:m.home_score,sb:m.away_score,date:m.updated_at}));
+     })().catch(error=>{results.delete(id);throw error;}));
+     return results.get(id);
+   }
+   async function careerEntry(season){
+     const matches=await seasonMatches(season.season_id);
+     const regular=matches.filter(m=>m.phase==='regular');
+     const record=compute(regular,season.participants,name);
+     const finished=regular.length>0&&regular.every(validMatch);
+     const titles=finished&&record?.rank===1?[{title:phases.regular}]:[];
+     for(const m of matches.filter(m=>m.phase!=='regular'&&m.slot==='final'&&validMatch(m))){
+       if((m.sa>m.sb?m.a:m.b)===name&&phases[m.phase])titles.push({title:phases[m.phase]});
      }
+     return {id:season.season_id,record:finished?record:null,titles,status:season.status};
+   }
+   function pastSeason(){
+     const record=compute(state.matches,DATA.teams,name);
+     const finished=state.matches.length>0&&state.matches.every(done);
+     return {id:3,record:finished?record:null,titles:titles3(),status:finished?'completed':'active'};
+   }
+   async function entries(){
+     const rows=await Promise.all(seasons.filter(s=>s.participants?.includes(name)).map(async s=>
+       s.status==='upcoming'?{id:s.season_id,titles:[],status:s.status}:careerEntry(s)));
+     if(hasLegacy)rows.push(pastSeason());
+     return rows.sort((a,b)=>b.id-a.id);
+   }
+   function renderCareer(rows){
+     const card=node('article','v142-career-card');
+     card.append(node('h3','','🏆 커리어 기록'));
+     const totals=node('div','v6-profile-metrics dfl-career-totals');
+     totals.append(summary('참가 시즌',rows.length+'시즌'),summary('공식 타이틀',rows.reduce((n,r)=>n+r.titles.length,0)+'회'));
+     card.append(totals);
+     for(const row of rows){
+       const item=node('section','dfl-career-row'), head=node('div','v142-career-head');
+       head.append(node('strong','','SEASON '+String(row.id).padStart(2,'0')));
+       head.append(node('b','',row.record?row.record.rank+'위 · 승점 '+row.record.pts:(row.status==='upcoming'?'준비 중':'진행 중')));
+       item.append(head);
+       if(row.record){
+         const r=row.record,gd=r.gf-r.ga;
+         item.append(node('p','note',r.w+'승 '+r.d+'무 '+r.l+'패 · 득점 '+r.gf+' · 득실차 '+(gd>0?'+':'')+gd));
+       }
+       const awards=node('div','dfl-career-awards');
+       for(const award of row.titles){
+         const label='🏆 '+award.title+' 우승';
+         const link=node(award.index==null?'span':'button','v125-award-link',label+(award.index==null?'':' · 포스터 ↗'));
+         if(award.index!=null){link.type='button';link.dataset.v125Poster=award.index;}
+         awards.append(link);
+       }
+       if(awards.childElementCount)item.append(awards);
+       card.append(item);
+     }
+     if(!rows.length)card.append(node('p','note','공식 리그 참가 기록이 없습니다.'));
+     body.replaceChildren(card);
+     DFLBestXI.history(name,card.appendChild(node('section','dfl-career-player-awards')));
    }
    async function draw(){
-     const ticket=++request,id=selected;buttons();legacy.hidden=id!==3||!hasLegacy;body.hidden=false;
-     if(id===3){
-       body.replaceChildren(node('h3','','시즌 3 정규리그'+(hasLegacy&&state.matches.length&&state.matches.every(done)?' · 최종 성적':'')));
-       if(!hasLegacy)body.append(node('p','note','이 시즌에는 참가하지 않았습니다.'));
-       return;
-     }
+     const n=++ticket;
+     const active=()=>root.isConnected&&n===ticket;
+     for(const b of bar.children)b.setAttribute('aria-pressed',String(b.dataset.view===selected));
+     body.replaceChildren(node('p','note','공식 기록을 불러오는 중…'));
      try{
-       if(failed)throw Error();
-       const season=records.get(id);
-       if(!season){body.replaceChildren(node('p','v142-career-status',ready?'참가 명단 확정 전입니다.':'공식 기록을 불러오는 중…'));return;}
-       if(!loaded.has(id)){
-         body.replaceChildren(node('p','note','경기 기록을 불러오는 중…'));
-         const {data,error}=await cloudClient.from('v144_matches').select('id,phase,slot,home,away,home_score,away_score,updated_at').eq('season_id',id).order('id');
+       if(!seasons){
+         const {data,error}=await cloudClient.from('v144_seasons').select('season_id,status,participants').gt('season_id',3).order('season_id',{ascending:false});
          if(error)throw error;
-         loaded.set(id,data.map(m=>({id:m.id,phase:m.phase,slot:m.slot,a:m.home,b:m.away,sa:m.home_score,sb:m.away_score,date:m.updated_at})));
+         seasons=data;
        }
-       if(root.isConnected&&ticket===request)seasonView(body,season,loaded.get(id),name);
+       if(!active())return;
+       if(selected==='career'){
+         const rows=await entries();
+         if(active())renderCareer(rows);
+         return;
+       }
+       const season=seasons.find(s=>s.status!=='completed')||seasons[0];
+       if(!season){body.replaceChildren(node('p','note','현재 진행 중인 시즌 정보가 없습니다.'));return;}
+       const matches=season.participants?.includes(name)?await seasonMatches(season.season_id):[];
+       if(active())seasonView(body,season,matches,name);
+       entries().then(rows=>{
+         if(root.isConnected&&badge)badge.textContent='🏆 통산 우승 '+rows.reduce((n,row)=>n+row.titles.length,0)+'회';
+       }).catch(()=>{});
      }catch{
-       if(!root.isConnected||ticket!==request)return;
-       const retry=node('button','v144-btn','다시 조회');retry.type='button';retry.onclick=()=>{failed?load():draw();};
+       if(!active())return;
+       const retry=node('button','v144-btn','다시 조회');retry.type='button';retry.onclick=draw;
        body.replaceChildren(node('p','note','공식 기록을 불러오지 못했습니다.'),retry);
      }
    }
-   let ready=false;
-   async function load(){
-     failed=false;draw();
-     try{
-       const {data,error}=await cloudClient.from('v144_seasons').select('season_id,status,participants').order('season_id',{ascending:false});
-       if(error)throw error;
-       if(!root.isConnected)return;
-       for(const row of data){const id=Number(row.season_id);records.set(id,row);loaded.delete(id);}
-       ready=true;
-       if(!explicit)selected=Number(data.find(r=>r.participants?.includes(name))?.season_id)||(hasLegacy?3:4);
-     }catch{failed=true;}
-     if(root.isConnected)draw();
+   for(const [key,label] of tabs){
+     const button=node('button','',label);button.type='button';button.dataset.view=key;
+     button.onclick=()=>{if(selected!==key){selected=key;draw();}};
+     bar.append(button);
    }
-   load();
-   fetchArchives().then(rows=>{
-     if(!root.isConnected)return;
-     for(const row of rows){
-       const id=Number(row.season_id),snap=row.snapshot?.snapshot||row.snapshot;
-       if(id<=4||records.has(id)||!Array.isArray(snap?.matches)||!snap.matches.every(m=>typeof m?.a==='string'&&typeof m?.b==='string'))continue;
-       records.set(id,{season_id:id,participants:snap.teams||[]});loaded.set(id,snap.matches.map(m=>({...m,phase:'regular'})));
-     }
-     buttons();
-   }).catch(()=>{});
+   if(badge)badge.textContent='🏆 통산 우승 '+titles3().length+'회';
+   draw();
  }
  window.v142LoadCareer=show;
 })();
@@ -5257,35 +5249,87 @@ document.addEventListener('click',function(event){
 const $=id=>document.getElementById(id);const client=()=>typeof cloudClient!=='undefined'?cloudClient:null;
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today=s=>{try{return new Date(s).toLocaleDateString('ko-KR')}catch{return ''}};
-let articles=[],idx=0,viewer=null,page=0,editor=false,admin=false,busy=false;
+let articles=[],category='',selectedId=null,editor=false,admin=false,busy=false;
 const imgs=item=>Array.isArray(item?.media_news_images)?item.media_news_images.slice().sort((a,b)=>a.sort_order-b.sort_order):[];
 const imgURL=path=>{const db=client();return db?.storage.from('dit-news-media').getPublicUrl(path).data.publicUrl||''};
 async function fetchNews(){
- const db=client();if(!db){$('v143Slide').innerHTML='<div class="v143-empty">Supabase 연결 설정을 확인해 주세요.</div>';return;}
+ const db=client();if(!db){$('v143NewsStage').innerHTML='<div class="v143-empty">Supabase 연결 설정을 확인해 주세요.</div>';return;}
  const {data,error}=await db.from('media_news_posts').select('id,title,category,is_pinned,status,created_at,media_news_images(id,path,sort_order)').eq('status','published').order('created_at',{ascending:false}).limit(100);
- if(error){console.warn('뉴스 조회 실패',error);$('v143Slide').textContent='뉴스를 불러오지 못했습니다. SQL 및 공개 정책을 확인해 주세요.';return;}
+ if(error){console.warn('뉴스 조회 실패',error);$('v143NewsStage').textContent='뉴스를 불러오지 못했습니다. SQL 및 공개 정책을 확인해 주세요.';return;}
  articles=(data||[]).filter(a=>imgs(a).length>0).sort((a,b)=>Number(b.is_pinned)-Number(a.is_pinned)||String(b.created_at).localeCompare(String(a.created_at)));
- idx=Math.min(idx,Math.max(0,articles.length-1));renderHome();renderArchive();
+ renderHome();renderArchive();
 }
-function renderHome(){
- const root=$('v143Slide'),dots=$('v143Dots');root.replaceChildren();dots.replaceChildren();
- if(!articles.length){root.innerHTML='<div class="v143-empty">등록된 카드뉴스가 없습니다.</div>';}
- else{const a=articles[idx],image=imgs(a)[0];
-  const card=document.createElement('article');card.className='v143-news-card';
-  const cover=document.createElement('button');cover.type='button';cover.className='v143-cover';cover.setAttribute('aria-label',a.title+' 확대 보기');cover.onclick=()=>openViewer(a.id);
-  const im=document.createElement('img');im.alt=a.title+' 카드뉴스 첫 이미지';im.loading='lazy';im.src=imgURL(image.path);cover.append(im);
-  const info=document.createElement('div');info.className='v143-news-info';
-  const t=document.createElement('div');t.innerHTML='<span class="v143-tag">'+safe(a.category)+'</span><h3>'+safe(a.title)+'</h3><small>'+safe(today(a.created_at))+' · '+imgs(a).length+'장</small>';info.append(t);card.append(cover,info);root.append(card);
-  for(let k=0;k<Math.min(articles.length,20);k++){const b=document.createElement('button');b.className='v143-dot';b.type='button';b.setAttribute('aria-label',(k+1)+'번째 뉴스');b.setAttribute('aria-current',String(k===idx));b.onclick=()=>{idx=k;renderHome()};dots.append(b)}
+function make(tag,cls,text){
+ const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el;
+}
+function headline(root,article){
+ root.replaceChildren();
+ if(!article){root.append(make('p','v143-empty','등록된 카드뉴스가 없습니다.'));return;}
+ const images=imgs(article);
+ let page=0,touch=null;
+ const card=make('article','dfl-news-hero'),media=make('div','dfl-news-media');
+ const picture=make('img');
+ const prev=make('button','v143-arrow','‹'),next=make('button','v143-arrow','›');
+ prev.type=next.type='button';prev.setAttribute('aria-label','이전 카드뉴스 페이지');next.setAttribute('aria-label','다음 카드뉴스 페이지');
+ const dots=make('div','v143-dots dfl-news-dots'),counter=make('span','dfl-news-counter');
+ counter.setAttribute('aria-live','polite');
+ const dotButtons=images.map((_,i)=>{
+  const b=make('button','v143-dot');b.type='button';b.setAttribute('aria-label','카드뉴스 '+(i+1)+'페이지');
+  b.onclick=()=>showPage(i);dots.append(b);return b;
+ });
+ function showPage(index){
+  page=(index+images.length)%images.length;
+  picture.src=imgURL(images[page].path);picture.alt=article.title+' · '+(page+1)+'페이지';
+  counter.textContent=(page+1)+' / '+images.length;
+  dotButtons.forEach((b,i)=>b.setAttribute('aria-current',String(i===page)));
  }
- $('v143Prev').disabled=articles.length<2;$('v143Next').disabled=articles.length<2;
+ prev.onclick=()=>showPage(page-1);next.onclick=()=>showPage(page+1);
+ for(const b of [prev,next])b.hidden=images.length<2;
+ dots.hidden=images.length<2;
+ media.addEventListener('touchstart',e=>{const t=e.touches[0];touch=e.touches.length===1?[t.clientX,t.clientY]:null;},{passive:true});
+ media.addEventListener('touchend',e=>{
+  if(!touch||images.length<2)return;
+  const t=e.changedTouches[0],dx=t.clientX-touch[0],dy=t.clientY-touch[1];touch=null;
+  if(Math.abs(dx)>=40&&Math.abs(dx)>Math.abs(dy)*1.3)showPage(page+(dx<0?1:-1));
+ },{passive:true});
+ media.addEventListener('touchcancel',()=>{touch=null;});
+ card.addEventListener('keydown',e=>{
+  if(images.length<2||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();showPage(page+(e.key==='ArrowLeft'?-1:1));
+ });
+ const copy=make('div','dfl-news-copy');
+ copy.append(make('span','v143-tag',article.category),make('h3','',article.title),make('small','',today(article.created_at)));
+ media.append(prev,picture,next);card.append(media,copy,dots,counter);root.append(card);showPage(0);
 }
-function renderArchive(){const grid=$('v143ArchiveGrid');grid.replaceChildren();if(!articles.length){grid.innerHTML='<div class="v143-empty">등록된 카드뉴스가 없습니다.</div>';return}
- for(const a of articles){const b=document.createElement('button');b.type='button';b.className='v143-tile';const im=document.createElement('img');im.src=imgURL(imgs(a)[0].path);im.loading='lazy';im.alt=a.title;const caption=document.createElement('div');caption.innerHTML='<small>'+safe(a.category)+' · '+safe(today(a.created_at))+'</small><strong>'+safe(a.title)+'</strong><small>'+imgs(a).length+'장</small>';b.append(im,caption);b.onclick=()=>openViewer(a.id);grid.append(b)}
+function renderHome(){headline($('v143NewsStage'),articles[0]);}
+function renderArchive(){
+ const filters=$('dflNewsCategories'),grid=$('v143ArchiveGrid');
+ const categories=[...new Set(articles.map(a=>a.category).filter(Boolean))];
+ if(category&&!categories.includes(category))category='';
+ filters.replaceChildren();grid.replaceChildren();
+ for(const value of ['',...categories]){
+  const b=make('button','',value||'전체');b.type='button';b.setAttribute('aria-pressed',String(category===value));
+  b.onclick=()=>{category=value;selectedId=null;renderArchive();filters.querySelector('[aria-pressed="true"]')?.focus();};
+  filters.append(b);
+ }
+ const visible=articles.filter(a=>!category||a.category===category);
+ const lead=visible.find(a=>a.id===selectedId)||visible[0];
+ headline($('dflNewsHeadline'),lead);
+ const latest=visible.filter(a=>a.id!==lead?.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+ for(const article of latest){
+  const button=make('button','dfl-news-row');button.type='button';
+  const thumb=make('img');thumb.src=imgURL(imgs(article)[0].path);thumb.alt='';thumb.loading='lazy';
+  const copy=make('span','dfl-news-row-copy');
+  copy.append(make('small','',article.category+' · '+today(article.created_at)),make('strong','',article.title));
+  button.append(thumb,copy);
+  button.onclick=()=>{
+   selectedId=article.id;renderArchive();
+   const target=$('dflNewsHeadline');target.tabIndex=-1;target.focus();target.scrollIntoView({block:'start'});
+  };
+  grid.append(button);
+ }
+ if(!latest.length)grid.append(make('p','v143-empty','추가 뉴스가 없습니다.'));
 }
-function openViewer(id){viewer=articles.find(a=>a.id===id);if(!viewer)return;page=0;renderViewer();$('v143Viewer').hidden=false;$('v143ViewClose').focus()}
-function renderViewer(){if(!viewer)return;const list=imgs(viewer);if(!list.length)return;page=(page+list.length)%list.length;$('v143ViewTitle').textContent=viewer.title;$('v143ViewImage').src=imgURL(list[page].path);$('v143ViewImage').alt=viewer.title+' '+(page+1)+'번째 페이지';$('v143ViewCounter').textContent=(page+1)+' / '+list.length;$('v143ViewPrev').disabled=list.length<2;$('v143ViewNext').disabled=list.length<2;}
-function closeViewer(){$('v143Viewer').hidden=true;viewer=null;$('v143ViewImage').removeAttribute('src')}
 async function permission(){const db=client();if(!db)return;const {data:{session}}=await db.auth.getSession();if(!session){editor=false;admin=false;return}
  // Authoritative grant check is always repeated by Edge Function on writes.
  const {data,error}=await db.functions.invoke('dit-news-center',{body:{action:'permissions'}});
@@ -5304,10 +5348,8 @@ async function publish(e){e.preventDefault();if(busy)return;const files=[...$('v
   await api('publish',{id});msg.textContent='게시 완료';$('v143EditorForm').reset();await fetchNews();manageList();
  }catch(e){if(id){try{await api('delete',{id})}catch(cleanup){console.warn('게시 실패 시 정리 실패',cleanup)}}msg.textContent='등록 실패: '+e.message+' · 다시 시도해 주세요.'}finally{busy=false;$('v143Publish').disabled=false}
 }
-function key(e){if(e.key==='Escape'){if(!$('v143Viewer').hidden)closeViewer();else if(!$('v143Editor').hidden)$('v143Editor').hidden=true;return}if(!$('v143Viewer').hidden){if(e.key==='ArrowLeft'){page--;renderViewer()}if(e.key==='ArrowRight'){page++;renderViewer()}}}
-$('v143Prev').onclick=()=>{idx=(idx+articles.length-1)%articles.length;renderHome()};$('v143Next').onclick=()=>{idx=(idx+1)%articles.length;renderHome()};
+function key(e){if(e.key==='Escape')$('v143Editor').hidden=true;}
 $('v143NewsAll').onclick=()=>window.v143Navigate?.('news');$('v143ArchiveBack').onclick=()=>window.v143Navigate?.('home');
-$('v143ViewClose').onclick=closeViewer;$('v143ViewPrev').onclick=()=>{page--;renderViewer()};$('v143ViewNext').onclick=()=>{page++;renderViewer()};$('v143Viewer').addEventListener('click',e=>{if(e.target===$('v143Viewer'))closeViewer()});
 $('v143EditorClose').onclick=()=>{$('v143Editor').hidden=true};$('v143EditorForm').addEventListener('submit',publish);
 $('v143Editor').addEventListener('click',e=>{if(e.target===$('v143Editor'))$('v143Editor').hidden=true});
 $('v143Grant').onclick=async()=>{const uid=$('v143EditorUID').value.trim();if(!uid)return;try{await api('grant',{user_id:uid});$('v143RightsStatus').textContent='권한 부여 완료'}catch(e){$('v143RightsStatus').textContent=e.message}};
@@ -5401,13 +5443,32 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
 @media(max-width:700px){.v148-dashboard{grid-template-columns:1fr}.v148-awards{grid-template-columns:1fr}.v148-nav button{min-width:calc(50% - 7px)}.v144-game{grid-template-columns:minmax(0,1fr) 95px minmax(0,1fr);gap:4px}.v148-match-tools{grid-column:1/-1;justify-content:center}}
 </style>
 
+<style>
+.dfl-news-hero{position:relative;border:1px solid #927746;border-radius:14px;background:#081624;overflow:hidden;color:#edf4fb}
+.dfl-news-media{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;justify-items:center;touch-action:pan-y}
+.dfl-news-media img{display:block;width:100%;height:clamp(240px,56vh,570px);object-fit:contain;grid-column:2;grid-row:1}
+.dfl-news-media button[hidden],.dfl-news-dots[hidden]{display:none}.dfl-news-media button:first-child{grid-column:1;grid-row:1}
+.dfl-news-media button:last-child{grid-column:3;grid-row:1}
+.dfl-news-copy{padding:12px 16px 6px}.dfl-news-copy h3{margin:6px 0;font-size:clamp(16px,3vw,24px);overflow-wrap:anywhere}
+.dfl-news-copy small,.dfl-news-counter,.dfl-news-row small{color:#b9cddd}
+.dfl-news-dots{margin:4px 0}.dfl-news-counter{display:block;text-align:center;font-size:12px;padding-bottom:7px}
+.dfl-news-categories{margin:0 0 12px;flex-wrap:wrap}.dfl-news-list-heading{margin:20px 0 8px}
+.dfl-news-row{display:grid;grid-template-columns:clamp(92px,22vw,180px) minmax(0,1fr);gap:14px;align-items:center;width:100%;background:none;border:0;border-top:1px solid #35516a;text-align:left;color:inherit;padding:10px 0;cursor:pointer}
+.dfl-news-row img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:7px}
+.dfl-news-row-copy{display:grid;gap:4px;overflow-wrap:anywhere}
+.dfl-career-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.dfl-career-row{padding:12px 0;border-top:1px solid #365a76}
+.dfl-career-row .note{margin:6px 0}.dfl-career-awards{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:600px){.dfl-news-media{grid-template-columns:32px minmax(0,1fr) 32px}.dfl-news-media img{height:clamp(220px,48vh,480px)}.dfl-news-row{gap:9px}}
+</style>
+
 <script id="v144Script">
 (function v144SeasonManager(){
  'use strict';
  const target=document.getElementById('v14034Season4');if(!target)return;
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=String(text);return x};
  const panel=el('section','v144-wrap');panel.id='v144Panel';target.append(panel);
- let season=null,matches=[],archives=[],admin=false,busy=false,fixtureView='pending',view='overview',rankingView='teams',awardView='goals',mine='';
+ let season=null,matches=[],admin=false,busy=false,fixtureView='done',view='overview',rankingView='teams',awardView='goals',mine='';
  const publicClient=()=>typeof cloudClient!=='undefined'?cloudClient:null;
  const me=()=>typeof state!=='undefined'&&!!state.admin&&typeof currentUser!=='undefined'&&!!currentUser;
  const createButton=(text,fn,kind='')=>{const b=el('button','v144-btn '+kind,text);b.type='button';b.onclick=fn;return b};
@@ -5445,18 +5506,36 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   busy=true;status.textContent='서버에서 관리자 권한 및 시즌 상태 확인 중…';
   try{await rpc(action,data);await load();}catch(e){status.textContent='처리 실패: '+e.message;console.warn(e);}finally{busy=false;}
  }
- async function load(){
-  const db=publicClient();if(!db){status.textContent='Supabase 연결을 확인해 주세요.';return;}
-  const [a,b,c]=await Promise.all([
-   db.from('v144_seasons').select('season_id,season_name,participants,status,revision,created_at,started_at,completed_at').eq('season_id',4).maybeSingle(),
-   db.from('v144_matches').select('id,phase,slot,home,away,home_score,away_score,updated_at').eq('season_id',4).order('id'),
-   db.from('v144_archives').select('season_id,snapshot,archived_at').eq('season_id',4)
-  ]);
-  if(a.error||b.error||c.error){status.textContent='V14.4 테이블 조회 실패 · 먼저 01_SEASON_MANAGEMENT.sql을 설치해 주세요. '+(a.error?.message||b.error?.message||c.error?.message);return;}
-  ++awardRequest;awardRecords=null;awardError='';awardLoading=false;
-  season=a.data||null;matches=b.data||[];archives=c.data||[];admin=me();render();
+ let loading=null,loadedAt=0;
+ async function load(force=true){
+  if(loading){
+   if(!force)return loading;
+   await loading;
+   if(loading)return loading;
+  }
+  if(!force&&Date.now()-loadedAt<15000)return {season,matches};
+  const db=publicClient();if(!db){status.textContent='Supabase 연결을 확인해 주세요.';return null;}
+  const request=(async()=>{
+   try{
+    const [a,b]=await Promise.all([
+     db.from('v144_seasons').select('season_id,season_name,participants,status,revision,started_at').eq('season_id',4).maybeSingle(),
+     db.from('v144_matches').select('id,phase,slot,home,away,home_score,away_score,updated_at').eq('season_id',4).order('id')
+    ]);
+    if(a.error||b.error)throw a.error||b.error;
+    ++awardRequest;awardRecords=null;awardError='';awardLoading=false;
+    season=a.data||null;matches=b.data||[];admin=me();loadedAt=Date.now();render();
+    return {season,matches};
+   }catch{
+    status.replaceChildren('시즌 4 데이터를 불러오지 못했습니다. ',createButton('다시 조회',()=>load()));
+    return null;
+   }
+  })();
+  loading=request;
+  try{return await request;}finally{if(loading===request)loading=null;}
  }
- window.dflReloadOfficialResults=load;
+ window.dflEnsureSeason4=()=>load(false);
+ window.dflReadSeason4=()=>load(false);
+ window.dflReloadOfficialResults=()=>load();
  function standings(){
   if(!season)return[];
   const list=(season.participants||[]).map(name=>({name,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}));const map=new Map(list.map(p=>[p.name,p]));
@@ -5605,7 +5684,7 @@ Match ID: ${l.match_id}
   toolbar.append(tabs,filters);wrap.append(launch,toolbar,comparison);
   const filter=el('div','v130-tools'),states=el('div','v130-tabs');
   filter.style.justifyContent='space-between';
-  for(const [key,title] of [['pending','미완료 경기'],['done','완료 경기']]){
+  for(const [key,title] of [['done','완료 경기'],['pending','미완료 경기']]){
    const btn=createButton(title,()=>{fixtureView=key;render()});
    btn.setAttribute('aria-pressed',String(fixtureView===key));states.append(btn);
   }
@@ -5945,6 +6024,7 @@ Match ID: ${l.match_id}
  window.v148SelectTab=function(tab){
   const allowed=['overview','standings','matches','cups','operations'];
   if(!allowed.includes(tab)||(tab==='operations'&&!admin))return;
+  if(tab==='matches'&&view!=='matches')fixtureView='done';
   view=tab;render();
   if(document.body.classList.contains('v149-season4'))window.v149SwitchS4(tab);
  };
@@ -5956,11 +6036,15 @@ Match ID: ${l.match_id}
    if(!data?.length)archivePanel.append(el('p','v144-note','추가 시즌 공식 기록은 시즌 종료 후 표시됩니다.'));
   };window.v144ReloadHall=loadHall;loadHall();
  }
- const oldNav=window.v143Navigate;if(typeof oldNav==='function')window.v143Navigate=function(section,tab){oldNav(section,tab);if(section==='league'&&tab==='season4')load();if(section==='hall')window.v144ReloadHall?.();};
- // Navigation's own click handler calls its captured local navigate; use delegated click as a fallback refresh.
- document.addEventListener('click',e=>{if(e.target.closest('[data-v14034-season="season4"],[data-v140-main="home"],[data-v140-main="hall"]'))setTimeout(load,80);});
- if(publicClient())publicClient().auth.onAuthStateChange(()=>setTimeout(load,150));
- load();
+ const oldNav=window.v143Navigate;
+ if(typeof oldNav==='function')window.v143Navigate=function(section,tab){
+  oldNav(section,tab);
+  if(section==='hall')window.v144ReloadHall?.();
+ };
+ publicClient()?.auth.onAuthStateChange(()=>setTimeout(()=>{
+  if(admin!==me()){admin=me();render();}
+ },150));
+ load(false);
 })();
 </script>
 
