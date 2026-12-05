@@ -3732,7 +3732,7 @@ window.addEventListener('focus',()=>{if(cloudClient&&cloudReady)clubRefresh();})
   button.addEventListener('click',async()=>{
    if(busy)return;if(!confirm('MATCH #'+f.num+'의 넥슨 경기 연결만 해제할까요? 시즌 경기 점수와 순위는 변경되지 않습니다.'))return;
    busy=true;button.disabled=true;status('연결 해제 중…');
-   try{await invoke('unlink',{fixture_num:Number(f.num)});await reload(Number(f.num));status('연결 해제 완료.');}catch(e){status('해제 실패: '+e.message);}finally{busy=false;view();}
+   try{await invoke('unlink',{fixture_num:Number(f.num)});await reload(Number(f.num));window.dflReloadOfficialResults?.();status('연결 해제 완료.');}catch(e){status('해제 실패: '+e.message);}finally{busy=false;view();}
   });linked.append(button);
  }
  async function reload(preferred){
@@ -3759,7 +3759,7 @@ window.addEventListener('focus',()=>{if(cloudClient&&cloudReady)clubRefresh();})
    const detail='시즌 4 MATCH #'+f.num+' · '+f.a+' vs '+f.b+'\n넥슨 결과 '+m.a.goals+' : '+m.b.goals+'\n매치 ID '+m.match_id;
    if(!confirm(detail+'\n\n'+(old?'기존 연결을 이 경기로 변경할까요?':'이 경기를 연결할까요?')+'\n※ 공식 승점·순위에는 아직 반영하지 않습니다.'))return;
    busy=true;button.disabled=true;status('넥슨 상세 기록 서버 재검증 및 대진 연결 중…');
-   try{await invoke('link',{fixture_num:Number(f.num),match_id:m.match_id,confirm:true});await reload(Number(f.num));status('연결 완료! 시즌 4 공식 점수·순위는 아직 변경되지 않았습니다.');}
+   try{await invoke('link',{fixture_num:Number(f.num),match_id:m.match_id,confirm:true});await reload(Number(f.num));window.dflReloadOfficialResults?.();status('연결 완료! 시즌 4 공식 점수·순위는 아직 변경되지 않았습니다.');}
    catch(e){status('연결 실패: '+e.message);}finally{busy=false;button.disabled=false;view();}
   });item.append(button);
  };
@@ -5421,6 +5421,24 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   const {data:result,error}=await db.rpc('v144_season_action',{p_action:action,p_season_id:4,p_data:data});
   if(error)throw Error(error.message||'서버 요청 실패');return result;
  }
+ async function manageResult(m,action,fields={}){
+  if(!me())throw Error('관리자 로그인이 필요합니다.');
+  const {error}=await publicClient().rpc('dfl_s4_manage_result',{
+   p_fixture:m.id,p_expected:m.updated_at,p_action:action,...fields
+  });
+  if(error)throw Error(error.message||'경기 결과 처리 실패');
+ }
+ async function changeResult(m,action,fields,message){
+  if(busy||!me()||!confirm(message))return;
+  busy=true;
+  try{
+   await manageResult(m,action,fields);
+   if(action==='reset'&&view==='matches')fixtureView='pending';
+   await load();
+   status.textContent=action==='reset'?'결과 삭제 완료 · 미완료 경기로 복원했습니다.':'경기 결과를 저장했습니다.';
+  }catch(e){status.textContent='처리 실패: '+e.message;alert(status.textContent);}
+  finally{busy=false;}
+ }
  async function act(action,data,confirmText){
   if(busy||!me())return;
   if(confirmText&&!confirm(confirmText))return;
@@ -5438,6 +5456,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   ++awardRequest;awardRecords=null;awardError='';awardLoading=false;
   season=a.data||null;matches=b.data||[];archives=c.data||[];admin=me();render();
  }
+ window.dflReloadOfficialResults=load;
  function standings(){
   if(!season)return[];
   const list=(season.participants||[]).map(name=>({name,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}));const map=new Map(list.map(p=>[p.name,p]));
@@ -5470,11 +5489,18 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   if(editing){
    const input1=el('input'),input2=el('input');for(const input of [input1,input2]){input.type='number';input.min=0;input.max=99;input.inputMode='numeric';}
    input1.value=m.home_score??'';input2.value=m.away_score??'';score.className='v144-inputs';score.append(input1,el('strong','',':'),input2);
-   tools.append(createButton('저장',()=>{const x=numeric(input1.value),y=numeric(input2.value);if(input1.value===''||input2.value===''||x===null||y===null){alert('0~99의 스코어를 입력하세요.');return;}act('score',{phase:m.phase,slot:m.slot,home_score:x,away_score:y},`${m.home} ${x}:${y} ${m.away} 결과를 저장할까요?`); }));
-    tools.prepend(score);
+   tools.append(createButton(complete?'결과 수정':'저장',()=>{
+    const x=numeric(input1.value),y=numeric(input2.value);
+    if(input1.value===''||input2.value===''||x===null||y===null){alert('0~99의 스코어를 입력하세요.');return;}
+    const detail=complete?'\n새 점수와 일치하지 않는 넥슨 기록은 공식 경기에서 연결 해제됩니다.':'';
+    changeResult(m,'score',{p_home:x,p_away:y},`${m.home} ${x}:${y} ${m.away} 결과를 저장할까요?${detail}`);
+   }));
+   if(complete)tools.append(createButton('결과 삭제 · 미완료 복원',()=>changeResult(m,'reset',{},
+    `${m.home} ${m.home_score}:${m.away_score} ${m.away} 공식 결과를 삭제할까요?\n공식 기록 연결을 해제하고 미완료 경기로 복원합니다. 대진과 원본 친선 기록은 보존됩니다.`),'danger'));
+   tools.prepend(score);
   }
   if(admin&&m.phase==='regular'&&season?.status==='active'){
-   const sync=el('button','','넥슨 수동 조회');sync.type='button';sync.title='넥슨에서 매치 후보를 조회합니다. 공식 점수는 운영진이 따로 확정해야 합니다.';
+   const sync=el('button','',complete?'넥슨 기록 교체':'넥슨 수동 조회');sync.type='button';sync.title='넥슨에서 매치 후보를 조회합니다. 공식 점수는 운영진이 따로 확정해야 합니다.';
    sync.onclick=()=>openMatchFinder(m);const group=el('div','v148-match-tools');group.append(sync);
    const apply=el('button','','연결 기록 반영');apply.type='button';apply.title='확인된 넥슨 경기 연결의 스코어를 운영진 승인 후 공식 리그에 저장';apply.onclick=()=>applyLinkedScore(m);group.append(apply);tools.append(group);
   }
@@ -5533,7 +5559,7 @@ Match ID: ${l.match_id}
 참가자·경기 시각·점수를 직접 검토한 경우에만 확인을 누르세요. 기존 결과가 있으면 덮어씁니다.`)){
      status.textContent='공식 점수 반영을 취소했습니다. 기존 결과는 유지됩니다.';return;
    }
-   await rpc('score',{phase:m.phase,slot:m.slot,home_score:homeScore,away_score:awayScore});
+   await manageResult(m,'apply_link',{p_home:homeScore,p_away:awayScore,p_match:l.match_id});
    status.textContent=`공식 기록 반영 완료 · ${m.home} ${homeScore}:${awayScore} ${m.away}`;
    await load();
   }catch(e){status.textContent='연결 기록 반영 실패: '+e.message;alert('연결 기록 반영 실패: '+e.message);}
@@ -5685,7 +5711,7 @@ Match ID: ${l.match_id}
    for(const [side,name,score] of [['home',a,match?.home_score],['away',b,match?.away_score]]){
     const row=el('div','gteam');row.append(badge(name),el('span','v1482-game-score',score==null?'–':score));node.append(row);
    }
-   if(match&&admin&&season?.status==='playoffs')node.append(createButton('경기 결과 관리',()=>{fixtureView='pending';view='matches';render();}));
+   if(match&&admin&&season?.status==='playoffs')node.append(createButton('경기 결과 관리',()=>{fixtureView=match.home_score==null?'pending':'done';view='matches';render();}));
    return node;
   }
   function cupSection(phase,title,seed,skin){
