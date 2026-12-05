@@ -5952,14 +5952,6 @@ Match ID: ${l.match_id}
      const tr=table.insertRow();for(const v of [place,owner,n])tr.insertCell().textContent=v;
     }
     card.append(table);
-    if(data.length){await window.dflLoadOfficialNames();card.append(el('h4','','선수별 공식 기록'));
-     const box=el('div','tablewrap'),t=el('table','dfl-award-table'),r=t.createTHead().insertRow();
-     for(const s of ['선수','참가자','출전','득점','도움','평균 평점'])r.append(el('th','',s));
-     for(const p of data.slice().sort((a,b)=>b[field]-a[field]||b.average-a.average||a.person-b.person)){
-      const tr=t.insertRow();for(const v of [window.dflOfficialPlayerName(p.card),p.owner,p.games,p.goals,p.assists,Number(p.average).toFixed(2)])tr.insertCell().textContent=v??'—';
-     }
-     box.append(t);card.append(box);
-    }
    }catch{card.append(el('p','','개인 기록을 불러오지 못했습니다.'),createButton('다시 조회',read));}
   }
   read();return wrap;
