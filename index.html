@@ -1401,8 +1401,20 @@ body.v140-league #v140Sub button{min-width:0!important;width:100%;min-height:42p
 </section>
 <div id="v143Editor" class="v143-modal" hidden role="dialog" aria-modal="true" aria-label="뉴스 관리">
  <div class="v143-editor-dialog"><div class="v143-modal-head"><h2>뉴스 관리</h2><button type="button" id="v143EditorClose">닫기 ✕</button></div>
-  <form id="v143EditorForm"><label>제목 <input required id="v143Title" maxlength="100" placeholder="예: 시즌 4 소식"></label><label>카테고리 <select id="v143Category"><option>리그</option><option>친선전</option><option>선수</option><option>공지</option><option>기타</option></select></label><label>카드뉴스 이미지 <input id="v143Files" type="file" accept="image/png,image/jpeg,image/webp" multiple required></label><p class="v143-helper">한 게시물당 최대 8장 · 각 파일 4MB 이하. 이미지가 클 경우 별도 압축 후 업로드해 주세요.</p><label class="v143-check"><input type="checkbox" id="v143Pinned"> 홈 상단 고정</label><button type="submit" class="v140-action" id="v143Publish">게시하기</button><p id="v143EditorStatus" aria-live="polite"></p></form>
-  <h3>게시물 관리</h3><div id="v143ManageList"></div>
+  <form id="v143EditorForm">
+   <h3 id="dflNewsFormTitle">새 기사</h3>
+   <label>제목 <input required id="v143Title" maxlength="100" placeholder="예: 시즌 4 소식"></label>
+   <label>카테고리 <select id="v143Category"><option>리그</option><option>친선전</option><option>선수</option><option>공지</option><option>기타</option></select></label>
+   <label>카드뉴스 이미지 추가 <input id="v143Files" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+   <p class="v143-helper">최대 8장 · 각 파일 4MB 이하 · 위에서부터 표시됩니다.</p>
+   <ol id="dflNewsImageOrder" class="dfl-news-image-order" aria-label="카드뉴스 순서"></ol>
+   <label class="v143-check"><input type="checkbox" id="v143Pinned"> 홈 상단 고정</label>
+   <div class="dfl-news-edit-actions"><button type="submit" class="v140-action alt" id="dflNewsSave">임시저장</button><button type="submit" class="v140-action" id="v143Publish">게시하기</button><button type="button" class="v144-btn" id="dflNewsCancelEdit" hidden>새 기사로 돌아가기</button></div>
+   <p id="v143EditorStatus" aria-live="polite"></p>
+  </form>
+  <section><h3>미발행 기사</h3><div id="dflNewsDraftList"></div></section>
+  <section id="dflNewsDraftPreview" hidden aria-label="미발행 기사 미리보기"></section>
+  <h3>발행 기사</h3><div id="v143ManageList"></div>
   <details class="v143-rights"><summary>뉴스 에디터 권한 관리 (관리자)</summary><label>Supabase Auth 사용자 UID<input id="v143EditorUID" placeholder="사용자 UUID"></label><div class="v143-rights-actions"><button type="button" id="v143Grant">에디터 지정</button><button type="button" id="v143Revoke">권한 회수</button></div><p id="v143RightsStatus" aria-live="polite"></p></details>
  </div>
 </div>
@@ -5250,14 +5262,15 @@ document.addEventListener('click',function(event){
 const $=id=>document.getElementById(id);const client=()=>typeof cloudClient!=='undefined'?cloudClient:null;
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today=s=>{try{return new Date(s).toLocaleDateString('ko-KR')}catch{return ''}};
+const newsDate=a=>a.published_at||a.created_at;
 let articles=[],category='',selectedId=null,editor=false,admin=false,busy=false;
 const imgs=item=>Array.isArray(item?.media_news_images)?item.media_news_images.slice().sort((a,b)=>a.sort_order-b.sort_order):[];
 const imgURL=path=>{const db=client();return db?.storage.from('dit-news-media').getPublicUrl(path).data.publicUrl||''};
 async function fetchNews(){
  const db=client();if(!db){$('v143NewsStage').innerHTML='<div class="v143-empty">Supabase 연결 설정을 확인해 주세요.</div>';return;}
- const {data,error}=await db.from('media_news_posts').select('id,title,category,is_pinned,status,created_at,media_news_images(id,path,sort_order)').eq('status','published').order('created_at',{ascending:false}).limit(100);
+ const {data,error}=await db.from('media_news_posts').select('id,title,category,is_pinned,status,created_at,published_at,media_news_images(id,path,sort_order)').eq('status','published').order('published_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).limit(100);
  if(error){console.warn('뉴스 조회 실패',error);$('v143NewsStage').textContent='뉴스를 불러오지 못했습니다. SQL 및 공개 정책을 확인해 주세요.';return;}
- articles=(data||[]).filter(a=>imgs(a).length>0).sort((a,b)=>Number(b.is_pinned)-Number(a.is_pinned)||String(b.created_at).localeCompare(String(a.created_at)));
+ articles=(data||[]).filter(a=>imgs(a).length>0).sort((a,b)=>Number(b.is_pinned)-Number(a.is_pinned)||String(newsDate(b)).localeCompare(String(newsDate(a))));
  renderHome();renderArchive();
 }
 function make(tag,cls,text){
@@ -5280,7 +5293,9 @@ function headline(root,article,openArticle){
  });
  function showPage(index){
   page=(index+images.length)%images.length;
-  picture.src=imgURL(images[page].path);picture.alt=article.title+' · '+(page+1)+'페이지';
+  const image=images[page];
+  if(Object.hasOwn(image,'preview')){if(image.preview)picture.src=image.preview;else picture.removeAttribute('src');}
+  else picture.src=imgURL(image.path);picture.alt=article.title+' · '+(page+1)+'페이지';
   counter.textContent=(page+1)+' / '+images.length;
   dotButtons.forEach((b,i)=>b.setAttribute('aria-current',String(i===page)));
  }
@@ -5304,11 +5319,11 @@ function headline(root,article,openArticle){
   const link=make('button','dfl-news-title',article.title);link.type='button';link.onclick=()=>openArticle(article.id);
   title.replaceChildren(link);
  }
- copy.append(make('span','v143-tag',article.category),title,make('small','',today(article.created_at)));
+ copy.append(make('span','v143-tag',article.category),title,make('small','',today(newsDate(article))));
  media.append(prev,picture,next);card.append(media,copy,dots,counter);root.append(card);showPage(0);
 }
 function latestNews(items,lead){
- return items.filter(a=>a.id!==lead?.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+ return items.filter(a=>a.id!==lead?.id).sort((a,b)=>String(newsDate(b)).localeCompare(String(newsDate(a))));
 }
 function showArticle(id,navigate=false){
  if(navigate)category='';
@@ -5321,7 +5336,7 @@ function newsRow(article,onSelect){
  const button=make('button','dfl-news-row');button.type='button';
  const thumb=make('img');thumb.src=imgURL(imgs(article)[0].path);thumb.alt='';thumb.loading='lazy';
  const copy=make('span','dfl-news-row-copy');
- copy.append(make('small','',article.category+' · '+today(article.created_at)),make('strong','',article.title));
+ copy.append(make('small','',article.category+' · '+today(newsDate(article))),make('strong','',article.title));
  button.append(thumb,copy);button.onclick=()=>onSelect(article.id);return button;
 }
 function renderHome(){
@@ -5355,29 +5370,160 @@ async function permission(){const db=client();if(!db)return;const {data:{session
  editor=!error&&!!data?.can_edit;admin=!error&&!!data?.is_admin;
 }
 function showEdit(){const open=$('v143NewsManage');if(open)open.hidden=!editor;const rights=$('v143Editor').querySelector('.v143-rights');rights.hidden=!admin;}
-async function api(action,payload={}){const db=client();if(!db)throw Error('Supabase 연결이 필요합니다.');const {data,error}=await db.functions.invoke('dit-news-center',{body:{action,...payload}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'작업 실패');return data;}
+async function api(action,payload={}){const db=client();if(!db)throw Error('Supabase 연결이 필요합니다.');const {data,error}=await db.functions.invoke('dit-news-center',{body:{action,...payload}});if(error){const detail=await error.context?.json?.().catch(()=>null);throw Error(detail?.error||error.message);}if(!data?.ok)throw Error(data?.error||'작업 실패');return data;}
 function manageList(){const box=$('v143ManageList');box.replaceChildren();if(!articles.length){box.textContent='등록된 뉴스 없음';return}for(const a of articles){const row=document.createElement('div');row.className='v143-edit-row';const label=document.createElement('div');const title=document.createElement('strong');title.textContent=a.title;const sub=document.createElement('small');sub.textContent=today(a.created_at)+' · '+imgs(a).length+'장';label.append(title,sub);
  const pin=document.createElement('button');pin.type='button';pin.className='v1433-pin-toggle';pin.textContent=a.is_pinned?'★ 고정 해제':'☆ 상단 고정';pin.setAttribute('aria-pressed',String(!!a.is_pinned));
  pin.onclick=async()=>{if(busy)return;busy=true;pin.disabled=true;try{await api('set_pin',{id:a.id,pinned:!a.is_pinned});await fetchNews();manageList()}catch(e){alert('고정 변경 실패: '+e.message)}finally{busy=false;pin.disabled=false}};
- const b=document.createElement('button');b.textContent='삭제';b.type='button';b.onclick=async()=>{if(busy||!confirm('이 카드뉴스를 삭제할까요? 삭제 후 복원할 수 없습니다.'))return;busy=true;b.disabled=true;try{await api('delete',{id:a.id});await fetchNews();manageList()}catch(e){alert('삭제 실패: '+e.message)}finally{busy=false;b.disabled=false}};row.append(label,pin,b);box.append(row)}}
-async function publish(e){e.preventDefault();if(busy)return;const files=[...$('v143Files').files],msg=$('v143EditorStatus');if(!files.length||files.length>8){msg.textContent='이미지 1~8장을 선택해 주세요.';return}if(files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>4*1024*1024)){msg.textContent='JPG·PNG·WebP 이미지만 가능하며 각각 4MB 이하여야 합니다.';return}
- busy=true;$('v143Publish').disabled=true;let id=null;try{
-  msg.textContent='게시물 생성 중…';const a=await api('create',{title:$('v143Title').value.trim(),category:$('v143Category').value,pinned:$('v143Pinned').checked});id=a.id;
-  for(let i=0;i<files.length;i++){msg.textContent='이미지 업로드 '+(i+1)+' / '+files.length;const f=files[i];const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(f)});await api('upload',{id,image_data:data,order:i});}
-  await api('publish',{id});msg.textContent='게시 완료';$('v143EditorForm').reset();await fetchNews();manageList();
- }catch(e){if(id){try{await api('delete',{id})}catch(cleanup){console.warn('게시 실패 시 정리 실패',cleanup)}}msg.textContent='등록 실패: '+e.message+' · 다시 시도해 주세요.'}finally{busy=false;$('v143Publish').disabled=false}
+ const b=document.createElement('button');b.textContent='삭제';b.type='button';b.onclick=async()=>{if(busy||!confirm('이 카드뉴스를 삭제할까요? 삭제 후 복원할 수 없습니다.'))return;busy=true;b.disabled=true;try{await api('delete',{id:a.id,status:'published'});await fetchNews();manageList()}catch(e){alert('삭제 실패: '+e.message)}finally{busy=false;b.disabled=false}};row.append(label,pin,b);box.append(row)}}
+let draftId=null,expected=null,revision=null,editImages=[],listRequest=0;
+const draftMessage=text=>{$('v143EditorStatus').textContent=text;};
+function hidePreview(){
+ const pane=$('dflNewsDraftPreview');pane.hidden=true;pane.replaceChildren();
 }
-function key(e){if(e.key==='Escape')$('v143Editor').hidden=true;}
+function resetEditor(){
+ for(const image of editImages)if(image.file)URL.revokeObjectURL(image.preview);
+ draftId=null;expected=null;revision=null;editImages=[];
+ $('v143EditorForm').reset();$('dflNewsFormTitle').textContent='새 기사';
+ $('dflNewsCancelEdit').hidden=true;renderImageOrder();
+}
+function actionButton(title,handler){
+ const b=make('button','v144-btn',title);b.type='button';b.onclick=handler;return b;
+}
+function renderImageOrder(){
+ const list=$('dflNewsImageOrder');
+ list.replaceChildren(...editImages.map((image,i)=>{
+  const row=make('li','dfl-news-order-row'),img=make('img');img.alt='';
+  if(image.preview)img.src=image.preview;
+  const label=make('span','',String(i+1)+'번 · '+(image.file?.name||'저장 이미지'));
+  const controls=make('div','dfl-news-edit-actions');
+  const move=(offset)=>{
+   if(busy)return;
+   const next=i+offset;[editImages[i],editImages[next]]=[editImages[next],editImages[i]];
+   revision=null;renderImageOrder();
+   list.children[next]?.querySelector(offset<0?'button:first-child':'button:nth-child(2)')?.focus();
+  };
+  const up=actionButton('↑',()=>move(-1)),down=actionButton('↓',()=>move(1));
+  up.setAttribute('aria-label',(i+1)+'번 이미지 위로');down.setAttribute('aria-label',(i+1)+'번 이미지 아래로');
+  up.disabled=i===0;down.disabled=i===editImages.length-1;
+  const remove=actionButton('제거',()=>{
+   if(busy)return;
+   if(image.file)URL.revokeObjectURL(image.preview);
+   editImages.splice(i,1);revision=null;renderImageOrder();
+  });
+  remove.setAttribute('aria-label',(i+1)+'번 이미지 제거');
+  controls.append(up,down,remove);row.append(img,label,controls);return row;
+ }));
+}
+function addImages(){
+ const input=$('v143Files'),files=[...input.files];input.value='';
+ if(busy||!files.length)return;
+ if(editImages.length+files.length>8){draftMessage('이미지는 최대 8장까지 추가할 수 있습니다.');return;}
+ if(files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>4194304)){
+  draftMessage('4MB 이하 JPG·PNG·WebP 이미지를 선택하세요.');return;
+ }
+ editImages.push(...files.map(file=>({file,preview:URL.createObjectURL(file)})));
+ revision=null;draftMessage('');renderImageOrder();
+}
+async function loadDrafts(){
+ const box=$('dflNewsDraftList'),ticket=++listRequest;
+ try{
+  const {drafts}=await api('list_drafts');
+  if(ticket!==listRequest||!editor)return;
+  box.replaceChildren();
+  if(!drafts.length)box.textContent='미발행 기사가 없습니다.';
+  for(const d of drafts){
+   const row=make('div','v143-edit-row'),label=make('div'),actions=make('span','dfl-news-edit-actions');
+   label.append(make('strong','',d.title),make('small','',d.category+' · '+today(d.created_at)));
+   actions.append(actionButton('미리보기',()=>openDraft(d.id,false)),actionButton('수정',()=>openDraft(d.id,true)),
+    actionButton('발행',()=>{
+     if(busy||!confirm('이 기사를 뉴스룸과 홈에 발행할까요?'))return;
+     draftOperation(async()=>{await publishDraft(d.id,d.draft_revision);if(draftId===d.id)resetEditor();});
+    }),actionButton('삭제',()=>{
+     if(busy||!confirm('이 미발행 기사를 삭제할까요?'))return;
+     draftOperation(async()=>{
+      await api('delete',{id:d.id,expected:d.draft_revision,status:'draft'});
+      if(draftId===d.id)resetEditor();
+      hidePreview();await loadDrafts();draftMessage('미발행 기사를 삭제했습니다.');
+     });
+    }));
+   row.append(label,actions);box.append(row);
+  }
+ }catch(e){if(ticket===listRequest&&editor)box.replaceChildren(make('p','',e.message),actionButton('목록 다시 조회',loadDrafts));}
+}
+async function openDraft(id,edit){
+ if(busy)return;
+ await draftOperation(async()=>{
+  const {draft}=await api('get_draft',{id});
+  if(!editor)return;
+  const images=imgs(draft);
+  if(edit){
+   resetEditor();hidePreview();draftId=draft.id;expected=draft.draft_revision;
+   editImages=images;$('v143Title').value=draft.title;$('v143Category').value=draft.category;
+   $('v143Pinned').checked=draft.is_pinned;$('dflNewsFormTitle').textContent='미발행 기사 수정';$('dflNewsCancelEdit').hidden=false;
+   renderImageOrder();$('v143Title').focus();
+  }else{
+   const pane=$('dflNewsDraftPreview'),stage=make('div');
+   pane.replaceChildren(make('h3','','미발행 기사 미리보기'),actionButton('미리보기 닫기',hidePreview),stage);
+   headline(stage,draft.media_news_images.length?draft:null);pane.hidden=false;pane.scrollIntoView({block:'nearest'});
+  }
+ });
+}
+async function draftOperation(work){
+ if(busy||!editor)return;
+ busy=true;
+ const controls=[...$('v143EditorForm').querySelectorAll('input,select,button')];
+ const enabled=controls.filter(b=>!b.disabled);enabled.forEach(b=>b.disabled=true);
+ try{await work();}catch(e){draftMessage(e.message);}
+ finally{enabled.forEach(b=>b.disabled=false);busy=false;}
+}
+async function publishDraft(id,version){
+ await api('publish',{id,expected:version});hidePreview();
+ await Promise.all([fetchNews(),loadDrafts()]);manageList();
+ draftMessage('게시 완료');
+}
+async function saveArticle(e){
+ e.preventDefault();if(busy)return;
+ if(!editImages.length){draftMessage('이미지를 한 장 이상 추가하세요.');return;}
+ const immediate=e.submitter?.id!=='dflNewsSave';
+ const title=$('v143Title').value.trim(),category=$('v143Category').value,pinned=$('v143Pinned').checked;
+ if(!title){draftMessage('기사 제목을 입력하세요.');return;}
+ await draftOperation(async()=>{
+  draftId??=crypto.randomUUID();revision??=crypto.randomUUID();
+  const paths=[];
+  for(const [order,image] of editImages.entries()){
+   if(image.path){paths.push(image.path);continue;}
+   draftMessage('이미지 업로드 '+(order+1)+' / '+editImages.length);
+   const image_data=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(image.file);
+   });
+   const {path}=await api('stage_image',{id:draftId,revision,order,image_data});paths.push(path);
+  }
+  await api('save_draft',{id:draftId,expected,revision,title,category,pinned,paths});
+  expected=revision;
+  editImages.forEach((image,i)=>{image.path=paths[i];});
+  if(immediate){await publishDraft(draftId,expected);resetEditor();}
+  else{resetEditor();hidePreview();await loadDrafts();draftMessage('임시저장 완료');}
+ });
+}
+function closeEditor(){
+ if(busy)return;
+ $('v143Editor').hidden=true;hidePreview();
+}
+function key(e){if(e.key==='Escape')closeEditor();}
 $('v143NewsAll').onclick=()=>{category='';selectedId=null;renderArchive();window.v143Navigate?.('news');};$('v143ArchiveBack').onclick=()=>window.v143Navigate?.('home');
-$('v143EditorClose').onclick=()=>{$('v143Editor').hidden=true};$('v143EditorForm').addEventListener('submit',publish);
-$('v143Editor').addEventListener('click',e=>{if(e.target===$('v143Editor'))$('v143Editor').hidden=true});
+$('v143EditorClose').onclick=closeEditor;
+$('v143EditorForm').addEventListener('submit',saveArticle);
+$('v143Files').addEventListener('change',addImages);
+for(const id of ['v143Title','v143Category','v143Pinned'])$(id).addEventListener('input',()=>{revision=null;});
+$('dflNewsCancelEdit').onclick=()=>{if(!busy){resetEditor();hidePreview();draftMessage('');}};
+$('v143Editor').addEventListener('click',e=>{if(e.target===$('v143Editor'))closeEditor();});
 $('v143Grant').onclick=async()=>{const uid=$('v143EditorUID').value.trim();if(!uid)return;try{await api('grant',{user_id:uid});$('v143RightsStatus').textContent='권한 부여 완료'}catch(e){$('v143RightsStatus').textContent=e.message}};
 $('v143Revoke').onclick=async()=>{const uid=$('v143EditorUID').value.trim();if(!uid)return;try{await api('revoke',{user_id:uid});$('v143RightsStatus').textContent='권한 회수 완료'}catch(e){$('v143RightsStatus').textContent=e.message}};
-function openEditor(){if(!editor)return;$('v143Editor').hidden=false;manageList();showEdit()}
+function openEditor(){if(!editor)return;$('v143Editor').hidden=false;manageList();loadDrafts();showEdit()}
 const entry=document.createElement('button');entry.type='button';entry.className='v143-textbtn v143-manage-open';entry.id='v143NewsManage';entry.textContent='뉴스 관리 · 이미지 업로드';entry.hidden=true;entry.onclick=openEditor;$('v143NewsHome').querySelector('.v143-heading').append(entry);
 document.addEventListener('keydown',key);
 // Re-evaluate editor privileges on auth transitions. Public news never requires login.
-if(client()){client().auth.onAuthStateChange(()=>{setTimeout(async()=>{await permission();showEdit()},100)});}
+if(client()){client().auth.onAuthStateChange(()=>{setTimeout(async()=>{await permission();showEdit();if(!editor){$('v143Editor').hidden=true;++listRequest;$('dflNewsDraftList').replaceChildren();hidePreview();resetEditor();}},100)});}
 window.v143ReloadNews=fetchNews;fetchNews();permission().then(showEdit);
 })();
 </script>
@@ -5478,6 +5624,14 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
 #dflHomeNewsList{margin-top:12px}
 .dfl-news-title{border:0;background:none;padding:0;color:inherit;text-align:left;font:inherit;cursor:pointer}
 .dfl-news-title:hover{text-decoration:underline}
+.dfl-news-image-order{display:grid;gap:6px;margin:0;padding:0}
+.dfl-news-order-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px;border:1px solid #35516a;border-radius:7px;overflow-wrap:anywhere}
+.dfl-news-order-row img{width:52px;height:40px;object-fit:contain}
+.dfl-news-edit-actions{display:flex;gap:6px;flex-wrap:wrap}
+#dflNewsDraftPreview{margin:12px 0}
+#dflNewsDraftPreview .dfl-news-hero{margin-top:8px}
+@media(max-width:510px){.dfl-news-order-row{grid-template-columns:52px minmax(0,1fr)}.dfl-news-order-row .dfl-news-edit-actions{grid-column:2}.dfl-news-edit-actions button{min-height:38px}}
+
 .dfl-career-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .dfl-career-row{padding:12px 0;border-top:1px solid #365a76}
 .dfl-career-row .note{margin:6px 0}.dfl-career-awards{display:flex;flex-wrap:wrap;gap:6px}
