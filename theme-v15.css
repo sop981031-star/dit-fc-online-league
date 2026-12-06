@@ -1,7 +1,16 @@
 /* Existing league tokens (--bg, --panel, --txt and --gold) come from index.html. */
 html.dfl-v15 {--navy:#040b17;--action:var(--gold);--pitch:#246047;color-scheme:dark}
-html.dfl-v15 body {background:var(--bg)!important;color:var(--txt);font:14px/1.55 Pretendard,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-html.dfl-v15 body::before,html.dfl-v15 body::after{background:none!important;pointer-events:none}
+html.dfl-v15 body {isolation:isolate;background:#071426!important;color:var(--txt);font:14px/1.55 Pretendard,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+html.dfl-v15 body::after{background:none!important;pointer-events:none}
+html.dfl-v15 body::before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:1;
+ background:linear-gradient(rgb(5 17 35 / 35%),rgb(5 17 35 / 35%)) center/100% 100% no-repeat,
+ var(--opening-poster) center/contain no-repeat,#071426!important;
+ --opening-poster:url("/assets/season4-opening-desktop.webp");
+}
+@media(max-width:767px){
+ html.dfl-v15 body::before{--opening-poster:url("/assets/season4-opening-mobile.webp")}
+}
 .dfl-v15 header{background:var(--navy)!important;color:white;border-bottom:1px solid #263e58;box-shadow:none}
 .dfl-v15 .head{min-height:64px;max-width:1200px;margin:auto}
 .dfl-v15 :is(.wrap,main){max-width:1200px;margin-inline:auto;min-width:0}
