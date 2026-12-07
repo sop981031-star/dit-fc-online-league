@@ -5548,6 +5548,11 @@ window.v143ReloadNews=fetchNews;fetchNews();permission().then(showEdit);
 .v144-btn.primary{background:#d5b980;color:#10273e;border-color:#d5b980}.v144-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v144-kpi{background:#0b2033;border:1px solid #2b4c66;border-radius:10px;padding:12px}.v144-kpi span{display:block;font-size:11px;color:#a6bdcf}.v144-kpi strong{display:block;font-size:20px;color:#f4d49b;margin-top:5px}
 .v144-card{background:#0a2136;border:1px solid #345771;border-radius:12px;padding:14px;margin-top:12px}.v144-card h4{color:#dfc58e;margin:0 0 12px;font-size:15px}.v144-table{width:100%;border-collapse:collapse;min-width:480px;font-size:12px}.v144-table th,.v144-table td{padding:9px 6px;text-align:center;border-bottom:1px solid #2c4660}.v144-table th{color:#d5bd90}.v144-table td:first-child,.v144-table th:first-child{text-align:left}.v144-scroll{overflow-x:auto;max-width:100%}
 .v144-games{display:grid;gap:7px}.v144-game{display:grid;grid-template-columns:minmax(0,1fr) 68px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid #29465e;padding:9px 0}.v144-game .v144-home{text-align:right}.v144-game .v144-away{text-align:left}.v144-game .v144-score{color:#e5c68d;font-weight:900;text-align:center;white-space:nowrap}.v144-game input{width:42px;text-align:center;background:#071b2c;color:#fff;border:1px solid #4b647e;border-radius:6px;padding:6px 2px;font-size:13px}.v144-game .v144-inputs{display:flex;gap:3px;align-items:center;justify-content:center}.v144-game .v144-inputs strong{color:#b9d0df}.v144-edit{display:flex;align-items:center;gap:4px}
+.v144-match-registration{margin-top:10px}
+.v144-registration-line,.v144-registration-line .v144-inputs{display:flex;align-items:center;gap:8px}
+.v144-registration-line input{box-sizing:border-box;width:48px;min-height:40px;text-align:center;background:#071b2c;color:#fff;border:1px solid #4b647e;border-radius:6px;padding:6px;font-size:16px}
+.v144-registration-line button{min-height:40px;white-space:nowrap}
+.v144-match-registration .v144-note{margin:7px 0 0}
 .v144-muted{color:#afc7d8;font-size:11px}.v144-badge{color:#e7c785;background:#3c3424;border:1px solid #837049;padding:5px 9px;border-radius:20px;font-size:11px}.v144-career{margin-top:10px;padding:12px;background:#112d44;border:1px solid #4a6680;border-radius:10px}
 body.v144-active #v14034Season4 .v14034-prep-grid,body.v144-active #v14034Season4 .v14034-helper{display:none}
 @media(max-width:630px){.v144-wrap{padding:12px}.v144-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v144-game{grid-template-columns:minmax(0,1fr) 95px minmax(0,1fr);gap:4px;font-size:11px}.v144-game .v144-edit{grid-column:1/-1;justify-content:center}.v144-game input{width:45px}.v144-table{min-width:380px}}
@@ -5794,30 +5799,38 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   body.append(content);row.append(body);
   const editing=admin&&season?.status!=='completed'&&(m.phase==='regular'?season.status==='active':season.status==='playoffs');
   const tools=el('div','v144-edit');
+  const needsReview=admin&&complete&&syncState==='review';
   if(editing){
    const input1=el('input'),input2=el('input');for(const input of [input1,input2]){input.type='number';input.min=0;input.max=99;input.inputMode='numeric';}
    input1.value=m.home_score??'';input2.value=m.away_score??'';score.className='v144-inputs';score.append(input1,el('strong','',':'),input2);
-   tools.append(createButton(complete?'결과 수정':'결과 등록',()=>{
+   input1.setAttribute('aria-label',m.home+' 점수');input2.setAttribute('aria-label',m.away+' 점수');
+   const save=createButton(complete?'결과 수정':'결과 등록',()=>{
     const x=numeric(input1.value),y=numeric(input2.value);
     if(input1.value===''||input2.value===''||x===null||y===null){alert('0~99의 스코어를 입력하세요.');return;}
     const detail=complete?'\n새 점수와 일치하지 않는 넥슨 기록은 공식 경기에서 연결 해제됩니다.':'';
     changeResult(m,'score',{p_home:x,p_away:y},complete?`${m.home} ${x}:${y} ${m.away} 결과를 저장할까요?${detail}`:null);
-   }));
+   },complete?'':'primary');
+   if(complete)tools.append(score,save);
+   else{
+    const registration=el('div','v144-match-registration');
+    const line=el('div','v144-registration-line');line.append(score,save);
+    registration.append(line,el('p','v144-note','결과를 등록하면 넥슨 경기 기록을 자동으로 조회하고 연동합니다.'));
+    body.append(registration);
+   }
    if(complete)tools.append(createButton('결과 삭제 · 미완료 복원',()=>changeResult(m,'reset',{},
     `${m.home} ${m.home_score}:${m.away_score} ${m.away} 공식 결과를 삭제할까요?\n공식 기록 연결을 해제하고 미완료 경기로 복원합니다. 대진과 원본 친선 기록은 보존됩니다.`),'danger'));
-   tools.prepend(score);
   }
-  if(admin&&complete&&syncState&&syncState!=='linked'){
+  if(needsReview){
    const candidates=el('div','v144-note');
    tools.append(createButton('넥슨 연동 후보 보기',()=>showSyncCandidates(m,candidates)));
    body.append(candidates);
   }
-  if(admin&&m.phase==='regular'&&season?.status==='active'){
-   const sync=el('button','',complete?'넥슨 기록 교체':'넥슨 수동 조회');sync.type='button';sync.title='넥슨에서 매치 후보를 조회합니다. 공식 점수는 운영진이 따로 확정해야 합니다.';
+  if(needsReview&&m.phase==='regular'&&season?.status==='active'){
+   const sync=el('button','','넥슨 수동 조회');sync.type='button';sync.title='넥슨에서 매치 후보를 조회합니다. 공식 점수는 운영진이 따로 확정해야 합니다.';
    sync.onclick=()=>openMatchFinder(m);const group=el('div','v148-match-tools');group.append(sync);
    const apply=el('button','','연결 기록 반영');apply.type='button';apply.title='확인된 넥슨 경기 연결의 스코어를 운영진 승인 후 공식 리그에 저장';apply.onclick=()=>applyLinkedScore(m);group.append(apply);tools.append(group);
   }
-  if(admin&&season?.status==='playoffs'&&m.phase!=='regular'&&m.home_score!=null&&m.away_score!=null)
+  if(needsReview&&season?.status==='playoffs'&&m.phase!=='regular')
    tools.append(createButton('컵 선수 기록 연결',()=>linkCupDetail(m)));
 
   for(const name of [m.home,m.away]){
