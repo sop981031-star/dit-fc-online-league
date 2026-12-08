@@ -14,37 +14,68 @@ for (const value of [utc,utc+'Z','2026-12-07T23:23:20+09:00']) {
 }
 assert.match(browser.dflMatchClock('2026-12-07T15:01:00Z',true),/08/);
 
-const first='6b16becf0f609acd33c29a61', second='match-second';
-const job={registered_at:'2026-12-07T14:24:00Z',started_at:'2026-12-03T00:00:00Z',home:'A',away:'B',
-  home_ouid:'home',away_ouid:'away',home_score:1,away_score:4,prior_ids:[],scans:{}};
+const first='6b16becf0f609acd33c29a61', second='match-second', other='match-other', before='match-before';
+const job={registered_at:'2026-12-08T14:24:00Z',started_at:'2026-12-03T00:00:00Z',home:'A',away:'B',
+  home_ouid:'home',away_ouid:'away',home_score:1,away_score:4,scans:{}};
 const person=(ouid,goals,matchEndType=0)=>({ouid,goals,matchDetail:{matchEndType}});
 const raw=(id=first,date=utc)=>({matchId:id,matchDate:date,matchType:40,matchInfo:[person('away',4),person('home',1)]});
 const summarize=p=>({goals:p.goals,players:[{sp_id:1,rating:8}]});
 const date=value=>Number.isFinite(browser.dflMatchTime(value))?new Date(browser.dflMatchTime(value)).toISOString():null;
-async function run({feeds=[[first],[first]],data={[first]:raw()},previous=job}={}){
-  const detailCalls=[];
+async function run({feeds=[[first],[first]],data={[first]:raw()},previous=job,headChange}={}){
+  const detailCalls=[], pages=[];
   const api=async path=>{
     const args=new URL(path,'https://example.test').searchParams;
     const id=args.get('matchid');
     if(id){detailCalls.push(id);if(!data[id])throw Error('Nexon response delayed');return data[id];}
-    return feeds[args.get('ouid')==='home'?0:1];
+    const account=args.get('ouid')==='home'?0:1;
+    const offset=Number(args.get('offset')),limit=Number(args.get('limit'));
+    const list=account===0&&offset===0&&headChange&&pages.some(p=>p.account===0&&p.offset===0)?headChange:feeds[account];
+    pages.push({account,offset});
+    if(!list)throw Error('Nexon feed unavailable');
+    return list.slice(offset,offset+limit);
   };
-  return {...await scanOfficial(previous,api,date,summarize),detailCalls};
+  return {...await scanOfficial(previous,api,date,summarize),detailCalls,pages};
 }
-assert.equal((await run()).match,first);
-assert.equal((await run({previous:{...job,prior_ids:[first]}})).match,null);
-assert.equal((await run({feeds:[[first],[]]})).match,null);
-const unavailable=await run({data:{}});
-assert.equal(unavailable.match,null);
-assert.equal((await run({previous:{...job,scans:unavailable.scans}})).match,first);
-const sharedLater=await run({feeds:[[first],[second,first]],data:{[first]:raw(),[second]:raw(second,'2026-12-07T14:11:00Z')}});
-assert.equal(sharedLater.match,null);
-assert.equal(sharedLater.candidates.length,2);
-const cached=await run({previous:{...job,scans:sharedLater.scans}});
-assert.equal(cached.detailCalls.length,0);
-assert.equal(cached.match,null);
+const complete=r=>r.scans.v2.complete;
+assert.equal(complete(await run()),true);
+assert.deepEqual((await run({previous:{...job,prior_ids:[first]}})).candidates.map(c=>c.match_id),[first]);
+assert.equal((await run({data:{[first]:raw(first,'2026-12-08T23:21:00Z')}})).candidates.length,1);
+const nonlatest=await run({feeds:[[other,first],[other,first]],data:{[first]:raw(),[other]:{...raw(other,'2026-12-08T12:10:00Z'),matchInfo:[person('away',2),person('home',1)]}}});
+assert.equal(complete(nonlatest),true);
+assert.equal(nonlatest.candidates[0].match_id,first);
+const asymmetric=await run({feeds:[[first],[]]});
+assert.equal(complete(asymmetric),true);
+assert.equal(asymmetric.candidates.length,1);
+assert.equal(complete(await run({feeds:[[first],null]})),false);
+assert.equal(complete(await run({headChange:[second,first]})),false);
+const delayed=await run({feeds:[[first,second],[first,second]],data:{[first]:raw()}});
+assert.equal(complete(delayed),false);
+assert.equal(delayed.candidates.length,1);
+const next=await run({previous:{...job,scans:delayed.scans},feeds:[[first,second],[first,second]],data:{[second]:raw(second,'2026-12-07T14:11:00Z')}});
+assert.equal(complete(next),true);
+assert.equal(next.candidates.length,2);
+assert.deepEqual(next.detailCalls,[second]);
 for(const record of [
  {...raw(),matchType:50}, {...raw(),matchInfo:[person('away',4,2),person('home',1)]},
- {...raw(),matchInfo:[person('away',4),person('wrong',1)]}, {...raw(),matchInfo:[person('away',3),person('home',1)]}
+ {...raw(),matchInfo:[person('away',4),person('wrong',1)]}, {...raw(),matchInfo:[person('away',3),person('home',1)]},
+ raw(first,'2026-12-02T10:00:00Z')
 ])assert.equal((await run({data:{[first]:record}})).candidates.length,0);
-console.log('KST, immediate and delayed discovery, candidate ambiguity, cache and validity checks passed');
+
+const extras=Array.from({length:39},(_,i)=>'other-match-'+i);
+const history=[first,...extras,second,before];
+const records=Object.fromEntries(extras.map(id=>[id,{...raw(id),matchInfo:[person('away',9),person('home',2)]}]));
+Object.assign(records,{[first]:raw(),[second]:raw(second,'2026-12-06T12:00:00Z'),[before]:raw(before,'2026-12-02T23:59:00Z')});
+const firstPage=await run({feeds:[history,history],data:records});
+assert.equal(complete(firstPage),false);
+assert.equal(firstPage.candidates.length,1);
+assert.equal(firstPage.detailCalls.length,24);
+assert.ok(firstPage.pages.some(p=>p.offset===34));
+assert.ok(firstPage.pages.length+firstPage.detailCalls.length<=30);
+const allPages=await run({feeds:[history,history],data:records,previous:{...job,scans:firstPage.scans}});
+assert.equal(complete(allPages),true);
+assert.equal(allPages.candidates.length,2);
+assert.equal(allPages.detailCalls.includes(first),false);
+assert.ok(allPages.pages.length+allPages.detailCalls.length<=30);
+const cutoff=await run({feeds:[[first,before,...extras],[first,before,...extras]],data:{[first]:raw(),[before]:records[before]}});
+assert.equal(complete(cutoff),true);
+console.log('KST, season scope, older/nonlatest candidates, failed or moving feeds, pagination, ambiguity and request caps passed');

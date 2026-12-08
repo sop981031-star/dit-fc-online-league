@@ -34,7 +34,7 @@ Deno.serve(async request=>{
    if(!job)return respond({ok:true,state:'idle'});
    const result=await scanOfficial(job,api,parseMatchDate,summary);
    const {data:state,error:finish}=await db.rpc('dfl_s4_finish_sync',{
-    p_fixture:job.fixture_id,p_lease:job.lease,p_candidates:result.candidates,p_scans:result.scans,p_match:result.match
+    p_fixture:job.fixture_id,p_lease:job.lease,p_candidates:result.candidates,p_scans:result.scans,p_match:null
    });
    if(finish)throw finish;
    return respond({ok:true,state});
