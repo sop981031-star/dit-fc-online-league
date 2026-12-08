@@ -5802,7 +5802,6 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   const editing=admin&&season?.status!=='completed'&&(m.phase==='regular'?season.status==='active':season.status==='playoffs');
   const tools=el('div','v144-edit');
   const canLookUp=admin&&complete&&syncState!=='linked'&&['active','playoffs'].includes(season?.status);
-  const needsReview=canLookUp&&syncState==='review';
   if(editing){
    const input1=el('input'),input2=el('input');for(const input of [input1,input2]){input.type='number';input.min=0;input.max=99;input.inputMode='numeric';}
    input1.value=m.home_score??'';input2.value=m.away_score??'';score.className='v144-inputs';score.append(input1,el('strong','',':'),input2);
@@ -5823,48 +5822,69 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    if(complete)tools.append(createButton('결과 삭제 · 미완료 복원',()=>changeResult(m,'reset',{},
     `${m.home} ${m.home_score}:${m.away_score} ${m.away} 공식 결과를 삭제할까요?\n공식 기록 연결을 해제하고 미완료 경기로 복원합니다. 대진과 원본 친선 기록은 보존됩니다.`),'danger'));
   }
-  if(canLookUp){
-   const candidates=el('div','v144-note'), message=el('p','v144-note');
+  if(admin&&complete){
+   const candidates=el('div','v144-note'), message=el('p','v144-note'), timing=el('p','v144-note');
    message.setAttribute('role','status');
-   let reviewReady=needsReview;
+   const labels={
+    queued:'조회 대기',running:'조회 중',linked:'연동 완료',candidates:'후보 확인 및 연동 선택',
+    no_match:'일치 기록 없음',incomplete:'추가 조회 필요',failed:'조회 실패'
+   };
+   let requestVersion=0;
    const viewCandidates=createButton('넥슨 연동 후보 보기',()=>showSyncCandidates(m,candidates));
-   viewCandidates.hidden=!reviewReady;
+   viewCandidates.hidden=true;
+   function paintLookup(result){
+    const state=result.lookup_state;
+    message.textContent=labels[state]||'조회 상태 확인 불가';
+    timing.textContent='마지막 조회: '+(result.last_scan_at?dflMatchClock(result.last_scan_at):'—')+
+     ' · 다음 자동 재시도: '+(result.retry_at?dflMatchClock(result.retry_at):'—');
+    viewCandidates.hidden=!canLookUp||!result.has_candidates||['queued','running'].includes(state);
+    if(viewCandidates.hidden)candidates.replaceChildren();
+    lookup.disabled=state==='running';
+    if(state==='linked')lookup.hidden=true;
+   }
+   async function refreshLookup(version){
+    let elapsed=0;
+    while(version===requestVersion&&row.open&&row.isConnected){
+     const {data,error}=await publicClient().rpc('dfl_s4_sync_status',{p_fixture:m.id});
+     if(version!==requestVersion||!row.open||!row.isConnected)return;
+     if(error||!data)throw Error('조회 상태 확인 실패');
+     paintLookup(data);
+     if(data.lookup_state==='linked'&&syncState!=='linked'){
+      await load();
+      document.querySelector(`details[data-v147-official="${m.id}"]`)?.setAttribute('open','');
+      return;
+     }
+     if(data.lookup_state==='candidates'){
+      await showSyncCandidates(m,candidates);
+      return;
+     }
+     if(!['queued','running'].includes(data.lookup_state))return;
+     const delay=elapsed<90000?3000:15000;
+     await new Promise(resolve=>setTimeout(resolve,delay));
+     elapsed+=delay;
+    }
+   }
+   function reportLookupError(version){
+    if(version!==requestVersion)return;
+    message.textContent='조회 실패';
+    lookup.disabled=false;
+   }
    const lookup=createButton('지금 기록 조회',async()=>{
     if(!me()||lookup.disabled)return;
-    lookup.disabled=true;message.textContent='넥슨 기록 조회를 요청하는 중…';
+    const version=++requestVersion;
+    lookup.disabled=true;message.textContent='조회 요청 중';
     try{
-     const {data,error}=await publicClient().rpc('dfl_s4_confirm_sync',{p_fixture:m.id,p_match:null});
+     const {error}=await publicClient().rpc('dfl_s4_confirm_sync',{p_fixture:m.id,p_match:null});
      if(error)throw error;
-     message.textContent=data?'조회 요청을 접수했습니다.':'이미 조회 중이거나 최근에 요청했습니다.';
-     if(data){
-      reviewReady=false;viewCandidates.hidden=true;candidates.replaceChildren();
-     }
-     for(let attempt=0;attempt<9&&row.open&&row.isConnected;attempt++){
-      await new Promise(resolve=>setTimeout(resolve,10000));
-      if(!row.open||!row.isConnected)break;
-      const {data:states,error:statusError}=await publicClient().rpc('dfl_s4_sync_status');
-      if(statusError)throw statusError;
-      const state=states?.find(item=>String(item.fixture_id)===String(m.id))?.sync_state;
-      if(state==='linked'){
-       await load();
-       document.querySelector(`details[data-v147-official="${m.id}"]`)?.setAttribute('open','');
-       return;
-      }
-      if(state==='review'){
-       message.textContent='운영진 확인이 필요합니다.';
-       reviewReady=true;viewCandidates.hidden=false;
-       await showSyncCandidates(m,candidates);
-       return;
-      }
-     }
-     message.textContent='조회가 진행 중입니다. 기존 자동 재시도 일정에 따라 계속 확인합니다.';
-    }catch{
-     message.textContent='조회 상태를 확인하지 못했습니다. 잠시 후 다시 조회해 주세요.';
-    }finally{
-     lookup.disabled=false;viewCandidates.hidden=!reviewReady;
-    }
+     await refreshLookup(version);
+    }catch{reportLookupError(version);}
    });
-   tools.append(lookup,viewCandidates);body.append(message,candidates);
+   lookup.hidden=!canLookUp;
+   row.addEventListener('toggle',()=>{
+    const version=++requestVersion;
+    if(row.open)refreshLookup(version).catch(()=>reportLookupError(version));
+   });
+   tools.append(lookup,viewCandidates);body.append(message,timing,candidates);
   }
 
   for(const name of [m.home,m.away]){

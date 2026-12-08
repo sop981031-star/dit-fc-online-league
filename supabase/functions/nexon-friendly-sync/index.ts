@@ -28,9 +28,11 @@ Deno.serve(async request=>{
  const db=createClient(secret('SUPABASE_URL'),secret('SUPABASE_SERVICE_ROLE_KEY'),{auth:{persistSession:false,autoRefreshToken:false}});
  const body=await request.json().catch(()=>null);
  if(body?.mode==='official'){
+  let job;
   try{
-   const {data:job,error}=await db.rpc('dfl_s4_claim_sync');
+   const {data:claimed,error}=await db.rpc('dfl_s4_claim_sync');
    if(error)throw error;
+   job=claimed;
    if(!job)return respond({ok:true,state:'idle'});
    const result=await scanOfficial(job,api,parseMatchDate,summary);
    const {data:state,error:finish}=await db.rpc('dfl_s4_finish_sync',{
@@ -40,6 +42,12 @@ Deno.serve(async request=>{
    return respond({ok:true,state});
   }catch(e){
    console.error('Official match sync failed',e);
+   if(job){
+    const {error:recordError}=await db.rpc('dfl_s4_finish_sync',{
+     p_fixture:job.fixture_id,p_lease:job.lease,p_candidates:[],p_scans:null,p_match:null
+    });
+    if(recordError)console.error('Unable to record official lookup failure',recordError);
+   }
    return respond({ok:false,error:'Official sync failed'},500);
   }
  }

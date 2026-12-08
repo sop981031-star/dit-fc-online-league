@@ -117,5 +117,5 @@ export async function scanOfficial(job, api, parseDate, summarize) {
   // Do not keep obsolete account pages or pre-season details after the boundary.
   const active = new Set(activeIds);
   for (const id of Object.keys(details)) if (!active.has(id)) delete details[id];
-  return {candidates,scans:{v2:{identity,feeds,details,complete}}};
+  return {candidates,scans:{v2:{identity,feeds,details,complete,failed:heads.every(head=>head===null)}}};
 }
