@@ -85,7 +85,7 @@ export async function scanOfficial(job, api, parseDate, summarize) {
   const awayIds = new Set(away);
   // Check shared sightings first, then look at both feeds for one-sided API delays.
   const ids = [...new Set([...home.filter(id=>awayIds.has(id)), ...home, ...away])];
-  let calls = 0;
+  let calls = 0, detailRequestFailed = false;
   const attempted = new Set();
   while (calls < detailLimit) {
     const batch = [...new Set(feeds.flatMap(scope))].filter(id=>!Object.hasOwn(details,id) && !attempted.has(id));
@@ -101,12 +101,14 @@ export async function scanOfficial(job, api, parseDate, summarize) {
         const candidate = classify(raw,{...job,seasonStart},id,time,summarize);
         if (candidate !== null) details[id] = {time,candidate};
       } catch {
+        detailRequestFailed = true;
         // A missing detail cannot establish that the official candidate is unique.
       }
     }));
   }
 
-  let complete = pagesOK.every(Boolean) && feeds.every(covered);
+  const coveredScope = feeds.every(covered);
+  let complete = pagesOK.every(Boolean) && coveredScope;
   if (complete) {
     const checked = await Promise.all(accounts.map(ouid => page(ouid)));
     complete = checked.every((head,i) => head && same(head,heads[i]));
@@ -117,5 +119,8 @@ export async function scanOfficial(job, api, parseDate, summarize) {
   // Do not keep obsolete account pages or pre-season details after the boundary.
   const active = new Set(activeIds);
   for (const id of Object.keys(details)) if (!active.has(id)) delete details[id];
-  return {candidates,scans:{v2:{identity,feeds,details,complete,failed:heads.every(head=>head===null)}}};
+  const continueNextCron = calls === detailLimit && !coveredScope && pagesOK.every(Boolean) &&
+    !detailRequestFailed && activeIds.some(id => Object.hasOwn(details,id) && !Object.hasOwn(previous?.details || {},id));
+  return {candidates,scans:{v2:{identity,feeds,details,complete,continue_next_cron:continueNextCron,
+    failed:heads.every(head=>head===null)}}};
 }
