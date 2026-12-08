@@ -1,0 +1,37 @@
+#dflHomeYashin {margin-bottom: 24px}
+.dfl-yashin-compact:empty {display: none}
+.dfl-yashin-summary {display: flex; justify-content: space-between; align-items: baseline; gap: 12px}
+.dfl-yashin-summary > b, .dfl-yashin-hero-player > b {color: #f1d495}
+.dfl-yashin-name {min-width: 0; overflow-wrap: anywhere}
+.dfl-yashin-name strong {display: block}
+.dfl-yashin-owner {display: block; color: #afc3d6; font: inherit; font-size: 12px; text-align: left; cursor: pointer; background: transparent; border: 0; padding: 2px 0; white-space: normal}
+.dfl-yashin-owner:hover, .dfl-yashin-owner:focus-visible {text-decoration: underline}
+.v1482-award-content .dfl-yashin-hero {display: grid; grid-template-columns: minmax(0,1fr) auto}
+.dfl-yashin-hero-player {display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 12px}
+.dfl-yashin-hero-player > b {font-size: clamp(17px, 3vw, 25px); font-variant-numeric: tabular-nums}
+.dfl-yashin-hero .dfl-yashin-face {width: 96px; height: 96px; object-fit: contain}
+.dfl-yashin-hero .dfl-yashin-trophy {width: 108px; height: 108px; object-fit: contain}
+.dfl-yashin h5 {margin: 21px 0 9px}
+.dfl-yashin .dfl-yashin-table {table-layout: auto; font-variant-numeric: tabular-nums}
+.dfl-yashin .dfl-yashin-table :is(th,td) {text-align: right}
+.dfl-yashin .dfl-yashin-table :is(th,td):is(:first-child,:nth-child(2)) {text-align: left}
+.dfl-yashin .dfl-yashin-unqualified :is(th,td):nth-child(2) {text-align: right}
+.dfl-yashin-table:not(.dfl-yashin-unqualified) td:last-child {font-weight: 750; color: #f1d495}
+.dfl-yashin-mobile-label {display: none}
+@media (max-width: 690px) {
+  .v1482-award-content .dfl-yashin-hero {gap: 5px; padding-inline: 6px}
+  .dfl-yashin-hero-player {gap: 6px}
+  .dfl-yashin-hero .dfl-yashin-face {width: 56px; height: 64px}
+  .dfl-yashin-hero .dfl-yashin-trophy {width: 62px; height: 66px}
+  .dfl-yashin .dfl-yashin-table, .dfl-yashin .dfl-yashin-table tbody {display: block}
+  .dfl-yashin .dfl-yashin-table thead {position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%)}
+  .dfl-yashin .dfl-yashin-table tr {display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); padding: 8px 0; align-items: start; border-top: 1px solid #35536a}
+  .dfl-yashin .dfl-yashin-table tr > td {padding: 2px; border: 0; text-align: center; min-width: 0; white-space: normal}
+  .dfl-yashin-table:not(.dfl-yashin-unqualified) td:first-child {grid-area: 1 / 1; color: #f1d495}
+  .dfl-yashin-table:not(.dfl-yashin-unqualified) td:nth-child(2) {grid-area: 1 / 2 / 2 / 5}
+  .dfl-yashin-table:not(.dfl-yashin-unqualified) td:last-child {grid-area: 1 / 5; justify-self: end}
+  .dfl-yashin-unqualified td:first-child {grid-column: 1 / -1}
+  .dfl-yashin-mobile-label {display: block; color: #afc3d6; font-size: 11px}
+}
+
+.dfl-yashin .dfl-yashin-table th:first-child {width: auto}

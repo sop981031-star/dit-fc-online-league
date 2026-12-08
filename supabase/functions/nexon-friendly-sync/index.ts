@@ -4,6 +4,7 @@
 // only for this cron-only function; never expose the secret in public GitHub/browser code.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { scanOfficial } from './official.mjs';
+import { projectGoalkeepers } from '../_shared/yashin.mjs';
 function secret(name:string){const value=Deno.env.get(name);if(!value)throw Error('Missing secret: '+name);return value;}
 const respond=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json;charset=utf-8','cache-control':'no-store'}});
 const n=(value:any):number|null=>value===null||value===undefined||value===''?null:Number.isFinite(Number(value))?Number(value):null;
@@ -27,6 +28,32 @@ Deno.serve(async request=>{
  if(difference!==0)return respond({ok:false,error:'Forbidden'},403);
  const db=createClient(secret('SUPABASE_URL'),secret('SUPABASE_SERVICE_ROLE_KEY'),{auth:{persistSession:false,autoRefreshToken:false}});
  const body=await request.json().catch(()=>null);
+ if(body?.mode==='yashin-backfill'){
+  // An explicit operations request, separate from both scheduled sync paths.
+  const {data:targets,error}=await db.rpc('dfl_s4_yashin_raw_targets');
+  if(error)return respond({ok:false,error:'Yashin target lookup failed'},500);
+  const results=[];
+  for(let offset=0;offset<Math.min(targets.length,24);offset+=4){
+   const batch=await Promise.all(targets.slice(offset,offset+4).map(async (t:any)=>{
+    if(!validMatchId(t.match_id))return {fixture_id:t.fixture_id,result:'invalid_id'};
+    try{
+     const raw=await api('/fconline/v1/match-detail?matchid='+encodeURIComponent(t.match_id));
+     const a=raw.matchInfo?.find((side:any)=>side.ouid===t.ouid_a);
+     const b=raw.matchInfo?.find((side:any)=>side.ouid===t.ouid_b);
+     const {data:saved,error:write}=await db.rpc('dfl_s4_yashin_capture_raw',{
+      p_fixture:t.fixture_id,p_match:t.match_id,p_raw:raw,p_a:projectGoalkeepers(a)??[],p_b:projectGoalkeepers(b)??[]
+     });
+     return {fixture_id:t.fixture_id,result:write?'write_failed':saved?'saved':'verification_failed'};
+    }catch(e){
+     const message=e instanceof Error?e.message:'';
+     return {fixture_id:t.fixture_id,result:/^NEXON HTTP [0-9]{3}$/.test(message)?message:'request_failed'};
+    }
+   }));
+   results.push(...batch);
+   if(batch.some(r=>['NEXON HTTP 401','NEXON HTTP 403','NEXON HTTP 429'].includes(r.result)))break;
+  }
+  return respond({ok:results.length===targets.length&&results.every(r=>r.result==='saved'),targets:targets.length,results});
+ }
  if(body?.mode==='official'){
   let job;
   try{
@@ -34,7 +61,7 @@ Deno.serve(async request=>{
    if(error)throw error;
    job=claimed;
    if(!job)return respond({ok:true,state:'idle'});
-   const result=await scanOfficial(job,api,parseMatchDate,summary);
+   const result=await scanOfficial(job,api,parseMatchDate,(side:any)=>({...summary(side),yashin_gks:projectGoalkeepers(side)}));
    const {data:state,error:finish}=await db.rpc('dfl_s4_finish_sync',{
     p_fixture:job.fixture_id,p_lease:job.lease,p_candidates:result.candidates,p_scans:result.scans,p_match:null
    });
