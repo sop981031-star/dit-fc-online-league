@@ -4163,7 +4163,8 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
 .v1304-pos{font-size:9px;font-weight:900;color:#ffdc96;line-height:1}
 .v1304-player.away .v1304-pos{color:#a7d9ff}
 .v1304-name{display:block;width:100%;font-size:9px;font-weight:700;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.v1304-rating{position:absolute;top:-8px;right:-8px;padding:3px 4px;background:#ecd495;color:#13283c;border-radius:6px;font-size:10px;font-weight:1000;box-shadow:0 2px 4px #0005}
+.v1304-rating,.v1304-saves{position:absolute;top:-8px;right:-8px;padding:3px 4px;background:#ecd495;color:#13283c;border-radius:6px;font-size:10px;font-weight:1000;box-shadow:0 2px 4px #0005}
+.v1304-saves{left:-8px;right:auto;white-space:nowrap}
 .v1304-rating.missing{background:#627c88;color:#fff}
 .v1304-selection{border:1px solid #375872;background:#0d2840;padding:13px;border-radius:10px;min-height:63px;line-height:1.5;font-size:12px}
 .v1304-selection strong{color:#f3d693}
@@ -4190,7 +4191,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
  .v1304-player{left:var(--mx);top:var(--my);width:56px;height:66px}
  .v1304-player img{width:29px;height:30px}
  .v1304-name{font-size:8px}
- .v1304-rating{font-size:9px}
+ .v1304-rating,.v1304-saves{font-size:9px}
 }
 @media(max-width:380px){.v1304-field{height:450px}.v1304-player{width:49px;height:60px}.v1304-player img{width:25px;height:27px}.v1304-pos{font-size:8px}.v1304-name{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.v1304-player{transition:none}}
@@ -4204,7 +4205,8 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
  .v1304-side-head{min-height:48px;height:auto}
  .v1304-player{width:clamp(40px,13vw,53px);height:clamp(57px,17vw,65px);padding:3px 1px;border-radius:7px}
  .v1304-player img{height:clamp(25px,8vw,31px);width:clamp(24px,8vw,30px)}
- .v1304-rating{top:-7px;right:-4px;padding:2px 3px;font-size:8px}
+ .v1304-rating,.v1304-saves{top:-7px;right:-4px;padding:2px 3px;font-size:8px}
+ .v1304-saves{left:-4px;right:auto}
  .v1304-pos,.v1304-name{font-size:clamp(7px,2.2vw,9px)}
  .v1304-selection{min-height:72px;line-height:1.65}
  .v1304-metrics{padding:11px}
@@ -4414,6 +4416,9 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    // Equal ratings are joint MVP. Deduplicate repeated player IDs within a side.
    return candidates.filter(p=>Math.abs(p.rating-max)<.000001).filter((p,i,rows)=>rows.findIndex(x=>x.side===p.side&&x.spid===p.spid)===i);
  }
+ function v1304Saves(match,player){
+   return match.showGkSaves&&player.sp_position===0&&Number.isSafeInteger(player.saves)&&player.saves>0?player.saves:null;
+ }
  function v1304Pitch(m,side,owner){
    const values=m.match_stats?.[side]||{},split=v1304Starting(values.players),p=split.starting;
    if(!p.length)return `<div class="v1304-side ${side==='b'?'away':''}"><div class="v1304-side-head"><b class="v1401-pitch-owner">${crest(owner)}${safe(owner)}</b></div><div class="v1304-field"><div class="v1304-no-squad">선수 포지션 데이터가 없습니다.<br>하단 경기 통계는 확인할 수 있습니다.</div></div></div>`;
@@ -4429,12 +4434,12 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      // Both independent mobile portraits attack upward: LW left, RW right.
      const mobile=mobileCoords.get(index)||{x:slot.y,y:100-slot.x};
      const mx=mobile.x,my=mobile.y;
-     const rate=Number.isFinite(rating)&&rating>0?rating.toFixed(1):'—',isMvp=mvpKeys.has(side+':'+sp);
+     const rate=Number.isFinite(rating)&&rating>0?rating.toFixed(1):'—',isMvp=mvpKeys.has(side+':'+sp),saves=v1304Saves(m,player);
      return `<button type="button" class="v1304-player ${isB?'away':''} ${isMvp?'v1401-mvp-player':''}" style="--dx:${dx}%;--dy:${dy}%;--mx:${mx}%;--my:${my}%" data-v1304-player data-v1304-match="${safe(m.match_id)}" data-v1304-side="${side}" data-v1304-idx="${originalIdx}" aria-pressed="false" title="${safe(display)} · ${v1304Position(player.sp_position)} · 평점 ${rate}">`+
        `<span class="v1304-pos">${classBadge(sp)}${v1304Position(player.sp_position)}</span><img alt="" loading="lazy" src="https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/playersAction/p${sp}.png" onerror="if(this.dataset.fallback)return this.hidden=true;this.dataset.fallback='1';this.src='https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/players/p${sp}.png'">`+
-       `<span class="v1304-name">${safe(display)}</span><span class="v1304-rating ${rate==='—'?'missing':''}">${rate}</span>${isMvp?'<span class="v1401-mvp-mini">MVP</span>':''}</button>`;
+       `<span class="v1304-name">${safe(display)}</span><span class="v1304-rating ${rate==='—'?'missing':''}">${rate}</span>${saves?`<span class="v1304-saves" aria-label="선방 ${saves}회">🧤 ${saves}</span>`:''}${isMvp?'<span class="v1401-mvp-mini">MVP</span>':''}</button>`;
    });
-   const reserveLine=split.reserves.length?`<details class="v1304-reserves"><summary>교체·후보 선수 (${split.reserves.length})</summary><div class="v1304-reserve-lines">${split.reserves.map(x=>`<span>${classBadge(x.sp_id)}${safe(playerName(x.sp_id))} · ${v1304Position(x.sp_position)} · 평점 ${x.rating==null?'—':safe(x.rating)}</span>`).join('')}</div></details>`:'';
+   const reserveLine=split.reserves.length?`<details class="v1304-reserves"><summary>교체·후보 선수 (${split.reserves.length})</summary><div class="v1304-reserve-lines">${split.reserves.map(x=>`<span>${classBadge(x.sp_id)}${safe(playerName(x.sp_id))} · ${v1304Position(x.sp_position)} · 평점 ${x.rating==null?'—':safe(x.rating)}${v1304Saves(m,x)?` · 🧤 선방 ${x.saves}`:''}</span>`).join('')}</div></details>`:'';
    return `<div class="v1304-side ${side==='b'?'away':''}"><div class="v1304-side-head"><b class="v1401-pitch-owner">${crest(owner)}${safe(owner)}</b><small>STARTING XI</small></div><div class="v1304-field"><div class="v1304-lines" aria-hidden="true"></div><div class="v1304-area" aria-hidden="true"></div>${nodes.join('')}</div>${reserveLine}</div>`;
  }
  const officialRows=new WeakMap();
@@ -4782,8 +4787,8 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      panel.querySelectorAll('[data-v1304-player]').forEach(el=>el.setAttribute('aria-pressed',el===playerCard?'true':'false'));
      const name=playerName(person.sp_id),owner=side==='a'?row.player_a:row.player_b,mvp=v1401Mvp(row).some(x=>x.side===side&&x.spid===Number(person.sp_id));
      const stat=value=>value===null||value===undefined?'—':safe(value);
-     const target=panel.querySelector('.v1304-selection');
-     if(target)target.innerHTML=`<strong>${crest(owner)} ${safe(owner)} · ${classBadge(person.sp_id)}${safe(name)}</strong> ${mvp?'<span class="v1401-award">★ MATCH MVP</span>':''} · ${v1304Position(person.sp_position)} · 강화 +${stat(person.sp_grade)}<br>⚽ 골 ${stat(person.goals)} · 도움 ${stat(person.assists)} · 평점 ${stat(person.rating)}`;
+     const target=panel.querySelector('.v1304-selection'),saves=v1304Saves(row,person);
+     if(target)target.innerHTML=`<strong>${crest(owner)} ${safe(owner)} · ${classBadge(person.sp_id)}${safe(name)}</strong> ${mvp?'<span class="v1401-award">★ MATCH MVP</span>':''} · ${v1304Position(person.sp_position)} · 강화 +${stat(person.sp_grade)}<br>⚽ 골 ${stat(person.goals)} · 도움 ${stat(person.assists)} · 평점 ${stat(person.rating)}${saves?` · 🧤 선방 ${saves}`:''}`;
      return;
    }
    if(pre()){ 
@@ -5909,6 +5914,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
     if(!data){content.textContent=syncState==='review'?'공식 점수는 확정됐으며, 넥슨 상세 기록은 운영진 확인이 필요합니다.':'공식 점수는 등록됐으며, 넥슨 상세 기록 연결을 기다리고 있습니다.';return;}
     await window.dflLoadOfficialNames();
     detail=m.home===data.player_a?data:{...data,...model,match_stats:{a:data.match_stats.b,b:data.match_stats.a}};
+    detail.showGkSaves=m.phase==='regular';
     const template=el('template');template.innerHTML=window.dflOfficialSummary(detail,label+' · 연동 완료');
     const summary=row.querySelector('summary');
     summary.replaceChildren(...template.content.firstElementChild.childNodes);
