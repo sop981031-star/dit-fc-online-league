@@ -2,6 +2,7 @@
 // Secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, NEXON_OPEN_API_KEY.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { projectGoalkeepers } from '../_shared/yashin.mjs';
+import { projectTimelineSource } from '../_shared/match-timeline.mjs';
 const origins = new Set(['https://dit-fc-online-league.vercel.app']);
 function cors(req:Request){const o=req.headers.get('Origin')||'';return o&&origins.has(o)?{
  'Access-Control-Allow-Origin':o,'Access-Control-Allow-Methods':'POST, OPTIONS',
@@ -122,7 +123,7 @@ Deno.serve(async(req:Request)=>{
   if(infos.length!==2||!a||!b||Number(detail.matchType)!==40)return err(req,'스페셜 매치 클래식 1:1 또는 참가자 OUID가 일치하지 않습니다.',409);
   const summarize=(p:any)=>({
    nickname:String(p.nickname||''),goals:num(p.shoot?.goalTotal),shoot_total:num(p.shoot?.shootTotal),shoot_effective:num(p.shoot?.effectiveShootTotal),
-   yashin_gks:projectGoalkeepers(p),possession:num(p.matchDetail?.possession),pass_total:num(p.pass?.passTry),pass_success:num(p.pass?.passSuccess),
+   yashin_gks:projectGoalkeepers(p),timeline_source:projectTimelineSource(p),possession:num(p.matchDetail?.possession),pass_total:num(p.pass?.passTry),pass_success:num(p.pass?.passSuccess),
    players:(Array.isArray(p.player)?p.player:[]).slice(0,30).map((x:any)=>({sp_id:num(x.spId),sp_position:num(x.spPosition),sp_grade:num(x.spGrade),rating:num(x.status?.spRating),goals:num(x.status?.goal),assists:num(x.status?.assist)})).filter((x:any)=>x.sp_id!==null)
   });
   const sa=summarize(a),sb=summarize(b);

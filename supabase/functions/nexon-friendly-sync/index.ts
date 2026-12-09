@@ -5,6 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { scanOfficial } from './official.mjs';
 import { projectGoalkeepers } from '../_shared/yashin.mjs';
+import { projectTimelineSource } from '../_shared/match-timeline.mjs';
 function secret(name:string){const value=Deno.env.get(name);if(!value)throw Error('Missing secret: '+name);return value;}
 const respond=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json;charset=utf-8','cache-control':'no-store'}});
 const n=(value:any):number|null=>value===null||value===undefined||value===''?null:Number.isFinite(Number(value))?Number(value):null;
@@ -18,7 +19,7 @@ function parseMatchDate(value:any):string|null{
  const zoned=/(?:Z|[+-]\d\d:?\d\d)$/i.test(normalized)?normalized:normalized+'Z';
  const ms=Date.parse(zoned);return Number.isFinite(ms)?new Date(ms).toISOString():null;
 }
-function summary(p:any){return {nickname:String(p.nickname||''),goals:n(p.shoot?.goalTotal),shoot_total:n(p.shoot?.shootTotal),shoot_effective:n(p.shoot?.effectiveShootTotal),possession:n(p.matchDetail?.possession),pass_total:n(p.pass?.passTry),pass_success:n(p.pass?.passSuccess),players:(Array.isArray(p.player)?p.player:[]).slice(0,30).map((s:any)=>({sp_id:n(s.spId),sp_position:n(s.spPosition),sp_grade:n(s.spGrade),rating:n(s.status?.spRating),goals:n(s.status?.goal),assists:n(s.status?.assist)})).filter((x:any)=>Number.isSafeInteger(x.sp_id)&&x.sp_id>0)};}
+function summary(p:any){return {nickname:String(p.nickname||''),goals:n(p.shoot?.goalTotal),shoot_total:n(p.shoot?.shootTotal),shoot_effective:n(p.shoot?.effectiveShootTotal),possession:n(p.matchDetail?.possession),pass_total:n(p.pass?.passTry),pass_success:n(p.pass?.passSuccess),players:(Array.isArray(p.player)?p.player:[]).slice(0,30).map((s:any)=>({sp_id:n(s.spId),sp_position:n(s.spPosition),sp_grade:n(s.spGrade),rating:n(s.status?.spRating),goals:n(s.status?.goal),assists:n(s.status?.assist)})).filter((x:any)=>Number.isSafeInteger(x.sp_id)&&x.sp_id>0),timeline_source:projectTimelineSource(p)};}
 async function api(path:string){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const res=await fetch('https://open.api.nexon.com'+path,{headers:{'x-nxopen-api-key':secret('NEXON_OPEN_API_KEY')},signal:controller.signal});if(!res.ok)throw Error('NEXON HTTP '+res.status);return await res.json();}finally{clearTimeout(timer);}}
 Deno.serve(async request=>{
  if(request.method!=='POST')return respond({ok:false,error:'POST only'},405);
