@@ -1142,7 +1142,9 @@ body.v140-ready .v128-season-selector{display:none!important}
 .v141-admin-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.v141-admin-head h2{font-size:24px;color:#fff;margin:7px 0 0}
 .v141-admin-close{min-height:42px;background:#19334b;border-color:#3f5b70}
 .v141-admin-help{font-size:12px;color:#b8cbdc;line-height:1.65;margin:13px 0 19px}
-.v141-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.v141-admin-grid{display:grid;gap:16px;margin-top:16px}
+.v141-admin-group h3{margin:0 0 7px;color:#edce94;font-size:14px}
+.v141-admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .v141-admin-grid button{min-height:66px;background:#122e46;border:1px solid #36536c;color:#eef3fa;font-size:12px;text-align:left;border-radius:10px;padding:13px}
 .v141-admin-grid button:hover,.v141-admin-grid button:focus-visible{border-color:#d0b579}
 .v141-admin-grid button small{display:block;font-size:10px;color:#a8bfd3;margin-top:4px;font-weight:500}
@@ -1155,7 +1157,7 @@ body.v140-ready .v128-season-selector{display:none!important}
  .v140-match .branding-badge{width:24px;height:24px}.v140-match .v1401-home-team{gap:4px}.v140-match .v1401-home-team strong{font-size:clamp(10px,2.8vw,12px)}
  .v140-person{gap:7px;padding:10px 8px}.v140-person em{font-size:9px}
  #profileOverlay .profilebox{width:100%;max-height:96dvh}.v1304-boards{gap:10px}.v1304-field{max-width:100%}
- .v141-admin-dialog{padding:14px}.v141-admin-grid{grid-template-columns:1fr}.v141-admin-grid button{min-height:56px}
+ .v141-admin-dialog{padding:14px}.v141-admin-actions{grid-template-columns:1fr}.v141-admin-grid button{min-height:56px}
 }
 @media(max-width:390px){.v141-profile-tile b{font-size:11px}.v141-profile-tile .branding-badge{width:26px;height:26px}}
 @media(prefers-reduced-motion:reduce){.v140-match{transition:none!important}}
@@ -1294,12 +1296,14 @@ body.v149-season4 #v144Panel .v1482-cup-section .roundcol h4{font-size:10px;over
 body.v149-season4 #v144Panel .v1482-bracket-game{min-height:92px;padding:7px}
 body.v149-season4 #v144Panel .v1482-bracket-game .v1482-cup-ident{min-width:0;overflow-wrap:anywhere}
 body.v149-season4 #v144Panel .v1482-supercup{grid-column:1/-1}
-body.v149-season4 #v144Panel .v1491-cup-intro{margin-bottom:14px;min-height:95px}
-body.v149-season4 #v144Panel .v1231-summary{margin:0 0 13px}
-body.v149-season4 #v144Panel .v1231-nav{margin:0 0 13px}
-body.v149-season4 #v144Panel .v1231-bracket-panel .ph{margin-bottom:7px}
 body.v149-season4 #v144Panel .v1482-spotlight{margin-top:0}
-#v1491OpenSeasonOps.v1491-admin-proxy{position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;pointer-events:none;opacity:0}
+.dfl-cup-rules{margin-bottom:12px}
+.dfl-cup-rules dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 14px;margin:0 0 12px;font-size:13px}
+.dfl-cup-rules dt{font-weight:700;color:#edce94}
+.dfl-cup-rules dd{margin:0;min-width:0}
+.dfl-cup-nav{display:flex;justify-content:flex-end;margin:0 0 12px}
+.dfl-cup-preview>summary{font-size:14px}
+.dfl-cup-preview .v1231-bracket-panel{padding-top:12px}
 /* All four visible season-detail tabs have the same grid and minimum height. */
 body.v140-league #v140Sub{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0 16px}
 body.v140-league #v140Sub[hidden]{display:none!important}
@@ -1332,24 +1336,23 @@ body.v140-league #v140Sub button{min-width:0!important;width:100%;min-height:42p
 </style>
 <style>.v1304-pos,.v12941-pos{--class-logo-height:14px;--class-logo-width:24px}.v1304-pos{white-space:nowrap}@media(max-width:540px){.v1304-pos,.v12941-pos{--class-logo-height:12px;--class-logo-width:19px}}</style></head><body>
 <header><div class="head"><div class="brand"><div class="logo">DIT</div><div><h1>DIT FC ONLINE LEAGUE</h1><small>OFFICIAL LEAGUE PORTAL</small></div></div><div class="headright"><div class="v128-season-selector"><label for="v1271SeasonPicker" class="v128-label">시즌</label><select id="v1271SeasonPicker" class="field" aria-label="조회 시즌"><option value="live">시즌 3</option></select></div><span class="status" id="adminStatus">일반 모드</span><div class="v118-account-shell"><button type="button" class="v118-account-trigger" id="v118AccountTrigger" aria-expanded="false" aria-controls="v118AccountMenu">☰ <span id="v118AccountLabel">내 계정</span> ▾</button><div class="v118-account-menu v12823-account-menu" id="v118AccountMenu" hidden role="group" aria-label="계정 및 운영 메뉴">
-<div class="v12823-menu-top"><strong>계정 및 운영</strong><span>참가자 설정 · 운영 도구</span></div>
+<div class="v12823-menu-top"><strong>계정 및 운영</strong></div>
 <button type="button" class="v141-admin-entry" id="v141AdminEntry" hidden>운영 관리 <span aria-hidden="true">↗</span></button>
-<section class="v12823-menu-block" aria-label="내 계정"><div class="v12823-menu-label">👤 내 계정</div>
+<section class="v12823-menu-block" aria-label="개인 계정 설정"><div class="v12823-menu-label">👤 개인 계정 설정</div>
 <button class="btn v115-login-btn" id="memberToggle" type="button">참가자 로그인</button><button class="btn v115-login-btn" hidden="" id="v115ChangeOpen" type="button">비밀번호 변경</button><button class="btn" id="adminToggle">관리자 로그인</button>
 </section>
 <details class="v12823-menu-group" open><summary>⚽ 프로필 · 구단 <span aria-hidden="true">⌄</span></summary><div class="v12823-menu-items">
 <button class="btn v113-trigger" id="signatureOpen" type="button">★ 내 주력 선수</button><button class="btn club-manage-btn" hidden="" id="clubManageOpen" type="button">⚽ 구단 설정</button>
 </div></details>
-<details class="v12823-menu-group"><summary>🛠 리그 운영 <span aria-hidden="true">⌄</span></summary><div class="v12823-menu-items">
-<button class="btn v115-manage-btn" hidden="" id="memberManageOpen" type="button">계정 발급</button><button class="btn" hidden="" id="v120AdminOpen" type="button">📅 시즌 기간 관리</button><button class="btn" hidden="" id="v122OpsOpen" type="button">🏆 리그 종료·컵대회 관리</button>
-</div></details>
-<details class="v12823-menu-group"><summary>📅 시즌 · 기록 관리 <span aria-hidden="true">⌄</span></summary><div class="v12823-menu-items">
-<button class="btn" hidden id="v1290Open" type="button">🔗 넥슨 감독 연동</button><button class="btn" hidden id="v1291Open" type="button">🔎 넥슨 매치 검색</button><button class="btn" hidden="" id="v1272OpenDraft" type="button">🗓 시즌 4 준비</button><button aria-haspopup="dialog" aria-label="시즌 4 준비 상태 확인" class="btn v1274-draft-btn" hidden="" id="v1274DraftCheck" type="button">🗓 시즌 4 준비 현황</button><button aria-haspopup="dialog" class="btn" id="v124OpenSeason" type="button">🗂 기록 백업 · 조회</button>
+<div id="v141AdminSources" hidden>
+<button class="btn v115-manage-btn" hidden="" id="memberManageOpen" type="button">계정 발급</button><button class="btn" hidden="" id="v120AdminOpen" type="button">📅 시즌 기간 관리</button><button class="btn" hidden="" id="v122OpsOpen" type="button">🏆 리그 종료·컵대회 관리</button><button class="btn" hidden id="v1290Open" type="button">🔗 넥슨 감독 연동</button><button class="btn" hidden id="v1291Open" type="button">🔎 넥슨 매치 검색</button><button class="btn" hidden="" id="v1272OpenDraft" type="button">🗓 시즌 4 준비</button><button aria-haspopup="dialog" aria-label="시즌 4 준비 상태 확인" class="btn v1274-draft-btn" hidden="" id="v1274DraftCheck" type="button">🗓 시즌 4 준비 현황</button>
+</div>
+<details class="v12823-menu-group" id="v141PublicRecords"><summary>🗂 기록 및 아카이브 <span aria-hidden="true">⌄</span></summary><div class="v12823-menu-items">
+<button aria-haspopup="dialog" class="btn" id="v124OpenSeason" type="button">🗂 기록 백업 · 조회</button>
 </div></details>
 </div></div></div></header>
 <div class="v141-admin-overlay" id="v141AdminOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="v141AdminTitle">
  <div class="v141-admin-dialog"><div class="v141-admin-head"><div><span class="v140-kicker">OPERATIONS</span><h2 id="v141AdminTitle">운영 관리</h2></div><button type="button" class="v141-admin-close" id="v141AdminClose">닫기 ✕</button></div>
- <p class="v141-admin-help">기존 관리자 기능을 한곳에서 실행합니다. 접근 권한은 기존 인증과 서버 정책을 따릅니다.</p>
  <div class="v141-admin-grid" id="v141AdminGrid"></div>
  </div>
 </div>
@@ -5135,47 +5138,80 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
  'use strict';
  const entry=document.getElementById('v141AdminEntry'),overlay=document.getElementById('v141AdminOverlay'),grid=document.getElementById('v141AdminGrid'),close=document.getElementById('v141AdminClose'),account=document.getElementById('v118AccountMenu');
  if(!entry||!overlay||!grid||!close)return;
- const items=[
-   ['계정 발급','memberManageOpen','참가자 계정 발급·관리'],
-   ['시즌 4 공식 운영','v1491OpenSeasonOps','정규리그 종료 · 컵대회 · 시즌 종료 관리'],
-   ['시즌 기간 관리','v120AdminOpen','일정 및 기간 설정'],
-   ['리그 종료·컵대회','v122OpsOpen','공식 대회 운영'],
-   ['시즌 4 준비','v1272OpenDraft','대진표·참가자 준비'],
-   ['시즌 4 준비 현황','v1274DraftCheck','준비 상태 확인'],
-   ['넥슨 감독 연동','v1290Open','감독 계정 연결'],
-   ['넥슨 매치 검색','v1291Open','경기 확인 및 연결'],
-   ['기록 백업·조회','v124OpenSeason','읽기·백업 기능']
+ const accountTrigger=document.getElementById('v118AccountTrigger');
+ const publicRecords=document.getElementById('v141PublicRecords');
+ const groups=[
+   ['참가자 관리',[
+     ['계정 발급·삭제·비밀번호 초기화','memberManageOpen'],
+     ['넥슨 감독 연동','v1290Open'],
+   ]],
+   ['시즌 운영',[
+     ['시즌 4 공식 운영','v1491OpenSeasonOps','시즌 진행 · 정규리그 종료 · 컵대회 · 기록 보관'],
+     ['시즌 4 경기 관리','dflOpenSeasonMatches','점수 등록·수정 및 기록 연동'],
+     ['넥슨 매치 검색','v1291Open'],
+     ['시즌 3 기간 관리','v120AdminOpen'],
+     ['시즌 3 리그 종료·컵대회','v122OpsOpen'],
+     ['시즌 4 준비','v1272OpenDraft'],
+     ['시즌 4 준비 현황','v1274DraftCheck'],
+   ]],
+   ['기록 및 아카이브',[
+     ['과거 시즌 기록 백업·조회','v124OpenSeason'],
+   ]],
+   ['뉴스룸 및 방송',[
+     ['뉴스 관리','v143NewsManage','기사 작성 · 임시저장 · 발행'],
+     ['방송 · 다시보기 관리','v147ManageButton'],
+   ]],
  ];
- const opsLink=document.createElement('button');opsLink.type='button';opsLink.id='v1491OpenSeasonOps';opsLink.className='v1491-admin-proxy';opsLink.setAttribute('aria-label','시즌 4 공식 운영 열기');document.body.append(opsLink);opsLink.addEventListener('click',()=>{window.v140Navigate?.('league','season4');window.v148SelectTab?.('operations');});
+ const sources=document.getElementById('v141AdminSources');
+ for(const [id,tab] of [['v1491OpenSeasonOps','operations'],['dflOpenSeasonMatches','matches']]){
+   const link=document.createElement('button');link.type='button';link.id=id;
+   link.addEventListener('click',()=>{window.v143Navigate?.('league','season4');window.v148SelectTab?.(tab);});
+   sources.append(link);
+ }
  const isOperator=()=>typeof state!=='undefined'&&state?.admin===true;
  function accessible(id){const node=document.getElementById(id);return !!node&&!node.hidden&&getComputedStyle(node).display!=='none';}
  function render(){
-   const allowed=isOperator();entry.hidden=!allowed;
+   const allowed=isOperator();entry.hidden=!allowed;publicRecords.hidden=allowed;
    if(!allowed){overlay.hidden=true;return;}
    grid.replaceChildren();
-   for(const [label,id,description] of items){
-     if(document.body.classList.contains('v144-active')&&['v1272OpenDraft','v1274DraftCheck'].includes(id))continue;
-     if(!accessible(id))continue;
-     const btn=document.createElement('button');btn.type='button';btn.dataset.v141AdminAction=id;
-     const title=document.createElement('strong');title.textContent=label;
-     const sub=document.createElement('small');sub.textContent=description;btn.append(title,sub);grid.append(btn);
+   for(const [label,items] of groups){
+     const section=document.createElement('section');section.className='v141-admin-group';
+     const heading=document.createElement('h3');heading.textContent=label;
+     const actions=document.createElement('div');actions.className='v141-admin-actions';
+     for(const [title,id,description] of items){
+       if(document.body.classList.contains('v144-active')&&['v1272OpenDraft','v1274DraftCheck'].includes(id))continue;
+       if(!accessible(id))continue;
+       const btn=document.createElement('button');btn.type='button';btn.dataset.v141AdminAction=id;
+       const name=document.createElement('strong');name.textContent=title;btn.append(name);
+       if(description){const sub=document.createElement('small');sub.textContent=description;btn.append(sub);}
+       actions.append(btn);
+     }
+     if(actions.childElementCount){section.append(heading,actions);grid.append(section);}
    }
    if(!grid.children.length){const msg=document.createElement('p');msg.className='v141-admin-help';msg.textContent='현재 사용할 수 있는 운영 도구가 없습니다.';grid.append(msg);}
  }
- const shut=()=>{overlay.hidden=true;entry.focus();};
+ const shut=()=>{overlay.hidden=true;accountTrigger.focus();};
  entry.addEventListener('click',()=>{render();if(entry.hidden)return;overlay.hidden=false;account.hidden=true;close.focus();});
  close.addEventListener('click',shut);
  overlay.addEventListener('click',e=>{if(e.target===overlay)shut();});
  grid.addEventListener('click',e=>{const target=e.target.closest('[data-v141-admin-action]');if(!target)return;
    if(!isOperator()||!accessible(target.dataset.v141AdminAction)){render();return;}
-   const original=document.getElementById(target.dataset.v141AdminAction);overlay.hidden=true;original.click();
+   const id=target.dataset.v141AdminAction;
+   overlay.hidden=true;
+   if(id==='v122OpsOpen')window.v143Navigate?.('league','tournament');
+   document.getElementById(id).click();
  });
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)shut();});
  // Existing UI changes authorization asynchronously. Reflect it without changing the actual permission model.
  const status=document.getElementById('adminStatus');if(status)new MutationObserver(render).observe(status,{childList:true,subtree:true,characterData:true});
- const originals=items.map(x=>document.getElementById(x[1])).filter(Boolean);
- for(const node of originals)new MutationObserver(()=>{if(!overlay.hidden)render();}).observe(node,{attributes:true,attributeFilter:['hidden','style','class']});
- document.getElementById('v118AccountTrigger')?.addEventListener('click',()=>setTimeout(render,0));
+ document.addEventListener('DOMContentLoaded',()=>{
+   const observer=new MutationObserver(()=>{if(!overlay.hidden)render();});
+   for(const [,items] of groups)for(const [,id] of items){
+     const original=document.getElementById(id);
+     if(original)observer.observe(original,{attributes:true,attributeFilter:['hidden','style','class']});
+   }
+ });
+ accountTrigger.addEventListener('click',()=>setTimeout(render,0));
  render();
 })();
 </script>
@@ -6257,14 +6293,32 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   meter.append(bar,el('strong','',percent+'%'));card.append(values,meter);
   return card;
  }
- function cupPanel(){
+ function cupPanel(previewOpen){
   const shell=el('div','v1491-cup-shell');
-  const intro=el('div','v123-tournament-intro v1491-cup-intro');
-  const introCopy=el('div');introCopy.append(el('small','','SEASON CUP RECORDS'),el('strong','','DIT CUP TOURNAMENT'),el('p','','챔피언스리그 · 유로파리그 · 슈퍼컵'));intro.append(introCopy);shell.append(intro);
-  const sum=el('div','v1231-summary');const caption=el('div');caption.append(el('span','v1231-s-eyebrow','CUP SEASON · OFFICIAL BRACKET'),el('h2','','컵대회'),el('p','','정규리그 순위를 기준으로 대진이 확정됩니다.'));sum.append(caption);shell.append(sum);
-  const buttons=el('div','v1231-nav');const bracketButton=el('button','v1231-nav-btn active','🏆 대진표'),centerButton=el('button','v1231-nav-btn','⚽ 매치센터');bracketButton.type='button';centerButton.type='button';centerButton.onclick=()=>window.v148SelectTab?.('matches');buttons.append(bracketButton,centerButton);shell.append(buttons);
-  const panel=el('div','panel v1231-bracket-panel');const ph=el('div','ph');ph.append(el('h3','','🏆 공식 대진표'),el('span','pill','SEASON 04'));panel.append(ph,el('p','v1231-lead','챔피언스리그 · 유로파리그 · 슈퍼컵. 정규리그 종료 후 대진이 확정됩니다.'));
-  const wrap=el('div','v1482-cups two');panel.append(wrap);shell.append(panel);
+  const tentative=season.status==='active'||season.status==='upcoming';
+  const ranked=tentative?standings():[];
+  if(tentative){
+   const rules=el('section','v144-card dfl-cup-rules');rules.append(el('h3','','진출 기준'));
+   const list=el('dl');
+   for(const [name,rule] of [
+    ['챔피언스리그','정규리그 1~4위 진출'],
+    ['유로파리그','정규리그 5~8위 진출'],
+    ['슈퍼컵','챔피언스리그·유로파리그 우승자 대결'],
+   ])list.append(el('dt','',name),el('dd','',rule));
+   rules.append(list,el('p','v144-note','운영진이 정규리그 종료를 확정하면 최종 순위로 준결승 대진을 확정합니다. 슈퍼컵 대진은 두 컵대회 우승팀이 결정되면 확정됩니다.'));
+   shell.append(rules);
+  }
+  const nav=el('div','dfl-cup-nav');
+  const centerButton=el('button','v1231-nav-btn','⚽ 매치센터');centerButton.type='button';
+  centerButton.onclick=()=>window.v148SelectTab?.('matches');nav.append(centerButton);shell.append(nav);
+  const panel=el('div','panel v1231-bracket-panel');
+  const wrap=el('div','v1482-cups two');panel.append(wrap);
+  if(tentative){
+   const preview=el('details','v12823-menu-group dfl-cup-preview');preview.open=previewOpen;
+   const summary=el('summary','','실시간 예상 대진');
+   const arrow=el('span','','⌄');arrow.setAttribute('aria-hidden','true');summary.append(arrow);
+   preview.append(summary,panel);shell.append(preview);
+  }else shell.append(panel);
   const badge=name=>{
    const span=el('span','v1482-cup-ident');
    if(name&&name!=='TBD'&&typeof crest==='function'){
@@ -6281,10 +6335,10 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    if(match&&admin&&season?.status==='playoffs')node.append(createButton('경기 결과 관리',()=>window.v148SelectTab('matches',match.home_score==null?'pending':'done')));
    return node;
   }
-  function cupSection(phase,title,seed,skin){
+  function cupSection(phase,title,offset){
    const section=el('section','v1482-cup-section');
-   const showcase=el('div','v9-cup-showcase v15-art v15-'+phase+' '+skin);
-   const copy=el('div','v9-cup-copy');copy.append(el('small','','DIT · SEASON 04 / KNOCKOUT'),el('h3','',title),el('p','','정규리그 '+seed+'위 진출 · 준결승 → 결승 → 우승'));
+   const showcase=el('div','v9-cup-showcase v15-art v15-'+phase+' '+phase);
+   const copy=el('div','v9-cup-copy');copy.append(el('h3','',title));
    showcase.append(copy,el('span','v9-official-mark'));section.append(showcase);
    const list=matches.filter(m=>m.phase===phase).sort((a,b)=>String(a.slot||'').localeCompare(String(b.slot||''),undefined,{numeric:true}));
    const bracket=el('div','bracket v6-cup-stage');
@@ -6295,17 +6349,20 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    const explicitFinal=list.find(m=>/final|결승/i.test(String(m.slot))&&!/semi|준결승/i.test(String(m.slot)));
    const finalMatch=explicitFinal||(list.length>=3?list[list.length-1]:null);
    const semis=list.filter(m=>m!==finalMatch).slice(0,2);
-   semifinal.append(bracketEntry(semis[0],'준결승 1경기'),bracketEntry(semis[1],'준결승 2경기'));
+   const matchup=(home,away)=>({home:ranked[offset+home]?.name,away:ranked[offset+away]?.name});
+   semifinal.append(
+    bracketEntry(tentative?matchup(0,3):semis[0],'준결승 1경기'),
+    bracketEntry(tentative?matchup(1,2):semis[1],'준결승 2경기')
+   );
    finalCol.append(bracketEntry(finalMatch,'결승'));
    const winner=finalMatch&&finalMatch.home_score!=null&&finalMatch.away_score!=null&&finalMatch.home_score!==finalMatch.away_score?(finalMatch.home_score>finalMatch.away_score?finalMatch.home:finalMatch.away):null;
    const champCard=el('div','game v6-champion v1482-champion');
    const mark=el('span','v9-champion-mark');if(phase==='uel')mark.classList.add('v1482-uel-mark');champCard.append(mark,badge(winner||'TBD'));champion.append(champCard);
    bracket.append(semifinal,finalCol,champion);section.append(bracket);
-   if(!list.length)section.append(el('p','v144-note','정규리그 종료 후 대진이 확정됩니다. 현재 화면은 토너먼트 구조를 보여주는 미리보기입니다.'));
    wrap.append(section);
   }
-  cupSection('ucl','CHAMPIONS LEAGUE','1~4','ucl');
-  cupSection('uel','EUROPA LEAGUE','5~8','uel');
+  cupSection('ucl','CHAMPIONS LEAGUE',0);
+  cupSection('uel','EUROPA LEAGUE',4);
   const supercup=el('section','v6-supercup-wrap v1482-supercup');
   const title=el('div','v6-cup-heading v15-art v15-supercup');title.append(el('span','cup-icon','🏆'));
   const names=el('div');names.append(el('h3','','SUPER CUP'),el('small','','챔피언스리그 우승자 vs 유로파리그 우승자'));title.append(names);supercup.append(title);
@@ -6493,11 +6550,13 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   if(!recent.length)wrap.append(el('p','v148-empty','아직 완료한 공식 경기가 없습니다.'));
   else {const list=el('div','v144-games');recent.forEach(m=>list.append(matchCard(m)));wrap.append(list);}return wrap;
  }
- function render(){area.replaceChildren();document.body.classList.toggle('v144-active',!!season);
+ function render(){
+  const cupPreviewOpen=area.querySelector('.dfl-cup-preview')?.open??false;
+  area.replaceChildren();document.body.classList.toggle('v144-active',!!season);
   if(season){
-    const titles={overview:['SEASON 04 · LEAGUE HOME','리그 홈','시즌 4 정규리그 현황과 최근 경기를 확인하세요.','⚽'],standings:['SEASON STANDINGS','리그 순위','승점·득실차와 개인상 경쟁을 확인하세요.','🏅'],matches:['SEASON MATCH CENTER','일정·결과','미완료 경기와 완료된 공식 경기 기록입니다.','⚽'],cups:['SEASON CUP RECORDS','컵대회','챔피언스리그 · 유로파리그 · 슈퍼컵','🏆'],operations:['SEASON 04 · OPERATIONS','공식 운영 관리','운영진 전용 · 정규리그 및 컵대회 진행','⚙']};
+    const titles={overview:['SEASON 04 · LEAGUE HOME','리그 홈','시즌 4 정규리그 현황과 최근 경기를 확인하세요.','⚽'],standings:['SEASON STANDINGS','리그 순위','승점·득실차와 개인상 경쟁을 확인하세요.','🏅'],matches:['SEASON MATCH CENTER','일정·결과','미완료 경기와 완료된 공식 경기 기록입니다.','⚽'],cups:['SEASON CUP RECORDS','컵대회','','🏆'],operations:['SEASON 04 · OPERATIONS','공식 운영 관리','운영진 전용 · 정규리그 및 컵대회 진행','⚙']};
     const meta=titles[view]||titles.overview;
-    const bar=el('div','section-titlebar v1491-shared-title');const copy=el('div');copy.append(el('small','',meta[0]),el('h2','',meta[1]),el('p','',meta[2]));bar.append(copy,el('div','section-icon',meta[3]));area.append(bar);
+    const bar=el('div','section-titlebar v1491-shared-title');const copy=el('div');copy.append(el('small','',meta[0]),el('h2','',meta[1]));if(meta[2])copy.append(el('p','',meta[2]));bar.append(copy,el('div','section-icon',meta[3]));area.append(bar);
   }
   status.textContent=season?`${season.season_name} · ${label(season.status)} · 참가자 ${(season.participants||[]).length}명`:'시즌 4 공식 운영 데이터를 확인해 주세요.';
   const portalStatus=document.getElementById('v142HomeSeasonStatus');if(portalStatus&&season)portalStatus.textContent='시즌 4 '+label(season.status);
@@ -6523,7 +6582,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    content.append(seasonProgress(),topThree(),recentPanel());
   }else if(view==='standings'){content.append(rankingsPanel());
   }else if(view==='matches'){content.append(fixtures());
-  }else if(view==='cups'){content.append(cupPanel());
+  }else if(view==='cups'){content.append(cupPanel(cupPreviewOpen));
   }else if(view==='profiles'||view==='awards'){view='standings';rankingView='individual';content.append(rankingsPanel());
   }else if(view==='operations'&&admin){content.append(adminOps());}
   if(season.status==='completed')content.append(el('p','v144-note','시즌 종료 · 공식 기록은 읽기 전용으로 고정되었습니다.'));
