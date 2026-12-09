@@ -11,7 +11,7 @@ window.DFLAwardsUI = (() => {
   }
 
   function heading(title, subtitle) {
-    const head = node('header', 'dfl-awards-heading');
+    const head = node('div', 'dfl-awards-heading');
     head.append(node('h4', '', title), node('p', 'dfl-awards-subtitle', subtitle));
     return head;
   }
