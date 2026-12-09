@@ -2,7 +2,6 @@
   'use strict';
 
   const trophy = '/assets/yashin-trophy.png';
-  const portraits = 'https://fo4.dn.nexoncdn.co.kr/live/externalAssets/common/';
   const missing = '—';
   const metrics = [
     ['games', '출전 경기', value => value ?? missing],
@@ -48,19 +47,6 @@
     return current;
   }
 
-  function portrait(row) {
-    const image = node('img', 'dfl-yashin-face');
-    const card = row.cards?.[0] || row.person;
-    image.alt = '';
-    image.loading = 'lazy';
-    image.src = portraits + 'playersAction/p' + card + '.png';
-    image.onerror = () => {
-      image.onerror = () => image.removeAttribute('src');
-      image.src = portraits + 'players/p' + card + '.png';
-    };
-    return image;
-  }
-
   function playerName(row) {
     return window.dflOfficialPlayerName?.(row.cards?.[0] || row.person) || '선수 ' + row.person;
   }
@@ -75,55 +61,34 @@
   }
 
   function leader(data) {
-    const block = node('div', 'dfl-award-leader v15-art v15-award dfl-yashin-hero');
-    const group = node('div', 'dfl-yashin-hero-list');
     const isFinal = data.status === 'final';
-    group.append(node('small', '', isFinal ? '시즌 수상자' :
-      data.status === 'pending_review' ? '검토 중 잠정 1위' : '현재 1위'));
-    for (const row of isFinal ? data.winners : data.players.filter(player => player.place === 1)) {
-      const item = node('div', 'dfl-yashin-hero-player');
-      item.append(portrait(row), identity(row, 'strong'), node('b', '', decimal(row.score)));
-      group.append(item);
-    }
-    const image = node('img', 'dfl-yashin-trophy');
-    image.src = trophy;
-    image.alt = '';
-    block.append(group, image);
-    return block;
+    const rows = isFinal ? data.winners : data.players.filter(player => player.place === 1);
+    const label = rows.length > 1 ? '공동 1위 · ' + rows.length + '명' :
+      isFinal ? '시즌 수상자' : data.status === 'pending_review' ? '검토 중 잠정 1위' : '현재 1위';
+    return DFLAwardsUI.leader(label, rows.map(row => ({
+      identity: identity(row, 'strong'),
+      value: decimal(row.score),
+      photo: DFLAwardsUI.portrait(row.cards?.[0] || row.person)
+    })), trophy);
   }
 
-  function table(rows, ranked) {
-    const result = node('table', 'dfl-award-table dfl-yashin-table' + (ranked ? '' : ' dfl-yashin-unqualified'));
-    result.setAttribute('aria-label', ranked ? '야신상 수상 순위' : '최소 출전 조건 미충족 기록');
-    const header = result.createTHead().insertRow();
-    const labels = ['골키퍼 / 참가자', ...metrics.map(([, label]) => label)];
-    if (ranked) {
-      labels.unshift('순위');
-      labels.push('최종 점수');
-    }
-    for (const label of labels) {
-      const title = node('th', '', label);
-      title.scope = 'col';
-      header.append(title);
-    }
-    const body = result.createTBody();
-    for (const row of rows) {
-      const entry = body.insertRow();
-      if (ranked) {
-        entry.insertCell().textContent = row.place;
-      }
-      entry.insertCell().append(identity(row, 'strong'));
+  function table(rows, minimumGames, ranked) {
+    const title = ranked ? '야신상 수상 순위' : '최소 출전 조건 미충족 기록';
+    return DFLAwardsUI.table(title, ['순위', '골키퍼 / 참가자', ranked ? '최종 점수' : '출전 / 기준'], rows.map(row => {
+      const detail = node('dl', 'dfl-awards-metrics');
       for (const [field, label, display] of metrics) {
-        const cell = entry.insertCell();
-        const mobileLabel = node('span', 'dfl-yashin-mobile-label', label);
-        mobileLabel.setAttribute('aria-hidden', 'true');
-        cell.append(mobileLabel, document.createTextNode(display(row[field])));
+        const item = node('div');
+        item.append(node('dt', '', label), node('dd', '', display(row[field])));
+        detail.append(item);
       }
-      if (ranked) {
-        entry.insertCell().textContent = decimal(row.score);
-      }
-    }
-    return result;
+      return {
+        rank: ranked ? row.place : missing,
+        identity: identity(row, 'strong'),
+        value: ranked ? decimal(row.score) : (row.games ?? missing) + ' / ' + minimumGames,
+        detail,
+        detailLabel: playerName(row) + ' · ' + row.owner
+      };
+    }));
   }
 
   function section(root, render, retry = true) {
@@ -149,12 +114,14 @@
   }
 
   function panel() {
-    const card = node('article', 'v144-card v1482-award-content dfl-yashin');
-    const heading = node('h4', '', '야신상');
+    const card = node('article', 'v144-card dfl-awards-panel dfl-yashin');
+    const sub = node('span', '', '시즌 4 정규리그');
+    const heading = DFLAwardsUI.heading('야신상', '');
+    heading.querySelector('p').append(sub);
     const body = node('div');
     card.append(heading, body);
     section(body, data => {
-      body.append(node('p', 'v144-note', '시즌 4 정규리그 · 최소 ' + data.minimum_games + '경기 출전'));
+      sub.textContent = '시즌 4 정규리그 · 최소 ' + data.minimum_games + '경기 출전';
       if (data.status === 'pending_review') {
         body.append(node('p', 'v144-note', '최종 결과 검토 중'));
       }
@@ -162,12 +129,15 @@
         body.append(node('p', 'v144-note', coverageNote));
       }
       if (data.players.length) {
-        body.append(leader(data), node('h5', '', '출전 조건 충족'), table(data.players, true));
+        body.append(leader(data), node('h5', '', '출전 조건 충족'), table(data.players, data.minimum_games, true));
       } else {
         body.append(node('p', 'v144-note', '아직 최소 출전 조건을 충족한 골키퍼가 없습니다.'));
       }
       if (data.unqualified?.length) {
-        body.append(node('h5', '', '최소 출전 조건 미충족'), table(data.unqualified, false));
+        const group = node('details', 'dfl-awards-unqualified');
+        group.append(node('summary', '', '최소 출전 조건 미충족 · ' + data.unqualified.length + '명'),
+          table(data.unqualified, data.minimum_games, false));
+        body.append(group);
       }
       body.append(node('p', 'v144-note', data.minimum_games + '경기 미만 출전한 골키퍼는 순위 집계 전입니다.'));
     });

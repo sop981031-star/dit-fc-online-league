@@ -46,9 +46,9 @@ window.DFLBestXI = (() => {
     el.append(dl);return el;
   }
   function render(data,box) {
-    const heading=node('div','xi-heading');
+    const heading=DFLAwardsUI.heading('베스트 XI','정규리그 · 공식 컵대회 · 4-3-3');
     const status={live:'실시간 후보',final:'최종 확정',pending:'최종 확정 대기'}[data.status];
-    heading.append(node('h2','','시즌 베스트 XI'),node('strong','xi-status',status));
+    if(status)heading.querySelector('p').append(node('strong','xi-status',status));
     const grid=node('div','xi-layout'),pitch=node('div','xi-pitch'),aside=node('aside','xi-aside');
     const occupied = new Set(data.players.map(p => p.slot+':'+p.ordinal)).size;
     const tieLabel = data.status==='final'?'공동 수상':'공동 후보';
@@ -97,7 +97,7 @@ window.DFLBestXI = (() => {
     box.append(grid);
   }
   function panel(){
-    const box=node('section','xi-panel');box.setAttribute('aria-live','polite');
+    const box=node('section','xi-panel dfl-awards-panel');box.setAttribute('aria-live','polite');
     async function refresh(){
       box.replaceChildren(node('p','','베스트 XI 조회 중…'));
       try {const data=await read();if(data.players.length)await signatureLoadCatalog();if(box.isConnected)render(data,box);}
