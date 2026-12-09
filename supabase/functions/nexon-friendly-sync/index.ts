@@ -67,6 +67,10 @@ Deno.serve(async request=>{
     p_fixture:job.fixture_id,p_lease:job.lease,p_candidates:result.candidates,p_scans:result.scans,p_match:null
    });
    if(finish)throw finish;
+   if(state!=='linked')console.info('Official sync deferred',JSON.stringify({
+    fixture_id:job.fixture_id,state,attempt:job.attempt,candidates:result.candidates.length,
+    continue_next_cron:result.scans.v2.continue_next_cron===true,...result.scanDiagnostics
+   }));
    return respond({ok:true,state});
   }catch(e){
    console.error('Official match sync failed',e);

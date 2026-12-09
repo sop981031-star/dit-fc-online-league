@@ -41,7 +41,7 @@ export async function scanOfficial(job, api, parseDate, summarize) {
   const details = Object.assign(Object.create(null),previous?.details);
   const accounts = [job.home_ouid,job.away_ouid];
   if (!accounts[0] || !accounts[1] || accounts[0] === accounts[1] || !seasonStart) {
-    return {candidates:[], scans:{v2:{identity,complete:false}}};
+    return {candidates:[], scans:{v2:{identity,complete:false}}, scanDiagnostics:{reason:'missing_search_identity'}};
   }
   async function page(ouid, offset = 0) {
     try {
@@ -66,6 +66,7 @@ export async function scanOfficial(job, api, parseDate, summarize) {
 
   const heads = await Promise.all(accounts.map(ouid => page(ouid)));
   const pagesOK = heads.map(Boolean);
+  let listRequestFailed = !pagesOK.every(Boolean), pageGap = false;
   const feeds = await Promise.all(heads.map(async (head,i) => {
     const old = previous?.feeds?.[i];
     if (!head) return old || {ids:[],end:false};
@@ -73,8 +74,9 @@ export async function scanOfficial(job, api, parseDate, summarize) {
     if (feed.end || covered(feed)) return feed;
     // Overlap the previous page so an offset shift can never silently skip a match.
     const next = await page(accounts[i],feed.ids.length-1);
-    if (!next) { pagesOK[i] = false; return feed; }
+    if (!next) { listRequestFailed = true; pagesOK[i] = false; return feed; }
     if (next[0] !== feed.ids.at(-1) || next.slice(1).some(id => feed.ids.includes(id))) {
+      pageGap = true;
       pagesOK[i] = false;
       return fromHead(head);
     }
@@ -111,6 +113,7 @@ export async function scanOfficial(job, api, parseDate, summarize) {
   let complete = pagesOK.every(Boolean) && coveredScope;
   if (complete) {
     const checked = await Promise.all(accounts.map(ouid => page(ouid)));
+    listRequestFailed = checked.some(head => !head);
     complete = checked.every((head,i) => head && same(head,heads[i]));
   }
   const activeIds = [...new Set(feeds.flatMap(scope))];
@@ -119,8 +122,19 @@ export async function scanOfficial(job, api, parseDate, summarize) {
   // Do not keep obsolete account pages or pre-season details after the boundary.
   const active = new Set(activeIds);
   for (const id of Object.keys(details)) if (!active.has(id)) delete details[id];
-  const continueNextCron = calls === detailLimit && !coveredScope && pagesOK.every(Boolean) &&
-    !detailRequestFailed && activeIds.some(id => Object.hasOwn(details,id) && !Object.hasOwn(previous?.details || {},id));
-  return {candidates,scans:{v2:{identity,feeds,details,complete,continue_next_cron:continueNextCron,
-    failed:heads.every(head=>head===null)}}};
+  const detailProgress = activeIds.some(id => Object.hasOwn(details,id) && !Object.hasOwn(previous?.details || {},id));
+  const rangeProgress = feeds.some((feed,i) => {
+    const old = previous?.feeds?.[i];
+    if (!old?.ids.length) return feed.ids.length > 0 || (feed.end && !old?.end);
+    const oldTail = feed.ids.indexOf(old.ids.at(-1));
+    return oldTail >= 0 && (oldTail < feed.ids.length-1 || (feed.end && !old.end));
+  });
+  const continueNextCron = !complete && pagesOK.every(Boolean) && !listRequestFailed &&
+    !detailRequestFailed && (rangeProgress || detailProgress);
+  const reason = complete ? 'scope_complete' : listRequestFailed ? 'list_request_failed' :
+    pageGap ? 'page_overlap_changed' : detailRequestFailed ? 'detail_request_failed' :
+    coveredScope ? 'list_head_changed' : 'scope_incomplete';
+  return {candidates, scans:{v2:{identity,feeds,details,complete,continue_next_cron:continueNextCron,
+    failed:heads.every(head=>head===null)}}, scanDiagnostics:{reason,rangeProgress,detailProgress,
+    detailCalls:calls,unverifiedDetails:activeIds.filter(id=>!Object.hasOwn(details,id)).length}};
 }

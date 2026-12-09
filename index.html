@@ -4139,6 +4139,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
 .v130-match>summary::-webkit-details-marker{display:none}
 .v130-match>summary:hover{background:#ffffff08}
 .v130-match-head{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#a9bfd6;font-size:11px;margin-bottom:12px}
+.dfl-replay-indicator{margin-inline-start:6px;color:#efd49e;font-size:.95em;font-weight:750;white-space:nowrap}
 .v130-match-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(82px,auto) minmax(0,1fr);gap:8px;align-items:center}
 .v130-team{display:flex;align-items:center;gap:9px;min-width:0;font-weight:850;font-size:clamp(13px,2.2vw,16px);color:#eaf3ff}
 .v130-team.right{justify-content:flex-end;text-align:right}
@@ -4532,11 +4533,12 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      `<div class="v1304-metrics">${metric('possession','점유율','%')}${metric('shoot_total','슈팅')}${metric('shoot_effective','유효슈팅')}${metric('pass_total','패스 시도')}${metric('pass_success','패스 성공')}</div>`+
      `<div class="v1304-note">출전 선수 배치는 넥슨 포지션 코드에 맞춘 전술 슬롯 시각화입니다. 실제 경기 내 이동 좌표는 아닙니다. 교체·후보 선수가 있으면 각 팀 하단에서 별도로 확인할 수 있습니다.</div></div>`;
  }
- function matchSummary(m,label){
+ function matchSummary(m,label,hasReplay){
    const a=safe(m.player_a),b=safe(m.player_b),date=m.match_date?dflMatchClock(m.match_date):'경기 일시 미확인';
    const winners=v1401Mvp(m);
    const award=winners.length?`<span class="v1401-award" title="양 팀 전체 최고 평점">★ MVP ${winners.map(w=>classBadge(w.spid)+safe(w.name)).join(' · ')} <b>${winners[0].rating.toFixed(1)}</b></span>`:'';
-   return `<summary aria-label="${a} 대 ${b} 경기 상세 보기"><div class="v130-match-head"><span>${safe(label)}</span><span>${safe(date)}</span></div>`+
+   const replay=hasReplay===undefined?'':`<span class="dfl-replay-indicator"${hasReplay?'':' hidden'}><span aria-hidden="true">▶</span> 다시보기</span>`;
+   return `<summary aria-label="${a} 대 ${b} 경기 상세 보기"${hasReplay?' aria-description="다시보기 있음"':''}><div class="v130-match-head"><span>${safe(label)}${replay}</span><span>${safe(date)}</span></div>`+
     `<div class="v130-match-main"><div class="v130-team">${crest(m.player_a)}<span class="v130-team-name">${a}</span></div>`+
     `<div class="v130-score">${m.score_a==null||m.score_b==null?'VS':num(m.score_a)+' : '+num(m.score_b)}</div><div class="v130-team right"><span class="v130-team-name">${b}</span>${crest(m.player_b)}</div></div>`+
     `<div class="v130-match-foot">${award}<span>경기 상세 기록 <span class="v130-chevron">⌄</span></span></div></summary>`;
@@ -5903,6 +5905,25 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
  }
  let loading=null,loadedAt=0,syncStates=new Map(),homeStatusRequest,homeStatusAt=0;
  const officialCache=new Map();
+ let replayAvailability=new Map();
+ const replayEditsDuringLoad=new Map();
+ function paintReplayIndicator(card){
+  const badge=card.querySelector('.dfl-replay-indicator');
+  if(!badge)return;
+  const available=replayAvailability.get(card.dataset.v147Official)===true;
+  badge.hidden=!available;
+  const summary=card.querySelector('summary');
+  if(available)summary.setAttribute('aria-description','다시보기 있음');
+  else summary.removeAttribute('aria-description');
+ }
+ window.dflSetOfficialReplay=(id,available)=>{
+  const key=String(id);
+  if(loading)replayEditsDuringLoad.set(key,available);
+  replayAvailability.set(key,available);
+  for(const card of panel.querySelectorAll('details[data-v147-official]')){
+   if(card.dataset.v147Official===key)paintReplayIndicator(card);
+  }
+ };
  const cacheAge=45000;
  function readOfficial(key,rpcName,args){
   const cached=officialCache.get(key);
@@ -5957,11 +5978,16 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    try{
     const [a,b,sync]=await Promise.all([
      db.from('v144_seasons').select('season_id,season_name,participants,status,revision,started_at').eq('season_id',4).maybeSingle(),
-     db.from('v144_matches').select('id,phase,slot,home,away,home_score,away_score,updated_at').eq('season_id',4).order('id'),
+     db.from('v144_matches').select('id,phase,slot,home,away,home_score,away_score,updated_at,dfl_has_replay').eq('season_id',4).order('id'),
      db.rpc('dfl_s4_sync_status')
     ]);
     if(a.error||b.error)throw a.error||b.error;
-    const nextSeason=a.data||null,nextMatches=b.data||[];
+    const nextSeason=a.data||null,nextAvailability=new Map();
+    const nextMatches=(b.data||[]).map(({dfl_has_replay,...match})=>{
+     const key=String(match.id);
+     nextAvailability.set(key,replayEditsDuringLoad.get(key)??(dfl_has_replay===true));
+     return match;
+    });
     const nextSync=sync.error?syncStates:new Map((sync.data||[]).map(row=>[String(row.fixture_id),row]));
     const previous=new Map(matches.map(row=>[String(row.id),JSON.stringify(row)]));
     const upcoming=new Map(nextMatches.map(row=>[String(row.id),JSON.stringify(row)]));
@@ -5974,11 +6000,14 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
     const opened=!force?[...panel.querySelectorAll('details[data-v147-official][open]')].map(row=>row.dataset.v147Official):[];
     const shouldRender=force||!loadedAt||seasonChanged||changed.size||admin!==me();
     season=nextSeason;matches=nextMatches;syncStates=nextSync;admin=me();loadedAt=Date.now();
+    replayAvailability=nextAvailability;
     if(season){paintHomeSeason(season);homeStatusAt=loadedAt;}
     if(shouldRender){
      render();
      const openIds=new Set(opened);
      for(const row of panel.querySelectorAll('details[data-v147-official]'))if(openIds.has(row.dataset.v147Official))row.open=true;
+    }else{
+     for(const row of panel.querySelectorAll('details[data-v147-official]'))paintReplayIndicator(row);
     }
     if((force||changed.size)&&document.getElementById('v140Portal').classList.contains('active'))window.dflObserveHomeAwards?.();
     return {season,matches};
@@ -5988,7 +6017,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    }
   })();
   loading=request;
-  try{return await request;}finally{if(loading===request)loading=null;}
+  try{return await request;}finally{if(loading===request){loading=null;replayEditsDuringLoad.clear();}}
  }
  window.dflEnsureSeason4=()=>load(false);
  window.dflReadSeason4=()=>load(false);
@@ -6074,7 +6103,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   const syncState=sync?.sync_state;
   const header=complete&&syncState?label+' · '+syncLabels[syncState]:label;
   const model={player_a:m.home,player_b:m.away,score_a:m.home_score,score_b:m.away_score};
-  row.innerHTML=window.dflOfficialSummary({...model,match_date:sync?.played_at},header);
+  row.innerHTML=window.dflOfficialSummary({...model,match_date:sync?.played_at},header,replayAvailability.get(String(m.id))===true);
   row.dataset.v147Official=String(m.id);
   const body=el('div','v130-match-body'),timeline=el('div','dfl-official-timeline');
   const content=el('div','',complete?'경기 상세 조회 중…':'아직 완료되지 않은 경기입니다.');
@@ -6191,9 +6220,10 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
     detail.match_date=sync?.played_at??data.match_date;
     detail.showRegularMatchStats=m.phase==='regular';
     detail.timelineReversed=m.home!==data.player_a;
-    const template=el('template');template.innerHTML=window.dflOfficialSummary(detail,label+' · 연동 완료');
+    const template=el('template');template.innerHTML=window.dflOfficialSummary(detail,label+' · 연동 완료',replayAvailability.get(String(m.id))===true);
     const summary=row.querySelector('summary');
     summary.replaceChildren(...template.content.firstElementChild.childNodes);
+    paintReplayIndicator(row);
     window.dflOfficialPitch(content,detail,timeline);
     paintedEntry=entry;paintedNames=named;
    }catch{
@@ -6969,6 +6999,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
     if(action.startsWith('live_')){if(liveRequest)await liveRequest;await refreshLive(true);}
     else{
      replayCache.delete(replayKey(payload.kind,payload.match_key));
+     if(payload.kind==='official')window.dflSetOfficialReplay?.(payload.match_key,action==='replay_save');
      document.getElementById('v147Match').dispatchEvent(new Event('change'));paintReplay();
     }
    }catch(e){status('처리 실패: '+e.message);}
