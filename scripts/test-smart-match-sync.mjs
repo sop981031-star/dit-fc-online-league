@@ -10,9 +10,13 @@ vm.runInContext(html.slice(html.indexOf('function dflMatchTime('),html.indexOf('
 const utc = '2026-12-07T14:23:20';
 for (const value of [utc,utc+'Z','2026-12-07T23:23:20+09:00']) {
   assert.equal(browser.dflMatchTime(value),Date.parse(utc+'Z'));
-  assert.match(browser.dflMatchClock(value),/23:23:20 KST$/);
+  assert.match(browser.dflSyncClock(value),/23:23:20 KST$/);
+  assert.equal(browser.dflMatchDate(value),'2026. 12. 07.');
 }
-assert.match(browser.dflMatchClock('2026-12-07T15:01:00Z',true),/08/);
+assert.equal(browser.dflMatchDate('2026-12-07T15:01:00Z'),'2026. 12. 08.');
+assert.equal(browser.dflMatchDate(null),'경기 날짜 미확인');
+assert(browser.dflNewestPlayed('2026-12-08T00:01:00+09:00','2026-12-07T14:59:00Z')<0);
+assert(browser.dflNewestPlayed(null,'2026-12-07T14:59:00Z')>0);
 
 const first='6b16becf0f609acd33c29a61', second='match-second', other='match-other', before='match-before';
 const job={registered_at:'2026-12-08T14:24:00Z',started_at:'2026-12-03T00:00:00Z',home:'A',away:'B',
