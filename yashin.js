@@ -11,7 +11,7 @@
     ['average', '평균 평점', value => decimal(value)]
   ];
   const coverageNote = '일부 경기 기록 확인 중';
-  let request, expires = 0, homeRefreshAt = 0;
+  let request, expires = 0;
 
   function node(tag, className = '', label) {
     const element = document.createElement(tag);
@@ -86,7 +86,7 @@
         identity: identity(row, 'strong'),
         value: ranked ? decimal(row.score) : (row.games ?? missing) + ' / ' + minimumGames,
         detail,
-        detailLabel: playerName(row) + ' · ' + row.owner
+        detailLabel: playerName(row) + ' · 참가자 ' + row.owner
       };
     }));
   }
@@ -188,19 +188,18 @@
     if (mode === 'career') root.querySelector('[role="status"]').hidden = true;
   }
 
-  function home() {
-    const root = document.getElementById('dflHomeYashin');
-    if (root && Date.now() >= homeRefreshAt) {
-      homeRefreshAt = Date.now() + 30000;
-      summary(root, 'home');
-    }
+  async function readLeaders() {
+    const data = await load();
+    const isFinal = data.status === 'final';
+    if (data.status === 'pending_review') return {names: [], caption: '최종 결과 검토 중'};
+    const leaders = isFinal ? data.winners : data.players.filter(row => row.place === 1);
+    if (!leaders.length) return {names: [], caption: '최소 출전 조건 충족 선수 없음'};
+    await window.dflLoadOfficialNames?.();
+    return {
+      names: leaders.map(row => playerName(row) + ' · 참가자 ' + row.owner),
+      caption: decimal(leaders[0].score) + '점'
+    };
   }
 
-  window.DFLYashin = {panel, summary, home, invalidate() {
-    invalidate();
-    homeRefreshAt = 0;
-  }};
-  window.addEventListener('focus', () => {
-    if (document.getElementById('v140Portal')?.classList.contains('active')) home();
-  });
+  window.DFLYashin = {panel, summary, readLeaders, trophy, invalidate};
 })();
