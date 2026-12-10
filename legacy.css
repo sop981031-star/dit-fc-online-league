@@ -1,0 +1,33 @@
+#dflLegacyArchive{display:grid;gap:9px;margin:14px 0 20px}
+#dflLegacyArchive h3,.dfl-legacy-career h3{margin:0 0 4px}
+.dfl-legacy-card{background:#242628;color:#f2f2f2;border:1px solid #6c7074;border-radius:11px;min-width:0}
+.dfl-legacy-card summary{display:grid;grid-template-columns:1fr auto;gap:7px 12px;align-items:center;padding:13px 15px;cursor:pointer;list-style:none}
+.dfl-legacy-card summary::-webkit-details-marker{display:none}
+.dfl-legacy-card summary small{grid-column:1/-1;color:#c6c9cc;font-weight:750}
+.dfl-legacy-card summary span{font-size:.85rem;color:#c6c9cc}
+.dfl-legacy-card summary span::after{content:' ›';display:inline-block;margin-inline-start:.3em}
+.dfl-legacy-card[open] summary span::after{transform:rotate(90deg)}
+.dfl-legacy-body,.dfl-legacy-hall-card,.dfl-legacy-career .dfl-legacy-card{padding:13px 15px}
+.dfl-legacy-body{border-top:1px solid #55595d;overflow-wrap:anywhere}
+.dfl-legacy-body h4{margin:10px 0 6px}
+.dfl-legacy-body p,.dfl-legacy-muted{color:#d0d3d5;font-size:.83rem}
+.dfl-legacy-scroll{overflow-x:auto}
+.dfl-legacy-scroll th,.dfl-legacy-scroll td{padding:8px 7px;color:#e5e7e8;white-space:nowrap;text-align:center}
+.dfl-legacy-scroll th:nth-child(2),.dfl-legacy-scroll td:nth-child(2){text-align:start}
+.dfl-legacy-awards{margin:9px 0}
+.dfl-legacy-awards div,.dfl-legacy-career-row{display:flex;justify-content:space-between;gap:7px 12px;padding:8px 0;border-bottom:1px solid #51565a}
+.dfl-legacy-awards dt,.dfl-legacy-career-row span:first-child{flex-shrink:0;color:#cbced0}
+.dfl-legacy-awards dd,.dfl-legacy-career-row span:last-child{margin:0;text-align:end;overflow-wrap:anywhere}
+.dfl-legacy-awards dd{font-weight:750}
+.dfl-legacy-hall-card h3{margin:0 0 6px}
+.dfl-legacy-hall-card .v125-hof-photo{display:block;width:min(100%,325px);margin:12px auto 0;aspect-ratio:3/4;height:auto}
+.dfl-legacy-hall-card .v125-hof-photo img{width:100%;height:100%;object-fit:contain}
+.dfl-hall-seasons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+.dfl-hall-seasons button{padding:8px 3px;min-height:42px}
+.dfl-hall-seasons button[aria-pressed=true]{background:#e5ca91;color:#15263a;border-color:#e5ca91}
+.dfl-career-medals{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:6px}
+.dfl-career-medals .v6-rank-chip[hidden]{display:none}
+.dfl-career-medals .v6-rank-chip.dfl-career-silver{background:#313b46;color:#e0e5e9;border-color:#aeb9c2}
+.dfl-legacy-career{margin-top:15px}
+.dfl-legacy-career .dfl-legacy-card>strong{color:#d3d7da}
+@media(max-width:420px){.dfl-legacy-card summary{grid-template-columns:1fr;gap:5px}.dfl-legacy-scroll th,.dfl-legacy-scroll td{padding-inline:5px;font-size:12px}}
