@@ -29,7 +29,7 @@ window.DFLLegacy = (() => {
   const awards=new Map();
   for(const row of [...seasons,...official.filter(row=>row.id>=3)]){
    for(const type of ['champion','runnerUp']){
-    if(row[type]===name)awards.set(JSON.stringify([row.id,name,type]),type);
+    if(row[type]===name)awards.set(JSON.stringify([row.id,row.competition??'legacy',name]),type);
    }
   }
   const count=type=>[...awards.values()].filter(value=>value===type).length;

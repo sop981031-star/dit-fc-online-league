@@ -2935,16 +2935,20 @@ window.addEventListener('focus',()=>{if(cloudClient&&cloudReady)clubRefresh();})
  ];
  let active=0, lastFocus=null;
  function finished(g){return !!(g&&g.a&&g.b&&Number.isFinite(g.sa)&&Number.isFinite(g.sb)&&g.winner&&g.winner!=='TBD'&&(g.winner===g.a||g.winner===g.b));}
+ function cupRecord(game,unconfirmed){
+  if(!finished(game)||game.a===game.b||[game.a,game.b].includes('TBD'))return {winner:null,desc:unconfirmed};
+  return {winner:game.winner,runnerUp:game.winner===game.a?game.b:game.a,desc:`결승 ${game.sa} : ${game.sb}`};
+ }
  function current(){
   const league=Array.isArray(state.matches)&&state.matches.length===45&&state.matches.every(done);
   const b=state.brackets||{};
   const cup=!!(b.locked&&['ucl','uel'].every(k=>finished(b[k]?.sf1)&&finished(b[k]?.sf2)&&finished(b[k]?.final))&&finished(b.supercup));
   const rows=league?table():[];
   return {league,cup,complete:league&&cup,records:[
-   {winner:league?rows[0]?.name:null,desc:league?`승점 ${rows[0]?.pts??0} · 6승 2무 1패`:'정규리그 결과 확인 중'},
-   {winner:finished(b.ucl?.final)?b.ucl.final.winner:null,desc:finished(b.ucl?.final)?`결승 ${b.ucl.final.sa} : ${b.ucl.final.sb}`:'결승 결과 미확정'},
-   {winner:finished(b.uel?.final)?b.uel.final.winner:null,desc:finished(b.uel?.final)?`결승 ${b.uel.final.sa} : ${b.uel.final.sb}`:'결승 결과 미확정'},
-   {winner:finished(b.supercup)?b.supercup.winner:null,desc:finished(b.supercup)?`결승 ${b.supercup.sa} : ${b.supercup.sb}`:'슈퍼컵 결과 미확정'}
+   {winner:rows[0]?.name,runnerUp:rows[1]?.name,desc:league?`승점 ${rows[0]?.pts??0} · 6승 2무 1패`:'정규리그 결과 확인 중'},
+   cupRecord(b.ucl?.final,'결승 결과 미확정'),
+   cupRecord(b.uel?.final,'결승 결과 미확정'),
+   cupRecord(b.supercup,'슈퍼컵 결과 미확정')
   ]};
  }
  function showPoster(index){
@@ -2975,11 +2979,6 @@ window.addEventListener('focus',()=>{if(cloudClient&&cloudReady)clubRefresh();})
   el('v125HomeResult').textContent=records[active].desc;
   el('v125Count').textContent=`${active+1} / ${entries.length}`;
  }
- window.dflSeason3Podium=()=>{
-  if(!Array.isArray(state.matches)||state.matches.length!==45||!state.matches.every(done))return null;
-  const ranks=table();
-  return {id:3,champion:ranks[0]?.name,runnerUp:ranks[1]?.name};
- };
  function loadHallPosters(){
   if(!el('halloffame').classList.contains('active')||el('dflHallSeason3').hidden)return;
   for(const img of el('v125HofGrid').querySelectorAll('img[data-src]')){
@@ -2987,8 +2986,13 @@ window.addEventListener('focus',()=>{if(cloudClient&&cloudReady)clubRefresh();})
   }
  }
  window.dflLoadSeason3Posters=loadHallPosters;
- window.dflSeason3Titles=name=>current().records.flatMap((r,i)=>
-  r.winner===name?[{index:i,title:entries[i].title}]:[]);
+ window.dflSeason3Honours=name=>current().records.flatMap((r,i)=>{
+  const competition=i===0?'regular':entries[i].key;
+  if(i!==0&&!state.brackets?.locked)return [];
+  if(r.winner===name)return [{index:i,competition,title:entries[i].title,result:'champion'}];
+  if(r.runnerUp===name)return [{competition,title:entries[i].title,result:'runnerUp'}];
+  return [];
+ });
  function update(){
   const c=current();document.body.classList.toggle('v125-season-complete',c.complete);
   el('v125Home').hidden=!c.complete;
@@ -5418,7 +5422,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    bar.setAttribute('role','group');bar.setAttribute('aria-label','공식 리그 기록');
    body.setAttribute('aria-live','polite');root.replaceChildren(bar,body);
    const tabs=[['current','현재 시즌'],['career','커리어']];
-   const results=new Map(), titles3=()=>window.dflSeason3Titles?.(name)||[];
+   const results=new Map();
    const phases={regular:'정규리그',ucl:'챔피언스리그',uel:'유로파리그',supercup:'슈퍼컵'};
    let selected=legacyOnly?'career':'current',seasons=null,ticket=0;
    function seasonMatches(id){
@@ -5436,31 +5440,39 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      const regular=matches.filter(m=>m.phase==='regular');
      const record=compute(regular,season.participants,name);
      const finished=regular.length>0&&regular.every(validMatch);
-     const finalRank=finished&&['playoffs','completed'].includes(season.status)?record?.rank:null;
-     const titles=finalRank===1?[{title:phases.regular,league:true}]:[];
-     for(const m of matches.filter(m=>m.phase!=='regular'&&m.slot==='final'&&validMatch(m))){
-       if((m.sa>m.sb?m.a:m.b)===name&&phases[m.phase])titles.push({title:phases[m.phase]});
+     const honours=[];
+     if(['playoffs','completed'].includes(season.status)){
+       const rank=finished?record?.rank:null;
+       if(rank===1||rank===2)honours.push({competition:'regular',title:phases.regular,result:rank===1?'champion':'runnerUp'});
+       for(const competition of ['ucl','uel','supercup']){
+         const finals=matches.filter(m=>m.phase===competition&&m.slot==='final');
+         if(finals.length!==1)continue;
+         const [final]=finals;
+         if(!validMatch(final)||final.a===final.b||![final.a,final.b].includes(name))continue;
+         const a=num(final.sa),b=num(final.sb);
+         if(a===b)continue;
+         const champion=a>b?final.a:final.b;
+         honours.push({competition,title:phases[competition],result:champion===name?'champion':'runnerUp'});
+       }
      }
-     return {id:season.season_id,record:finished?record:null,titles,status:season.status,finalRank};
+     return {id:season.season_id,record:finished?record:null,honours,status:season.status};
    }
    function pastSeason(){
      const record=compute(state.matches,DATA.teams,name);
      const finished=state.matches.length>0&&state.matches.every(done);
-     const podium=window.dflSeason3Podium?.();
-     const finalRank=podium?.champion===name?1:podium?.runnerUp===name?2:null;
-     const titles=titles3().map(title=>({...title,league:title.title===phases.regular}));
-     return {id:3,record:finished?record:null,titles,status:finished?'completed':'active',finalRank};
+     const honours=window.dflSeason3Honours?.(name)||[];
+     return {id:3,record:finished?record:null,honours,status:finished?'completed':'active'};
    }
    async function entries(){
      const rows=await Promise.all(seasons.filter(s=>s.participants?.includes(name)).map(async s=>
-       s.status==='upcoming'?{id:s.season_id,titles:[],status:s.status}:careerEntry(s)));
+       s.status==='upcoming'?{id:s.season_id,honours:[],status:s.status}:careerEntry(s)));
      if(hasSeason3)rows.push(pastSeason());
      return rows.sort((a,b)=>b.id-a.id);
    }
    function medalCounts(rows){
-     const official=rows.filter(row=>row.finalRank===1||row.finalRank===2).map(row=>({
-       id:row.id,champion:row.finalRank===1?name:null,runnerUp:row.finalRank===2?name:null
-     }));
+     const official=rows.flatMap(row=>row.honours.map(award=>({
+       id:row.id,competition:award.competition,[award.result]:name
+     })));
      return DFLLegacy.podiumCounts(name,official);
    }
    function paintMedals(rows=hasSeason3?[pastSeason()]:[]){
@@ -5475,7 +5487,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      card.append(node('h3','','🏆 커리어 기록'));
      const totals=node('div','v6-profile-metrics dfl-career-totals');
      const counts=medalCounts(rows);
-     const cups=rows.reduce((n,row)=>n+row.titles.filter(title=>!title.league).length,0);
+     const cups=rows.reduce((n,row)=>n+row.honours.filter(award=>award.competition!=='regular'&&award.result==='champion').length,0);
      totals.append(summary('정식 리그 참가',rows.length+'시즌'),summary('컵대회 우승',cups+'회'),
        summary('통산 우승',counts.champion+'회'),summary('통산 준우승',counts.runnerUp+'회'));
      card.append(totals);
@@ -5489,13 +5501,12 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
          item.append(node('p','note',r.w+'승 '+r.d+'무 '+r.l+'패 · 득점 '+r.gf+' · 득실차 '+(gd>0?'+':'')+gd));
        }
        const awards=node('div','dfl-career-awards');
-       for(const award of row.titles){
-         const label='🏆 '+award.title+' 우승';
+       for(const award of row.honours){
+         const label=award.result==='champion'?'🏆 '+award.title+' 우승':award.title+' 준우승';
          const link=node(award.index==null?'span':'button','v125-award-link',label+(award.index==null?'':' · 포스터 ↗'));
          if(award.index!=null){link.type='button';link.dataset.v125Poster=award.index;}
          awards.append(link);
        }
-       if(row.finalRank===2)awards.append(node('span','v125-award-link','정규리그 준우승'));
        if(row.id===4&&row.status==='completed'){
          const individual=node('div','dfl-career-awards dfl-yashin-compact');
          item.append(individual);DFLYashin.summary(individual,'career',name);
