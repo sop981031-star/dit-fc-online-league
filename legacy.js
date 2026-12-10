@@ -57,24 +57,24 @@ window.DFLLegacy = (() => {
   for(const [label,value] of values){const row=node('div');row.append(node('dt','',label),node('dd','',value));records.append(row);}
   return records;
  }
- function renderArchive(root){
-  root.append(node('h3','','정식 리그 출범 이전 대회'));
-  for(const season of seasons){
-   const card=node('details','dfl-legacy-card'),summary=node('summary');
-   summary.append(node('small','','THE LEGACY / SEASON 0'+season.id),node('strong','',seasonTitle(season.id)),node('span','',season.format));
-   const body=node('div','dfl-legacy-body');
-   if(season.standings){
-    body.append(node('h4','','최종 순위표'),table(['순위','참가자','승','무','패','득점','실점','득실차','승점'],
-     season.standings.map(r=>[r.rank,r.name,r.w,r.d,r.l,r.gf,r.ga,sign(r.gd),r.points]),'시즌 1 최종 순위표'));
-   }else{
-    body.append(node('p','', '4인 2개 조에서 각 조 상위 2명이 파이널에 진출했습니다.'),node('p','',season.participants.join(' · ')),
-     node('h4','','조별 진출 순위'),table(['순위','A그룹','B그룹'],season.groups.map((row,i)=>[i+1,...row]),'조별 진출 순위'),
-     node('h4','','파이널 최종 순위'),table(['순위','참가자'],season.finals.map((name,i)=>[i+1,name]),'파이널 최종 순위'));
-   }
-   body.append(honours(season),node('p','','아스날 우승 선수단 · '+roster.join(' · ')),
-    node('p','dfl-legacy-muted','미확인 세부 경기 결과 및 기타 기록은 유실됐습니다.'));
-   card.append(summary,body);root.append(card);
+ function renderArchive(root,id){
+  const season=seasons.find(row=>row.id===id);
+  if(!season)return;
+  const card=node('article','dfl-legacy-card'),heading=node('div','dfl-legacy-heading');
+  heading.append(node('small','','THE LEGACY / SEASON 0'+id),node('h3','',seasonTitle(id)),
+   node('span','','정식 리그 출범 이전 대회 · '+season.format));
+  const body=node('div','dfl-legacy-body');
+  if(season.standings){
+   body.append(node('h4','','최종 순위표'),table(['순위','참가자','승','무','패','득점','실점','득실차','승점'],
+    season.standings.map(r=>[r.rank,r.name,r.w,r.d,r.l,r.gf,r.ga,sign(r.gd),r.points]),'시즌 1 최종 순위표'));
+  }else{
+   body.append(node('p','', '4인 2개 조에서 각 조 상위 2명이 파이널에 진출했습니다.'),node('p','',season.participants.join(' · ')),
+    node('h4','','조별 진출 순위'),table(['순위','A그룹','B그룹'],season.groups.map((row,i)=>[i+1,...row]),'조별 진출 순위'),
+    node('h4','','파이널 최종 순위'),table(['순위','참가자'],season.finals.map((name,i)=>[i+1,name]),'파이널 최종 순위'));
   }
+  body.append(honours(season),node('p','','아스날 우승 선수단 · '+roster.join(' · ')),
+   node('p','dfl-legacy-muted','미확인 세부 경기 결과 및 기타 기록은 유실됐습니다.'));
+  card.append(heading,body);root.replaceChildren(card);
  }
  function renderHall(root,season){
   const card=node('article','dfl-legacy-card dfl-legacy-hall-card');
