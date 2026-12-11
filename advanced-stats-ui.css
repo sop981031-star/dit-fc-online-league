@@ -1,0 +1,40 @@
+.dfl-advanced,.dfl-ranked-stats{--stat-bg:#040b17;--stat-panel:#0c1b31;--stat-accent:#8dd1cb;--stat-muted:#9baabc;--stat-text:#f1f4f8;min-width:0;background:var(--stat-bg);color:var(--stat-text)}
+.dfl-ranked-stats{padding:0 0 12px}
+.dfl-rank-heading,.dfl-advanced-league :is(.dfl-stat-coverage,.dfl-stat-filter,.dfl-stat-policy,.dfl-stat-note){padding-inline:clamp(12px,3vw,24px)}
+.dfl-rank-heading{padding-block:12px 4px}
+.dfl-rank-heading p{color:var(--stat-muted);margin:0;font-weight:700}
+.dfl-rank-heading h2{margin:4px 0 0;font-size:clamp(23px,4vw,32px)}
+.dfl-advanced h3,.dfl-advanced h4{margin:0}
+.dfl-v15 body #v144Panel .dfl-ranked-stats .dfl-rank-tabs{display:grid;background:#0c1b31!important;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border:0;gap:0}
+.dfl-advanced .dfl-stat-tabs,.dfl-ranked-stats .dfl-rank-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;background:#0c1b31}
+.dfl-advanced .dfl-stat-tabs button,.dfl-v15 body #v144Panel .dfl-ranked-stats .dfl-rank-tabs button{position:relative;min-width:0;min-height:44px;border:0!important;border-radius:0!important;background:transparent!important;color:#9baabc!important;padding:5px 2px;transform:none!important}
+.dfl-advanced .dfl-stat-tabs button[aria-pressed="true"],.dfl-v15 body #v144Panel .dfl-ranked-stats .dfl-rank-tabs button[aria-pressed="true"]{color:#8dd1cb!important}
+.dfl-stat-tabs button[aria-pressed="true"]::after,.dfl-ranked-stats button[aria-pressed="true"]::after{content:"";position:absolute;bottom:0;left:50%;translate:-50% 0;width:40px;height:3px;background:#8dd1cb}
+.dfl-stat-coverage{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;margin:0;padding-block:10px;color:#9baabc}
+.dfl-stat-coverage[hidden]{display:none}
+.dfl-stat-coverage strong{color:#8dd1cb}
+.dfl-stat-filter{display:flex;justify-content:space-between;align-items:center;padding-block:8px;color:#9baabc}
+.dfl-stat-filter select{min-height:44px;max-width:100%;background:#0c1b31!important;font-weight:800}
+.dfl-v15 body #v144Panel .dfl-advanced-league table.dfl-stat-table{width:calc(100% - clamp(24px,6vw,48px));margin:auto;background:#040b17!important;table-layout:auto;white-space:normal}
+.dfl-v15 body #v144Panel .dfl-advanced-league .dfl-stat-table :is(td,th){background:#040b17!important;border:0!important;border-bottom:1px solid #29394a!important;padding:5px 4px;color:#f1f4f8!important}
+.dfl-v15 body #v144Panel .dfl-advanced-league .dfl-stat-table th{color:#9baabc!important;white-space:nowrap}
+.dfl-v15 body #v144Panel .dfl-advanced-league .dfl-stat-table :is(td,th):nth-child(n+3){text-align:right}
+.dfl-v15 body #v144Panel .dfl-advanced-league .dfl-stat-table td:last-child{color:#8dd1cb!important;font-weight:850;white-space:nowrap}
+.dfl-stat-table td>small{display:block;color:#9baabc}
+.dfl-stat-identity{display:flex;align-items:center;text-align:left;gap:clamp(5px,2vw,12px);min-width:0;overflow-wrap:anywhere}
+.dfl-stat-identity img{object-fit:contain;flex:none;width:clamp(32px,8vw,48px);height:clamp(32px,8vw,48px)}
+.dfl-stat-identity small{display:flex;align-items:center;gap:5px;color:#9baabc}
+.dfl-stat-identity small .branding-badge,.dfl-stat-identity small .branding-badge img{width:16px!important;height:16px!important}
+.dfl-stat-policy{margin-top:12px;color:#9baabc}.dfl-stat-policy h3{color:#f1f4f8}
+.dfl-stat-policy p{margin:4px 0}
+.dfl-stat-pages{display:flex;gap:8px;padding:12px}
+.dfl-advanced-squad{padding:10px 0}.dfl-advanced-squad>.dfl-stat-coverage{justify-content:flex-start;color:#8dd1cb}
+.dfl-squad-head,.dfl-squad-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(28px,auto) minmax(63px,auto) 12px;align-items:center;gap:6px;padding:7px 0;text-align:right}
+.dfl-squad-head span:first-child{text-align:left}.dfl-squad-head{color:#9baabc;border-bottom:1px solid #29394a}
+.dfl-advanced .dfl-squad-row{width:100%;min-height:52px;border:0;border-bottom:1px solid #29394a;border-radius:0;background:#040b17;color:#f1f4f8;transform:none}
+.dfl-squad-detail{min-width:0;background:#040b17}
+.dfl-stat-line{min-height:44px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(62px,auto);gap:6px;align-items:center;color:#9baabc;padding-inline:4px}
+.dfl-stat-line strong,.dfl-stat-line b{text-align:right;color:#f1f4f8}.dfl-stat-line b{color:#8dd1cb}
+@media(min-width:900px){
+ .dfl-squad-stats:has(> .dfl-squad-detail){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+}

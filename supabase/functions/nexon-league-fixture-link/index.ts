@@ -1,6 +1,7 @@
 // V12.9.6 - draft fixture linking, no official score mutations.
 // Secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, NEXON_OPEN_API_KEY.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { projectAdvancedSource } from '../_shared/advanced-stats.mjs';
 import { projectGoalkeepers } from '../_shared/yashin.mjs';
 import { projectTimelineSource } from '../_shared/match-timeline.mjs';
 const origins = new Set(['https://dit-fc-online-league.vercel.app']);
@@ -127,11 +128,14 @@ Deno.serve(async(req:Request)=>{
    players:(Array.isArray(p.player)?p.player:[]).slice(0,30).map((x:any)=>({sp_id:num(x.spId),sp_position:num(x.spPosition),sp_grade:num(x.spGrade),rating:num(x.status?.spRating),goals:num(x.status?.goal),assists:num(x.status?.assist)})).filter((x:any)=>x.sp_id!==null)
   });
   const sa=summarize(a),sb=summarize(b);
+  const advanced = detail.matchId===matchId && [a,b].every(side=>side.matchDetail?.matchEndType===0);
   if(sa.goals===null||sb.goals===null||!Number.isInteger(sa.goals)||!Number.isInteger(sb.goals)||sa.goals<0||sb.goals<0||sa.goals>99||sb.goals>99)return err(req,'넥슨에서 정상적인 경기 스코어를 확인할 수 없습니다.',422);
   // Prevent a matchId being assigned to any other fixture, including concurrent requests (DB UNIQUE).
   const {data:claimed,error:ce}=await db.from(table).select('fixture_num').eq('match_id',matchId).maybeSingle();if(ce)throw ce;
   if(claimed&&Number(claimed.fixture_num)!==fixtureNum)return err(req,'이 넥슨 경기는 다른 대진에 이미 연결되었습니다.',409);
-  const {error:writeError}=await db.from(table).upsert({season_id:4,fixture_num:fixtureNum,player_a:fixture.a,player_b:fixture.b,match_id:matchId,match_date:detail.matchDate||null,score_a:sa.goals,score_b:sb.goals,match_stats:{match_id:matchId,match_type:40,match_date:detail.matchDate||null,player_a:fixture.a,player_b:fixture.b,a:sa,b:sb},verified_by:ud.user.id,updated_at:new Date().toISOString()},{onConflict:'season_id,fixture_num'});
+  const {error:writeError}=await db.from(table).upsert({season_id:4,fixture_num:fixtureNum,player_a:fixture.a,player_b:fixture.b,match_id:matchId,match_date:detail.matchDate||null,score_a:sa.goals,score_b:sb.goals,match_stats:{match_id:matchId,match_type:40,match_date:detail.matchDate||null,player_a:fixture.a,player_b:fixture.b,
+    a:advanced?{...sa,advanced_source:projectAdvancedSource(a)}:sa,
+    b:advanced?{...sb,advanced_source:projectAdvancedSource(b)}:sb},verified_by:ud.user.id,updated_at:new Date().toISOString()},{onConflict:'season_id,fixture_num'});
   if(writeError){if(writeError.code==='23505')return err(req,'동일 경기 중복 연결입니다.',409);throw writeError;}
   return reply(req,{ok:true,fixture_num:fixtureNum,match_id:matchId,score_a:sa.goals,score_b:sb.goals,notice:'넥슨 매치 연결 완료. 승점·순위·시즌 결과는 변경하지 않았습니다.'});
  }catch(e){console.error('nexon-league-fixture-link',e instanceof Error?e.message:'unknown');return err(req,'서버 오류: 테이블/함수 설정 또는 로그를 확인해 주세요.',500);}

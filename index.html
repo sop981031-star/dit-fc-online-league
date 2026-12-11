@@ -1241,7 +1241,7 @@ body.v140-ready #v140Nav.v140-nav>button{min-width:0!important;max-width:100%;wh
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="DIT FC">
 <link rel="apple-touch-icon" href="./assets/dit-fc-192.png">
-<link rel="icon" type="image/png" sizes="192x192" href="./assets/dit-fc-192.png">
+<link rel="icon" href="./assets/dfl-v2-favicon.ico">
   <meta name="dit-fc-release" content="14.9.2-individual-rankings">
 
 <style id="v149ActualSharedPageLayout">
@@ -1334,7 +1334,13 @@ body.v140-league #v140Sub button{min-width:0!important;width:100%;min-height:42p
 }
 </style>
 <style>.v1304-pos,.v12941-pos{--class-logo-height:14px;--class-logo-width:24px}.v1304-pos{white-space:nowrap}@media(max-width:540px){.v1304-pos,.v12941-pos{--class-logo-height:12px;--class-logo-width:19px}}</style></head><body>
-<header><div class="head"><div class="brand"><div class="logo">DIT</div><div><h1>DIT FC ONLINE LEAGUE</h1><small>OFFICIAL LEAGUE PORTAL</small></div></div><div class="headright"><div class="v128-season-selector"><label for="v1271SeasonPicker" class="v128-label">시즌</label><select id="v1271SeasonPicker" class="field" aria-label="조회 시즌"><option value="live">시즌 3</option></select></div><span class="status" id="adminStatus">일반 모드</span><div class="v118-account-shell"><button type="button" class="v118-account-trigger" id="v118AccountTrigger" aria-expanded="false" aria-controls="v118AccountMenu">☰ <span id="v118AccountLabel">내 계정</span> ▾</button><div class="v118-account-menu v12823-account-menu" id="v118AccountMenu" hidden role="group" aria-label="계정 및 운영 메뉴">
+<header class="dfl-global-header"><div class="head"><a class="brand dfl-global-brand" href="#/home"><picture><source media="(max-width:767px)" srcset="./assets/dfl-v2-logo.webp"><img src="./assets/dfl-v2-header.webp" alt="DFL — The Football Experience"></picture></a><nav class="v140-nav" id="v140Nav" aria-label="DFL 주요 메뉴">
+ <button type="button" data-v140-main="home" aria-current="page">홈</button>
+ <button type="button" data-v140-main="league">리그</button>
+ <button type="button" data-v140-main="friendly">친선전</button>
+ <button type="button" data-v140-main="players">참가자</button>
+ <button type="button" data-v140-main="hall">명예의 전당</button>
+</nav><div class="headright"><button type="button" id="dflHeaderLogin">로그인</button><div class="v128-season-selector"><label for="v1271SeasonPicker" class="v128-label">시즌</label><select id="v1271SeasonPicker" class="field" aria-label="조회 시즌"><option value="live">시즌 3</option></select></div><span class="status" id="adminStatus">일반 모드</span><div class="v118-account-shell"><button type="button" class="v118-account-trigger" id="v118AccountTrigger" aria-expanded="false" aria-controls="v118AccountMenu"><span id="v118AccountLabel">운영진</span> ▾</button><div class="v118-account-menu v12823-account-menu" id="v118AccountMenu" hidden role="group" aria-label="계정 및 운영 메뉴">
 <div class="v12823-menu-top"><strong>계정 및 운영</strong></div>
 <button type="button" class="v141-admin-entry" id="v141AdminEntry" hidden>운영 관리 <span aria-hidden="true">↗</span></button>
 <section class="v12823-menu-block" aria-label="개인 계정 설정"><div class="v12823-menu-label">👤 개인 계정 설정</div>
@@ -1355,13 +1361,7 @@ body.v140-league #v140Sub button{min-width:0!important;width:100%;min-height:42p
 </div>
 <main class="wrap"><div class="hero"><div class="hero-main"><div class="eyebrow">OFFICIAL LEAGUE PORTAL · MULTI-SEASON</div><h2>DIT FC<br><em>ONLINE</em> LEAGUE</h2><div class="hero-lines"><i></i><i></i><i></i></div><p>리그 순위 · 매치 센터 · 챔피언스리그 · 유로파리그</p><div class="season" style="display:inline-block">2026.10.24 — 11.08 &nbsp; / &nbsp; 참가자 10명</div></div><div class="hero-corner"><span>THE ROAD TO THE TITLE</span><strong>SEASON 03</strong></div></div>
 <div class="v8-spotlight" aria-label="리그 경기 하이라이트"><div class="v8-feature"><div class="v8-feature-top"><span>★ FEATURED MATCH · 최근 완료 경기</span><span class="v8-livetag" id="v8MatchState">RESULT</span></div><div id="v8FeaturedMatch" class="v8-match"><div class="empty">경기 기록을 불러오는 중</div></div><div class="v8-feature-bottom" id="v8MatchCaption">DIT SEASON 03 · MATCH CENTER</div></div><div class="v8-info-grid"><div class="v8-info"><small>LEAGUE LEADER</small><b id="v8LeaderName">—</b><p id="v8LeaderDetail">실시간 순위 반영</p></div><div class="v8-info"><small>GOLDEN BOOT RACE</small><b id="v8GoldenName">—</b><p id="v8GoldenDetail">누적 득점 1위</p></div></div></div><div class="v128-hidden-status" aria-hidden="true"><strong id="v124SeasonToolbarTitle">SEASON 03</strong><small id="v124SeasonToolbarCaption">시즌 3 최종 기록</small></div>
-<nav class="v140-nav" id="v140Nav" aria-label="DIT FC 주요 메뉴">
- <button type="button" data-v140-main="home" aria-current="page"><span aria-hidden="true">⌂</span> 홈</button>
- <button type="button" data-v140-main="league"><span aria-hidden="true">🏆</span> 리그</button>
- <button type="button" data-v140-main="friendly"><span aria-hidden="true">⚔</span> 친선전</button>
- <button type="button" data-v140-main="players"><span aria-hidden="true">♙</span> 참가자</button>
- <button type="button" data-v140-main="hall"><span aria-hidden="true">🏛</span> 명예의 전당</button>
-</nav>
+
 <div class="v140-sub" id="v140Sub" hidden aria-label="현재 메뉴 세부 화면"></div>
 <div id="v14034SeasonHub" class="v14034-season-hub" hidden aria-label="공식 리그 시즌 선택">
  <div class="v14034-season-heading"><div><small>OFFICIAL LEAGUE</small><h2>시즌 기록</h2></div></div>
@@ -1899,6 +1899,19 @@ function renderScorers(){let totals={};DATA.teams.forEach(name=>totals[name]=0);
 function tableForMatches(matches){let o={};DATA.teams.forEach(n=>o[n]={name:n,mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});matches.forEach(m=>{if(!done(m)||!o[m.a]||!o[m.b])return;let a=o[m.a],b=o[m.b];a.mp++;b.mp++;a.gf+=m.sa;a.ga+=m.sb;b.gf+=m.sb;b.ga+=m.sa;if(m.sa>m.sb){a.w++;a.pts+=3;b.l++}else if(m.sa<m.sb){b.w++;b.pts+=3;a.l++}else{a.d++;b.d++;a.pts++;b.pts++}});return Object.values(o).map(t=>({...t,gd:t.gf-t.ga})).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf||a.name.localeCompare(b.name,'ko'))}
 function renderLiveDashboard(){let all=table(),prev=tableForMatches(state.matches.filter(m=>done(m)&&m.round<=(Math.max(0,...state.matches.filter(done).map(m=>m.round))-1)));let prevRanks={};prev.forEach((x,i)=>prevRanks[x.name]=i+1);let completed=state.matches.filter(done);let rows=all.slice(0,5).map((x,i)=>{let recent=completed.filter(m=>m.a===x.name||m.b===x.name).sort((a,b)=>b.num-a.num).slice(0,5).reverse();let form=recent.map(m=>{let score=m.a===x.name?[m.sa,m.sb]:[m.sb,m.sa];return score[0]>score[1]?'W':score[0]<score[1]?'L':'D'}).map(v=>`<span style="display:inline-block;padding:3px 5px;border-radius:4px;margin-right:3px;background:${v==='W'?'#31532d':v==='D'?'#51482a':'#512d35'}">${v}</span>`).join('')||'<span style="color:var(--muted)">—</span>';let movement=prevRanks[x.name]?prevRanks[x.name]-(i+1):0;return `<div class="minirow"><span><b>${i+1}.</b> ${nameWithCrest(x.name)} <small style="color:var(--muted)">${movement>0?'▲ '+movement:movement<0?'▼ '+Math.abs(movement):'—'}</small></span><span><b style="color:var(--lime)">${x.pts}점</b>　${form}</span></div>`}).join('');let next=state.matches.filter(m=>!done(m)).slice(0,3).map(m=>`<div class="minirow"><span>R${m.round} · ${esc(m.a)} vs ${esc(m.b)}</span><b>${m.a===m.b?'':'예정'}</b></div>`).join('')||'<div class="minirow">정규리그 모든 경기 완료</div>';document.getElementById('liveDashboard').innerHTML=`<div class="dashboardgrid"><div class="dashcard"><h4>🏆 TOP 5 · ${state.matches.every(done)?'FINAL TABLE':'TITLE RACE'}</h4>${rows}</div><div class="dashcard"><h4>⚡ ${state.matches.every(done)?'LEAGUE COMPLETE':'NEXT MATCHES'}</h4>${next}<p class="note">최근 5경기 폼: W 승리 · D 무승부 · L 패배. 순위 변동은 직전 라운드까지의 결과와 비교합니다.</p></div></div>`}
 /* V14.0.2 — Organize the existing permanent player profile without changing season data. */
+async function dflMountAdvanced(section,owner){
+ try{
+  const view=await import('./advanced-stats-ui.mjs');
+  if(!section.isConnected)return;
+  if(!document.getElementById('dflAdvancedStyle')){
+   const style=document.createElement('link');style.id='dflAdvancedStyle';style.rel='stylesheet';style.href='./advanced-stats-ui.css';document.head.append(style);
+  }
+  if(owner)view.squad(section,owner,window.dflReadAdvancedStats,dflPlayerMetadata);
+  else view.league(section,window.dflReadAdvancedStats,dflPlayerMetadata,owner=>{
+   const badge=document.createElement('span');badge.innerHTML=crest(owner);return badge;
+  });
+ }catch{section.textContent='시즌 누적 기록 UI를 불러오지 못했습니다.';}
+}
 function v1402ArrangeProfile(name){
  const root=document.getElementById('profileContent');if(!root)return;
  const hero=root.querySelector('.v9-profile-hero');
@@ -1912,11 +1925,12 @@ function v1402ArrangeProfile(name){
  const official=blocks.filter(el=>!el.matches('#v1294Squad,#v1305ProfileRivalry')&&el!==signature);
  const shell=document.createElement('div');shell.className='v1402-shell';
  const nav=document.createElement('div');nav.className='v1402-tabs';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','참가자 프로필 항목');
- const tabs=[['friendly','친선전'],['official','공식 리그'],['squad','선수단']];
+ const tabs=[['official','공식 리그'],['friendly','친선전'],['squad','선수단'],['career','커리어']];
  const panels={};
  for(const [key,label] of tabs){
    const b=document.createElement('button');b.type='button';b.className='v1402-tab';b.dataset.v1402Tab=key;b.textContent=label;
-   b.id='v1402-tab-'+key;b.setAttribute('role','tab');b.setAttribute('aria-controls','v1402-panel-'+key);nav.append(b);
+   b.id='v1402-tab-'+key;b.setAttribute('role','tab');b.setAttribute('aria-controls','v1402-panel-'+(key==='career'?'official':key));nav.append(b);
+   if(key==='career')continue;
    const p=document.createElement('section');p.className='v1402-panel';p.dataset.v1402Panel=key;p.id='v1402-panel-'+key;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby',b.id);panels[key]=p;
  }
  const heading=document.createElement('div');heading.className='v1402-tab-intro';heading.innerHTML='<strong>FRIENDLY RECORD</strong><span>시즌과 무관한 친선 경기 기록</span>';panels.friendly.append(heading);
@@ -1929,12 +1943,33 @@ function v1402ArrangeProfile(name){
  if(state.matches.length&&state.matches.every(done))overview?.remove();
  panels.official.append(legacy);
  const squadhead=document.createElement('div');squadhead.className='v1402-tab-intro';squadhead.innerHTML='<strong>MY SQUAD</strong><span>주력 선수 · 현재 저장된 FC 온라인 선수단</span>';panels.squad.append(squadhead);
- for(const x of [signature,squad])if(x)panels.squad.append(x);
+ if(squad){
+   const formation=document.createElement('details');formation.className='dfl-squad-formation';
+   const title=document.createElement('summary');title.textContent='선발 포메이션';formation.append(title,squad);
+   const lead=document.createElement('button');lead.type='button';lead.className='dfl-squad-lead';lead.textContent='주력 선수 ›';
+   lead.setAttribute('aria-expanded','false');
+   if(signature){
+    signature.hidden=true;
+    lead.onclick=()=>{signature.hidden=!signature.hidden;lead.setAttribute('aria-expanded',String(!signature.hidden));};
+    panels.squad.append(formation,lead,signature);
+   }else panels.squad.append(formation);
+ }else if(signature)panels.squad.append(signature);
  shell.append(nav,...Object.values(panels));
  if(hero)hero.insertAdjacentElement('afterend',shell);else root.prepend(shell);
  const open=key=>{
+   root.classList.toggle('dfl-profile-squad-active',key==='squad');
+   if(key==='squad'&&!panels.squad.querySelector('.dfl-advanced-slot')){
+     const section=document.createElement('section');section.className='dfl-advanced-slot';
+     panels.squad.append(section);dflMountAdvanced(section,name);
+   }
    for(const b of nav.querySelectorAll('button')){const active=b.dataset.v1402Tab===key;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;}
-   for(const p of Object.values(panels))p.hidden=p.dataset.v1402Panel!==key;
+   const shown=key==='career'?'official':key;
+   for(const p of Object.values(panels))p.hidden=p.dataset.v1402Panel!==shown;
+   panels.official.setAttribute('aria-labelledby','v1402-tab-'+(key==='career'?'career':'official'));
+   if(key==='career'||key==='official'){
+     const record=career.querySelector(`[data-view="${key==='career'?'career':'current'}"]`);
+     if(record?.getAttribute('aria-pressed')==='false')record.click();
+   }
  };
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-v1402-tab]');if(b)open(b.dataset.v1402Tab);});
  nav.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;const bs=[...nav.querySelectorAll('button')],current=bs.indexOf(document.activeElement);let next=e.key==='Home'?0:e.key==='End'?bs.length-1:(current+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;e.preventDefault();bs[next].focus();open(bs[next].dataset.v1402Tab);});
@@ -2452,8 +2487,9 @@ window.addEventListener('focus',()=>{if(cloudClient&&cloudReady)clubRefresh();})
  document.getElementById('v118More').addEventListener('click',()=>activate('rules'));
  document.querySelectorAll('[data-v118-standing]').forEach(btn=>btn.addEventListener('click',()=>{const scorer=btn.dataset.v118Standing==='scorers';document.getElementById('v118LeaguePane').hidden=scorer;document.getElementById('v118ScorersPane').hidden=!scorer;document.querySelectorAll('[data-v118-standing]').forEach(b=>b.classList.toggle('selected',b===btn));}));
  const initial=window.v115DrawHeader;
- if(typeof initial==='function')window.v115DrawHeader=function(){initial();document.getElementById('v118AccountLabel').textContent=v115Member?v115Member.player_name:(state.admin?'운영진':'로그인');};
- document.getElementById('v118AccountLabel').textContent=v115Member?.player_name||(state.admin?'운영진':'로그인');
+ if(typeof initial==='function')window.v115DrawHeader=function(){initial();document.getElementById('dflHeaderLogin').textContent=v115Member?.player_name||(state.admin?'관리자':'로그인');};
+ document.getElementById('v118AccountLabel').textContent='운영진';
+ document.getElementById('dflHeaderLogin').textContent=v115Member?.player_name||(state.admin?'관리자':'로그인');
 })();
 
 // V12.1.1: simple availability roster; no booking mutation; existing slots and season period stay intact.
@@ -6074,8 +6110,14 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   officialCache.set(key,entry);
   return entry;
  }
+ window.dflReadAdvancedStats=args=>readOfficial('advanced:'+JSON.stringify(args),'dfl_s4_advanced_stats',args).request;
  function invalidateAwards(){
   officialCache.delete('goals');officialCache.delete('ballon');
+  for(const key of officialCache.keys())if(key.startsWith('advanced:'))officialCache.delete(key);
+  {
+   const visible=document.querySelector('#v1402-panel-squad:not([hidden]) .dfl-advanced');
+   if(visible?.closest('.profileoverlay')?.style.display==='flex')visible.dispatchEvent(new Event('dfl-advanced-refresh'));
+  }
   homeAwardsAt=0;++homeAwardsVersion;
   ++awardRequest;awardRecords=null;awardError='';awardLoading=false;DFLYashin.invalidate();
  }
@@ -6637,12 +6679,20 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
  }
  function rankingsPanel(){
   const wrap=el('section','v1482-rankings');
-  const tabs=el('div','v118-subnav');
-  for(const [key,title] of [['teams','팀 순위'],['individual','개인 순위']]){
+  const tabs=el('div','v118-subnav dfl-rank-tabs');
+  const views=[['teams','팀 순위'],['advanced','선수 세부 기록'],['individual','개인 수상']];
+  for(const [key,title] of views){
    const button=createButton(title,()=>{rankingView=key;render()});
    button.className='v118-sub-btn';button.classList.toggle('selected',rankingView===key);button.setAttribute('aria-pressed',String(rankingView===key));tabs.append(button);
   }
   wrap.append(tabs);
+  if(rankingView==='advanced'){
+   wrap.classList.add('dfl-ranked-stats');
+   const heading=el('div','dfl-rank-heading');heading.append(el('p','','시즌 4 / 공식 경기'),el('h2','','리그 순위'));wrap.prepend(heading);
+   const card=el('section','dfl-advanced-slot');wrap.append(card);
+   queueMicrotask(()=>dflMountAdvanced(card));
+   return wrap;
+  }
   if(rankingView==='teams'){
    const card=el('div','panel s4-team-standings');
    const heading=el('div','ph');
@@ -6717,7 +6767,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
  function render(){
   const cupPreviewOpen=area.querySelector('.dfl-cup-preview')?.open??false;
   area.replaceChildren();document.body.classList.toggle('v144-active',!!season);
-  if(season){
+  if(season&&!(view==='standings'&&rankingView==='advanced')){
     const titles={overview:['SEASON 04 · LEAGUE HOME','리그 홈','시즌 4 정규리그 현황과 최근 경기를 확인하세요.','⚽'],standings:['SEASON STANDINGS','리그 순위','승점·득실차와 개인상 경쟁을 확인하세요.','🏅'],matches:['SEASON MATCH CENTER','일정·결과','미완료 경기와 완료된 공식 경기 기록입니다.','⚽'],cups:['SEASON CUP RECORDS','컵대회','','🏆'],operations:['SEASON 04 · OPERATIONS','공식 운영 관리','운영진 전용 · 정규리그 및 컵대회 진행','⚙']};
     const meta=titles[view]||titles.overview;
     const bar=el('div','section-titlebar v1491-shared-title');const copy=el('div');copy.append(el('small','',meta[0]),el('h2','',meta[1]));if(meta[2])copy.append(el('p','',meta[2]));bar.append(copy,el('div','section-icon',meta[3]));area.append(bar);
@@ -6847,7 +6897,12 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
  const parent=document.querySelector('main.wrap')||document.querySelector('main')||document.body;
  const bar=document.createElement('div');bar.className='v145-toolbar';bar.setAttribute('aria-label','앱 탐색');
  bar.innerHTML='<button type="button" id="v145Back" aria-label="이전 화면으로 돌아가기">← 뒤로가기</button><span class="v145-actions"><button type="button" id="v145Install" hidden>앱 설치</button></span>';
- const mainNav=document.getElementById('v140Nav');if(mainNav?.parentNode)mainNav.parentNode.insertBefore(bar,mainNav);else parent.prepend(bar);
+ parent.prepend(bar);
+ document.getElementById('dflHeaderLogin').addEventListener('click',event=>{
+  event.stopPropagation();
+  if(v115Member||state.admin)document.getElementById('v118AccountTrigger').click();
+  else document.getElementById('memberToggle').click();
+ });
  const back=document.getElementById('v145Back'),install=document.getElementById('v145Install');
  let restoring=false,lastBase={section:'home',tab:''},installPrompt=null,first=true;
  const path=()=>location.hash.startsWith('#/')?location.hash.slice(2):'';
@@ -7182,6 +7237,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
 </script>
 
 <link rel="stylesheet" href="/theme-v15.css">
+<link rel="stylesheet" href="/dfl-release-header.css">
 <link rel="stylesheet" href="/yashin.css">
 <link rel="stylesheet" href="/awards-ui.css">
 </body></html>

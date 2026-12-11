@@ -4,6 +4,7 @@
 // only for this cron-only function; never expose the secret in public GitHub/browser code.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { scanOfficial } from './official.mjs';
+import { projectAdvancedSource } from '../_shared/advanced-stats.mjs';
 import { projectGoalkeepers } from '../_shared/yashin.mjs';
 import { projectTimelineSource } from '../_shared/match-timeline.mjs';
 function secret(name:string){const value=Deno.env.get(name);if(!value)throw Error('Missing secret: '+name);return value;}
@@ -29,10 +30,13 @@ Deno.serve(async request=>{
  if(difference!==0)return respond({ok:false,error:'Forbidden'},403);
  const db=createClient(secret('SUPABASE_URL'),secret('SUPABASE_SERVICE_ROLE_KEY'),{auth:{persistSession:false,autoRefreshToken:false}});
  const body=await request.json().catch(()=>null);
- if(body?.mode==='yashin-backfill'){
+ if(body?.mode==='yashin-backfill' || body?.mode==='advanced-backfill'){
+  const targeted=body.mode==='advanced-backfill';
+  if(targeted&&(!Number.isSafeInteger(body.fixture_id)||body.fixture_id<1||!validMatchId(body.match_id)))return respond({ok:false,error:'Invalid backfill target'},400);
   // An explicit operations request, separate from both scheduled sync paths.
-  const {data:targets,error}=await db.rpc('dfl_s4_yashin_raw_targets');
-  if(error)return respond({ok:false,error:'Yashin target lookup failed'},500);
+  const {data:missing,error}=await db.rpc('dfl_s4_yashin_raw_targets');
+  if(error)return respond({ok:false,error:'Raw target lookup failed'},500);
+  const targets=targeted?missing.filter((t:any)=>Number(t.fixture_id)===body.fixture_id&&t.match_id===body.match_id):missing;
   const results=[];
   for(let offset=0;offset<Math.min(targets.length,24);offset+=4){
    const batch=await Promise.all(targets.slice(offset,offset+4).map(async (t:any)=>{
@@ -41,6 +45,9 @@ Deno.serve(async request=>{
      const raw=await api('/fconline/v1/match-detail?matchid='+encodeURIComponent(t.match_id));
      const a=raw.matchInfo?.find((side:any)=>side.ouid===t.ouid_a);
      const b=raw.matchInfo?.find((side:any)=>side.ouid===t.ouid_b);
+     if(targeted&&(raw.matchId!==t.match_id||raw.matchType!==40||raw.matchInfo?.length!==2||
+       a?.matchDetail?.matchEndType!==0||b?.matchDetail?.matchEndType!==0||a===b))
+       return {fixture_id:t.fixture_id,result:'verification_failed'};
      const {data:saved,error:write}=await db.rpc('dfl_s4_yashin_capture_raw',{
       p_fixture:t.fixture_id,p_match:t.match_id,p_raw:raw,p_a:projectGoalkeepers(a)??[],p_b:projectGoalkeepers(b)??[]
      });
@@ -62,7 +69,7 @@ Deno.serve(async request=>{
    if(error)throw error;
    job=claimed;
    if(!job)return respond({ok:true,state:'idle'});
-   const result=await scanOfficial(job,api,parseMatchDate,(side:any)=>({...summary(side),yashin_gks:projectGoalkeepers(side)}));
+   const result=await scanOfficial(job,api,parseMatchDate,(side:any)=>({...summary(side),yashin_gks:projectGoalkeepers(side),advanced_source:projectAdvancedSource(side)}));
    const {data:state,error:finish}=await db.rpc('dfl_s4_finish_sync',{
     p_fixture:job.fixture_id,p_lease:job.lease,p_candidates:result.candidates,p_scans:result.scans,p_match:null
    });
