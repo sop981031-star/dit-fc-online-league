@@ -61,7 +61,7 @@ html.dfl-v15 body :is(.grand-table,.grand-records) :is(th,td){padding:8px 4px!im
 }
 html.dfl-v15 body #v140Roster {display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0}
 html.dfl-v15 body #v140Roster .v140-person {display:flex!important;justify-content:space-between;align-items:center;min-height:52px;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important}
-#v140Roster .v141-roster-meta strong,#profileOverlay .v1402-tab-intro,#profileOverlay .profile-seasons[hidden],#profileOverlay .dfl-squad-formation summary,#profileOverlay .dfl-advanced [hidden]{display:none!important}
+#profileOverlay .v1402-tab-intro,#profileOverlay .profile-seasons[hidden],#profileOverlay .dfl-squad-formation summary,#profileOverlay .dfl-advanced [hidden]{display:none!important}
 #profileOverlay .v1402-friendly-summary {display:block}
 #profileOverlay .dfl-advanced-squad .dfl-section-head {display:flex;align-items:center;justify-content:space-between}
 #profileOverlay .dfl-advanced-squad .dfl-section-head .dfl-stat-tabs {width:auto;display:flex}
@@ -112,3 +112,18 @@ html.dfl-v15 body #v125HofGrid {grid-template-columns:repeat(2,minmax(0,1fr))!im
  #v143ArchiveGrid {grid-column:2}
 }
 @media(max-width:1023px){#v144Panel .xi-layout {grid-template-columns:minmax(0,1fr)}}
+html.dfl-v15 body::before {display:none!important}
+html.dfl-v15 body #v144Panel .dfl-league-progress {background-image:url(assets/season4-opening-desktop.webp)!important;background-size:100% auto!important;background-repeat:no-repeat!important;background-position:top!important}
+html.dfl-v15 body #v144Panel .dfl-league-progress::before,body.v12910-preseason .v12910-hero {display:none!important}
+#v141AdminOverlay .v141-admin-dialog {width:min(960px,100%);background:#0c1b31;display:grid;grid-template-columns:minmax(245px,1fr) minmax(0,1.6fr);gap:16px}
+#v141AdminOverlay .v141-admin-head {grid-column:1/-1;position:sticky;top:0;background:#0c1b31;z-index:2}
+#v141AdminGrid button,.grand-ops-detail button {display:block;min-height:44px;width:100%;text-align:left;background:#0c1b31;color:#f1f4f8;border:0;border-bottom:1px solid #293b52;border-radius:0;padding:10px}
+#v141AdminGrid h3 {color:#d8ba7c;font-size:13px}
+.grand-ops-detail :is(input,textarea,select) {width:100%;min-height:44px;background:#040b17;padding:8px;color:white;border:1px solid #344962}
+.grand-ops-detail [type=number] {width:45%}
+.grand-ops-detail[hidden] {display:none!important}
+@media(max-width:767px) {
+ #v141AdminOverlay .v141-admin-dialog {grid-template-columns:minmax(0,1fr)}
+ #v141AdminOverlay.in-detail #v141AdminGrid {display:none}
+ html.dfl-v15 body #v144Panel .dfl-league-progress {background-image:url(assets/season4-opening-mobile.webp)!important}
+}

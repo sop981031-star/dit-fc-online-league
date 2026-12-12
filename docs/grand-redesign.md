@@ -25,3 +25,8 @@ P2 3aff2c5. index.html, advanced-stats-ui.mjs, grand.css. 목록 단일 열, 프
 
 ## P4 · 미디어 및 수상
 P3 1ae5c95. index.html, grand.css, best-xi.js. 실제 XI 조회로 통일, 수상 배너와 엠블럼, 컵 단일 선택, 뉴스 분류 및 명예의 전당 변경. media_news_posts에 본문 열이 없어서 빈 본문은 생략한다. 다음 P5 운영 대상 검증. 운영 미반영.
+
+## P5 · 관리 화면과 LEVEL 3 후보
+P4 76c05eb. index.html, grand.css, operations.js, review/season-operations.sql. 관리자 화면 5개 그룹, 10개 메뉴. 현재 시즌과 미등록 준비본을 분리하고 복수 대상은 저장을 거절한다. 기존 v144_season_action을 재활용한다. 운영 DB에는 적용하지 않은 검토용 SQL이며 Preview에서는 관리자 변경을 차단한다.
+PGlite 격리 검증에서 기존 v144_season_action 정의와 모의 테이블로 권한 없는 호출, 중복 저장, 다른 시즌 접근 및 보관 잠금 확인. 8명 정규 28경기, 준결승 4, 결승 2, 슈퍼컵 1 및 보관 후 다음 준비 대상 6 확인.
+남은 범위는 실제 인증·RLS·시간차 경합, 시즌 5 이후 넥슨 자동 연동과 수상·결과 정정 호환성 및 P6. 자동 보도는 시즌 전환 전 대상 ID 검토 필요. 운영 미반영.

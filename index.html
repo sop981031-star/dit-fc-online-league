@@ -1676,7 +1676,7 @@ const DATA={"teams": ["최익재", "박성욱", "송석현", "정동빈", "박�
 let state={matches:DATA.matches.map(x=>({...x})),scorers:{},brackets:{},playerClubs:{},pin:DEFAULT_PIN,admin:false};
 try{const x=JSON.parse(localStorage.getItem(STORE)||'null');if(x){state={...state,...x,admin:false};state.matches=DATA.matches.map(m=>({...m,...((x.matches||[]).find(z=>z.num===m.num)||{})}))}}catch(e){}
 let cloudClient=null, cloudReady=false, cloudSaveTimer=null, cloudChannel=null, currentUser=null;
-try { if(window.DIT_SUPABASE_URL && window.DIT_SUPABASE_ANON_KEY && window.DIT_SUPABASE_URL.startsWith('https://')) cloudClient=window.supabase.createClient(window.DIT_SUPABASE_URL,window.DIT_SUPABASE_ANON_KEY); } catch(e) { console.error(e); }
+try { if(window.DIT_SUPABASE_URL && window.DIT_SUPABASE_ANON_KEY && window.DIT_SUPABASE_URL.startsWith('https://')) cloudClient=window.supabase.createClient(window.DIT_SUPABASE_URL,window.DIT_SUPABASE_ANON_KEY,{global:{fetch:window.fetch.bind(window)}}); } catch(e) { console.error(e); }
 function exportableState(){return {matches:state.matches.map(m=>({...m})),scorers:{...state.scorers},brackets:JSON.parse(JSON.stringify(state.brackets||{})),playerClubs:{...(state.playerClubs||{})}}}
 function persist(){const s={...state,admin:false};localStorage.setItem(STORE,JSON.stringify(s));render();toast();if(cloudClient&&cloudReady&&state.admin){clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(saveCloud,250)}}
 async function saveCloud(){if(!cloudClient||!cloudReady||!state.admin)return;const {error}=await cloudClient.from('league_state').upsert({id:1,payload:exportableState(),updated_at:new Date().toISOString()},{onConflict:'id'});if(error){console.error(error);alert('온라인 저장에 실패했어. 연결 설정과 관리자 권한을 확인해줘.\n'+error.message)}else{const t=document.getElementById('toast');if(t)t.textContent='온라인 저장 완료'}}
@@ -3346,6 +3346,7 @@ window.addEventListener('focus',()=>{if(cloudClient&&cloudReady)clubRefresh();})
   }
   return rounds.flatMap(r=>r.games);
  }
+ window.dflPlanFixtures=calculate;
  function render(matches,mode){
   const rows=Array.isArray(matches)?matches:[];
   const pending=rows.filter(m=>m.sa==null||m.sb==null),finished=rows.filter(m=>m.sa!=null&&m.sb!=null);
@@ -5245,87 +5246,8 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
 })();
 </script>
 
-<script>
-(function v141AdminPolish(){
- 'use strict';
- const entry=document.getElementById('v141AdminEntry'),overlay=document.getElementById('v141AdminOverlay'),grid=document.getElementById('v141AdminGrid'),close=document.getElementById('v141AdminClose'),account=document.getElementById('v118AccountMenu');
- if(!entry||!overlay||!grid||!close)return;
- const accountTrigger=document.getElementById('v118AccountTrigger');
- const groups=[
-   ['참가자 관리',[
-     ['계정 발급·삭제·비밀번호 초기화','memberManageOpen'],
-     ['넥슨 감독 연동','v1290Open'],
-   ]],
-   ['시즌 운영',[
-     ['시즌 4 공식 운영','v1491OpenSeasonOps','시즌 진행 · 정규리그 종료 · 컵대회 · 기록 보관'],
-     ['시즌 4 경기 관리','dflOpenSeasonMatches','점수 등록·수정 및 기록 연동'],
-     ['넥슨 매치 검색','v1291Open'],
-     ['시즌 3 기간 관리','v120AdminOpen'],
-     ['시즌 3 리그 종료·컵대회','v122OpsOpen'],
-     ['시즌 4 준비','v1272OpenDraft'],
-     ['시즌 4 준비 현황','v1274DraftCheck'],
-   ]],
-   ['기록 및 아카이브',[
-     ['과거 시즌 기록 백업·조회','v124OpenSeason'],
-   ]],
-   ['뉴스룸 및 방송',[
-     ['뉴스 관리','v143NewsManage','기사 작성 · 임시저장 · 발행'],
-     ['방송 · 다시보기 관리','v147ManageButton'],
-   ]],
- ];
- const sources=document.getElementById('v141AdminSources');
- for(const [id,tab] of [['v1491OpenSeasonOps','operations'],['dflOpenSeasonMatches','matches']]){
-   const link=document.createElement('button');link.type='button';link.id=id;
-   link.addEventListener('click',()=>{window.v143Navigate?.('league','season4');window.v148SelectTab?.(tab);});
-   sources.append(link);
- }
- const isOperator=()=>typeof state!=='undefined'&&state?.admin===true;
- function accessible(id){const node=document.getElementById(id);return !!node&&!node.hidden&&getComputedStyle(node).display!=='none';}
- function render(){
-   const allowed=isOperator();entry.hidden=!allowed;
-   if(!allowed){overlay.hidden=true;return;}
-   grid.replaceChildren();
-   for(const [label,items] of groups){
-     const section=document.createElement('section');section.className='v141-admin-group';
-     const heading=document.createElement('h3');heading.textContent=label;
-     const actions=document.createElement('div');actions.className='v141-admin-actions';
-     for(const [title,id,description] of items){
-       if(document.body.classList.contains('v144-active')&&['v1272OpenDraft','v1274DraftCheck'].includes(id))continue;
-       if(!accessible(id))continue;
-       const btn=document.createElement('button');btn.type='button';btn.dataset.v141AdminAction=id;
-       const name=document.createElement('strong');name.textContent=title;btn.append(name);
-       if(description){const sub=document.createElement('small');sub.textContent=description;btn.append(sub);}
-       actions.append(btn);
-     }
-     if(actions.childElementCount){section.append(heading,actions);grid.append(section);}
-   }
-   if(!grid.children.length){const msg=document.createElement('p');msg.className='v141-admin-help';msg.textContent='현재 사용할 수 있는 운영 도구가 없습니다.';grid.append(msg);}
- }
- const shut=()=>{overlay.hidden=true;accountTrigger.focus();};
- entry.addEventListener('click',()=>{render();if(entry.hidden)return;overlay.hidden=false;account.hidden=true;close.focus();});
- close.addEventListener('click',shut);
- overlay.addEventListener('click',e=>{if(e.target===overlay)shut();});
- grid.addEventListener('click',e=>{const target=e.target.closest('[data-v141-admin-action]');if(!target)return;
-   if(!isOperator()||!accessible(target.dataset.v141AdminAction)){render();return;}
-   const id=target.dataset.v141AdminAction;
-   overlay.hidden=true;
-   if(id==='v122OpsOpen')window.v143Navigate?.('league','tournament');
-   document.getElementById(id).click();
- });
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)shut();});
- // Existing UI changes authorization asynchronously. Reflect it without changing the actual permission model.
- const status=document.getElementById('adminStatus');if(status)new MutationObserver(render).observe(status,{childList:true,subtree:true,characterData:true});
- document.addEventListener('DOMContentLoaded',()=>{
-   const observer=new MutationObserver(()=>{if(!overlay.hidden)render();});
-   for(const [,items] of groups)for(const [,id] of items){
-     const original=document.getElementById(id);
-     if(original)observer.observe(original,{attributes:true,attributeFilter:['hidden','style','class']});
-   }
- });
- accountTrigger.addEventListener('click',()=>setTimeout(render,0));
- render();
-})();
-</script>
+<script src="./operations.js"></script>
+<script>installOperations(window.dflPlanFixtures);</script>
 
 <style>
 /* V14.2: compact portal and archived-career read-only presentation */
@@ -6072,13 +5994,15 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
  }
  async function manageResult(m,action,fields={}){
   if(!me())throw Error('관리자 로그인이 필요합니다.');
+  const {data:check,error:failure}=await publicClient().rpc('dfl_operations');
+  if(failure||check?.current?.season_id!==4||check.current.status!==season.status||!matches.some(row=>row.id===m.id))throw Error('시즌 또는 경기 대상 재확인 필요');
   const {error}=await publicClient().rpc('dfl_s4_manage_result',{
    p_fixture:m.id,p_expected:m.updated_at,p_action:action,...fields
   });
   if(error)throw Error(error.message||'경기 결과 처리 실패');
  }
  async function changeResult(m,action,fields,message){
-  if(busy||!me()||(message&&!confirm(message)))return;
+  if(busy||!me()||!confirm(season.season_name+' · '+m.phase+' · '+m.home+' vs '+m.away+'\n'+(message||'결과를 저장할까요?')))return;
   busy=true;
   try{
    await manageResult(m,action,fields);
