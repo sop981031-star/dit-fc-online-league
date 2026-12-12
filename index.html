@@ -6104,7 +6104,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    await loading;
    if(loading)return loading;
   }
-  if(!force&&Date.now()-loadedAt<15000)return {season,matches};
+  if(!force&&admin===me()&&Date.now()-loadedAt<15000)return {season,matches};
   const db=publicClient();if(!db){status.textContent='Supabase 연결을 확인해 주세요.';return null;}
   const request=(async()=>{
    try{

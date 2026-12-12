@@ -61,3 +61,8 @@ Chromium 모의 데이터로 320/390/412/768/960/1280의 탭 전환 좌표, 11�
 디자인 동결. index.html, operations.js에서 공식 경기 진입·시즌 4 결과 저장 전 미설치 dfl_operations 의존 제거. v144_seasons 단일 운영 시즌 확인 후 기존 서버 권한·시점 검증 유지.
 scripts/test-release-guards.mjs(모의 저장 차단·통산 중복), smart-match-sync 및 squad-lineup 테스트 통과. 읽기 전용 점검 시 19경기 연동, 119골, 야신 2명·발롱 10명·XI 12명 점수 대조.
 배포 보류. 별도 인증 테스트 환경에서 역할별 경기 변경·재집계·뉴스 발행 및 영상 재생 검증 필요. 공통 시즌 관리는 review/season-operations.sql 검토·검증 필요. 시즌 4 고정 조회·연동·보도 예약의 다음 시즌 대응 미완료. 운영 DB·예약·Production 변경 없음.
+
+## DFL 2.0 시즌 4 한정 배포 / 2.1 재개 지점
+- operations.js에서 다음 시즌 준비와 공통 RPC 경로 분리. 시즌 4 active/playoffs만 기존 관리 화면으로 연결. 과거 보관 목록은 v144_archives 읽기만 사용. index.html은 권한 변경 시 15초 캐시 재사용 방지.
+- 외부 요청 차단 Chromium 모의 검수. 390px active 및 1200px playoffs에서 경기 관리, advance/complete 요청 대상 4, 보관 목록, 시즌 변경 진입 차단 확인. 실제 역할별 인증·쓰기·변경 후 재집계, 뉴스 발행 및 보도 연계, 실영상 재생, 전체 통산·보관 원본 대조 미검증. 운영 반영 없음.
+- 2.1 재개(시즌 5 개막 전) — git show 309b517:operations.js 로 공통 운영 UI 원본 확인 후 이번 권한·시점 검사와 병합. review/season-operations.sql 유지, 운영 미적용. 격리 DB에서 운영진 권한, 동시 수정, 대진 확정, 개막·컵·종료 및 보관 불변성 검증 후 전환. index.html, best-xi.js, advanced-stats-ui.mjs, yashin.js, nexon-league-fixture-link 및 자동 연동·보도 예약의 시즌 4 고정값 점검. 예약 변경은 사전 별도 보고.
