@@ -168,6 +168,10 @@ body:has(#fixtures.active .match-focus[open]) :is(#v140Sub,#v14034SeasonHub) {di
 #fixtures .match-focus[open] {display:flex;flex-direction:column}
 .v130-shell>.match-return {display:block}
 .match-return:after {content:'매치 센터';display:block;font-size:24px;font-weight:700;color:var(--ink);margin:10px 0 14px}
+/* Completed fixtures already sit under a date heading. Keep only the replay badge while collapsed. */
+#fixtures details[data-v147-official][data-completed]:not([open]) .v130-match-head > span:first-child {visibility:hidden;font-size:0}
+#fixtures details[data-v147-official][data-completed]:not([open]) .v130-match-head > span:last-child {display:none}
+#fixtures details[data-v147-official][data-completed]:not([open]) .dfl-replay-indicator {visibility:visible;font-size:11px;margin-inline-start:0}
 .match-focus .v130-match-head {justify-content:center}
 .match-focus .v130-match-main {grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
 .match-focus .v130-score:after {content:'경기 종료';display:block;text-align:center;font:600 12px var(--sans);color:var(--accent);margin-top:8px}
