@@ -48,3 +48,7 @@ index.html, sports.css, theme-v15.css, grand.css. 시즌 선택·단일 제목·
 
 ## Revision B03 · B02 8c6f0f8
 index.html, grand.css, sports.css, theme-v15.css, best-xi.js, awards-ui.js, yashin.js. 개인상 배너 공통화, XI 공동 후보 복귀·PC 열, 경기장 자산 및 명예의 전당 진입 정리. 구형 모바일 마지막 열 숨김 제거. 390/960 모의 캡처, 수상 4종과 컵 3종, 명예 4시즌 전환, 순위표 복귀와 상세 셀·승점 표시 확인. 외부 선수 사진, 시즌 3 우승 확정 자료, 긴 공동 선두 대조 미완료. 다음 B04. 운영 미반영.
+
+## Revision B04 · B03 2478d81
+operations.js, index.html, dfl-release-header.css, grand.css, sports.css. 관리 메뉴와 선택 업무를 분리하고 PC에서 준비 현황을 먼저 조회한다. 모바일 목록 복귀와 미저장 취소, 운영진 해제 시 닫힘, 시즌 1~4 선택, 경기 상세 전환과 목록 복귀, 참가자 프로필 진입 확인. B02에 남았던 경기 상세 단독 표시와 프로필 헤더도 조정했다. 모의 검증 범위이며 관리자 RPC는 검토 SQL 전용으로 유지한다.
+재개 지점은 독립 인증·Storage·연동 환경 구성, 실제 사진·공동 후보·과거 확정 자료 대조, 시즌 5 이후 자동화 및 수상 처리다. 운영 미반영. B04 ID는 git log -1로 조회한다.

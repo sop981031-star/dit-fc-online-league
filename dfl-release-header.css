@@ -44,17 +44,10 @@
 #profileOverlay .dfl-advanced-slot{clear:both}
 #profileOverlay [data-v1402-panel="squad"]>.v1402-tab-intro{display:none}
 #profileOverlay .v1402-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
-html.dfl-v15 body #profileOverlay:has(.dfl-profile-squad-active){top:76px;align-items:flex-start;padding-top:0}
-html.dfl-v15 body #profileOverlay:has(.dfl-profile-squad-active) .profilebox{background:#040b17;border-radius:0;max-height:calc(100dvh - 76px)}
-html.dfl-v15 body #profileOverlay .dfl-profile-squad-active .v9-profile-hero{min-height:95px;padding:10px 0;background:#040b17;border:0;border-radius:0}
-html.dfl-v15 body #profileOverlay .dfl-profile-squad-active .v9-profile-hero .branding-badge.large{order:2;width:56px;height:56px;flex:0 0 56px;margin-left:auto}
-html.dfl-v15 body #profileOverlay .dfl-profile-squad-active .v9-profile-hero:after,
-html.dfl-v15 body #profileOverlay .dfl-profile-squad-active .v9-profile-watermark{display:none}
-html.dfl-v15 body #profileOverlay .dfl-profile-squad-active .v1402-tabs{background:#0c1b31!important;gap:0;padding:0}
-html.dfl-v15 body #profileOverlay .dfl-profile-squad-active .v1402-tab{border:0!important;border-radius:0!important;background:none!important;color:#9baabc!important;padding:3px}
-html.dfl-v15 body #profileOverlay .dfl-profile-squad-active .v1402-tab[aria-selected="true"]{color:#8dd1cb!important;text-decoration:underline;text-underline-offset:9px;text-decoration-thickness:2px}
+html.dfl-v15 body #profileOverlay{top:76px;align-items:flex-start;padding-top:0}
+html.dfl-v15 body #profileOverlay .profilebox{background:#040b17;border-radius:0;max-height:calc(100dvh - 76px)}
 html.dfl-v15 body #profileOverlay .dfl-profile-squad-active [data-v1402-panel="squad"]{background:#040b17!important;border:0!important}
 @media(max-width:767px){
- html.dfl-v15 body #profileOverlay:has(.dfl-profile-squad-active){top:96px;padding:0}
- html.dfl-v15 body #profileOverlay:has(.dfl-profile-squad-active) .profilebox{max-height:calc(100dvh - 96px)}
+ html.dfl-v15 body #profileOverlay{top:96px;padding:0}
+ html.dfl-v15 body #profileOverlay .profilebox{max-height:calc(100dvh - 96px)}
 }

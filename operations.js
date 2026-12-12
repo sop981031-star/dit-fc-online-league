@@ -30,6 +30,28 @@ function installOperations(planner) {
   detail.className='grand-ops-detail';
   detail.hidden=true;
   grid.after(detail);
+  const heading=byId('v141AdminTitle');
+  const head=heading.closest('.v141-admin-head');
+  const dialog=head.parentElement;
+  const desktop=window.matchMedia('(min-width:768px)');
+  const back=button('‹',()=>{
+    const focus=last;
+    if(reset()){grid.scrollTop=scroll;focus?.focus({preventScroll:true});}
+  });
+  back.setAttribute('aria-label','운영 관리 목록');
+  back.hidden=true;
+  head.prepend(back);
+  close.textContent='×';
+  close.setAttribute('aria-label','닫기');
+  function summary(pairs){
+    const list=element('dl');
+    for(const [key,value] of pairs){
+      const pair=element('div');
+      pair.append(element('dt',key),element('dd',value));
+      list.append(pair);
+    }
+    return list;
+  }
   let generation=0, dirty=false, busy=false, last, scroll=0;
   function allowed(id){
     if(!operator())return false;
@@ -44,6 +66,8 @@ function installOperations(planner) {
     detail.hidden=true;
     detail.replaceChildren();
     overlay.classList.remove('in-detail');
+    back.hidden=true;heading.textContent='운영 관리';
+    for(const item of grid.querySelectorAll('button'))item.removeAttribute('aria-current');
     return true;
   }
   function hide(){
@@ -67,20 +91,26 @@ function installOperations(planner) {
     const token=generation;
     const active=()=>token===generation&&operator()&&!overlay.hidden;
     last=source;
-    scroll=grid.parentElement.scrollTop;
+    scroll=grid.scrollTop;
+    source.setAttribute('aria-current','true');
+    heading.textContent=desktop.matches?'운영 관리':title;
+    back.hidden=false;
     overlay.classList.add('in-detail');
     detail.hidden=false;
-    const back=button('‹ 운영 관리',()=>{
-      if(reset()){grid.parentElement.scrollTop=scroll;last.focus({preventScroll:true});}
-    });
     const message=element('p','조회 중…');
     message.setAttribute('role','status');
-    detail.append(back,element('h3',title),message);
+    const caption=element('h3',title);
+    detail.append(caption,message);detail.scrollTop=0;dialog.scrollTop=0;
     back.focus();
     const reload=()=>open(id,title,source);
     try{
       const {current,next,past}=await request();
       if(!active())return;
+      for(const item of grid.querySelectorAll('[data-task]')){
+        const id=item.dataset.task;
+        const target=id==='draft'?next:['matches','season'].includes(id)?current:null;
+        item.dataset.season=target?.season_id?'시즌 '+target.season_id:'';
+      }
       message.textContent='';
       const submit=async (action,target,form,label)=>{
         if(busy||!active()||!confirm('시즌 '+target.season_id+' · '+label+' 작업을 실행할까요?'))return;
@@ -129,7 +159,9 @@ function installOperations(planner) {
         const read=()=>roster.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
         const draw=games=>plan.replaceChildren(...games.map(m=>element('li',m.round+'R · '+m.a+' vs '+m.b)));
         const locked=!!next.matches?.length;
-        detail.append(element('p','시즌 '+next.season_id+' · '+(next.revision==null?'미개설':'준비 중')+' · '+(next.participants?.length||0)+'명 · 확정 '+(next.matches?.length||0)+'경기'),name,roster);
+        const nameField=element('label','시즌 이름'),rosterField=element('label','참가자 명단');
+        nameField.append(name);rosterField.append(roster);
+        detail.append(element('h4','준비 현황'),summary([['시즌 '+next.season_id,next.revision==null?'미개설':'준비 중'],['참가자',(next.participants?.length||0)+'명'],['확정 대진',(next.matches?.length||0)+'경기']]),nameField,rosterField);
         name.disabled=roster.disabled=locked;
         const changed=()=>{dirty=true;plan.replaceChildren()};
         name.oninput=roster.oninput=changed;
@@ -151,12 +183,16 @@ function installOperations(planner) {
         detail.append(element('p','공식 등록 전'));
         if(id==='season'&&next.matches?.length)detail.append(action('prepare',next,'확정 명단·대진 가져오기'));
       }else{
-        detail.append(element('p',current.season_name+' · '+labels[current.status]+' · '+current.participants.length+'명'));
+        detail.append(summary([['시즌',current.season_name||'시즌 '+current.season_id],['운영 단계',labels[current.status]],['참가자',current.participants.length+'명']]));
         if(id==='season'){
+          detail.append(element('h4',current.status==='playoffs'?'컵대회':'정규리그'),button('공식 경기 관리',()=>open('matches','공식 경기 관리',source)));
+          if(current.season_id===4&&allowed('v1291Open'))detail.append(button('넥슨 매치 검색',()=>open('v1291Open','넥슨 매치 검색',source)));
+          if(allowed('v147ManageButton'))detail.append(button('방송·다시보기 관리',()=>launch('v147ManageButton')));
+          detail.append(element('h4','시즌 진행'));
           if(current.status==='upcoming')detail.append(action('start',current,'공식 개막'));
           if(current.status==='active')detail.append(action('advance',current,'정규리그 종료 및 준결승 확정'));
           if(current.status==='playoffs')detail.append(action('advance',current,'다음 컵 단계 생성'),action('complete',current,'시즌 종료 및 기록 보관'));
-          detail.append(button('공식 경기 관리',()=>open('matches','공식 경기 관리',source)));
+
         }else if(id==='v1291Open'){
           if(current.season_id===4)detail.append(button('넥슨 매치 검색',()=>launch(id)));
           else detail.append('해당 시즌 연동 검증 대기');
@@ -189,11 +225,15 @@ function installOperations(planner) {
         }
       }
     }catch(error){if(active())message.textContent='조회 실패 · '+error.message;}
-    if(active())detail.append(button('새로고침',reload));
+    if(active()){
+      const refresh=button('새로고침',reload);
+      refresh.className='ops-refresh';
+      caption.after(refresh);
+    }
   }
   function render(){
     entry.hidden=!operator();
-    if(entry.hidden){generation++;overlay.hidden=true;detail.replaceChildren();return;}
+    if(entry.hidden){generation++;overlay.hidden=true;dirty=false;detail.hidden=true;overlay.classList.remove('in-detail');back.hidden=true;heading.textContent='운영 관리';detail.replaceChildren();return;}
     grid.replaceChildren();
     for(const [title,items] of menu){
       const group=element('section');group.className='v141-admin-group';
@@ -201,12 +241,12 @@ function installOperations(planner) {
       for(const [name,id] of items){
         if(!allowed(id))continue;
         const item=button(name,()=>['matches','draft','season','past','v1291Open'].includes(id)?open(id,name,item):launch(id));
-        group.append(item);
+        item.dataset.task=id;group.append(item);
       }
       if(group.childElementCount>1)grid.append(group);
     }
   }
-  entry.onclick=()=>{render();if(!entry.hidden){overlay.hidden=false;byId('v118AccountMenu').hidden=true;close.focus();}};
+  entry.onclick=()=>{render();if(!entry.hidden){overlay.hidden=false;byId('v118AccountMenu').hidden=true;close.focus();if(desktop.matches)grid.querySelector('[data-task=draft]')?.click();}};
   close.onclick=hide;
   overlay.onclick=e=>{if(e.target===overlay)hide()};
   document.addEventListener('keydown',e=>{

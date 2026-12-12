@@ -1351,8 +1351,8 @@ body.v140-league #v140Sub[hidden]{display:none!important}
 </div>
 </div></div></div></header>
 <div class="v141-admin-overlay" id="v141AdminOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="v141AdminTitle">
- <div class="v141-admin-dialog"><div class="v141-admin-head"><div><h2 id="v141AdminTitle">운영 관리</h2></div><button type="button" class="v141-admin-close" id="v141AdminClose">닫기 ✕</button></div>
- <div class="v141-admin-grid" id="v141AdminGrid"></div>
+ <div class="ui ui-dialog ops-sheet"><div class="v141-admin-head"><div><h2 id="v141AdminTitle">운영 관리</h2></div><button type="button" class="ops-close" id="v141AdminClose">닫기 ✕</button></div>
+ <div class="ops-menu" id="v141AdminGrid"></div>
  </div>
 </div>
 <main class="wrap"><div class="hero"><div class="hero-main"><div class="eyebrow">OFFICIAL LEAGUE PORTAL · MULTI-SEASON</div><h2>DIT FC<br><em>ONLINE</em> LEAGUE</h2><div class="hero-lines"><i></i><i></i><i></i></div><p>리그 순위 · 매치 센터 · 챔피언스리그 · 유로파리그</p><div class="season" style="display:inline-block">2026.10.24 — 11.08 &nbsp; / &nbsp; 참가자 10명</div></div><div class="hero-corner"><span>THE ROAD TO THE TITLE</span><strong>SEASON 03</strong></div></div>
@@ -1540,7 +1540,7 @@ body.v140-league #v140Sub[hidden]{display:none!important}
   </div>
   <div id="dflHallLegacy" hidden></div>
 </section>
-<section id="rules" class="section"><div class="section-titlebar"><div><small>SEASON 03 · COMPETITION</small><h2>리그 운영 규정</h2></div><div class="section-icon">📋</div></div><div class="panel"><div class="ph"><h3>COMPETITION 리그 규정</h3><span class="pill">시즌 3</span></div><div class="rules" id="rulesList"></div></div></section><div class="v8-footerstripe">EST. 2026 · DIT FC ONLINE LEAGUE</div><div class="footer">DIT FC ONLINE LEAGUE · SEASON ARCHIVE</div></main><div id="v125PosterModal" class="v125-poster-modal" hidden role="dialog" aria-modal="true" aria-labelledby="v125PosterModalTitle"><div class="v125-poster-dialog"><div class="v125-poster-head"><strong id="v125PosterModalTitle">우승 기념 포스터</strong><div><a id="v125PosterDownload" class="btn" download="DIT-FC-S3-CHAMPION.webp" href="#">포스터 저장 ↓</a><button type="button" class="btn" id="v125PosterClose">닫기 ✕</button></div></div><img id="v125PosterFull" src="" alt="우승 기념 포스터 확대 보기"></div></div><div class="profileoverlay" id="profileOverlay" role="dialog" aria-modal="true"><div class="profilebox"><div class="profilehead"><div><div class="eyebrow">PLAYER PROFILE</div><h2 id="profileName" style="margin:5px 0 0"></h2></div><button class="btn" id="closeProfile">닫기 ✕</button></div><div id="profileContent"></div></div></div><div class="loginoverlay" id="adminLoginOverlay" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
+<section id="rules" class="section"><div class="section-titlebar"><div><small>SEASON 03 · COMPETITION</small><h2>리그 운영 규정</h2></div><div class="section-icon">📋</div></div><div class="panel"><div class="ph"><h3>COMPETITION 리그 규정</h3><span class="pill">시즌 3</span></div><div class="rules" id="rulesList"></div></div></section><div class="v8-footerstripe">EST. 2026 · DIT FC ONLINE LEAGUE</div><div class="footer">DIT FC ONLINE LEAGUE · SEASON ARCHIVE</div></main><div id="v125PosterModal" class="v125-poster-modal" hidden role="dialog" aria-modal="true" aria-labelledby="v125PosterModalTitle"><div class="v125-poster-dialog"><div class="v125-poster-head"><strong id="v125PosterModalTitle">우승 기념 포스터</strong><div><a id="v125PosterDownload" class="btn" download="DIT-FC-S3-CHAMPION.webp" href="#">포스터 저장 ↓</a><button type="button" class="btn" id="v125PosterClose">닫기 ✕</button></div></div><img id="v125PosterFull" src="" alt="우승 기념 포스터 확대 보기"></div></div><div class="profileoverlay" id="profileOverlay" role="dialog" aria-modal="true"><div class="profilebox"><div class="profile-return"><h2 id="profileName" hidden></h2><button id="closeProfile" aria-label="프로필 닫고 돌아가기">‹ 참가자 목록</button></div><div id="profileContent"></div></div></div><div class="loginoverlay" id="adminLoginOverlay" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
 <div class="loginbox">
 <div class="profilehead"><div><div class="eyebrow">ADMIN ACCESS</div><h2 id="adminLoginTitle" style="margin:5px 0 0">운영진 로그인</h2></div><button class="btn" id="adminLoginClose" type="button">닫기 ✕</button></div>
 <p class="note" style="margin-top:0">운영진 전용 아이디와 비밀번호를 입력해줘.</p>
@@ -1850,7 +1850,7 @@ function renderFixtures(){
  document.getElementById('pendingCount').textContent=pending.length;
  document.getElementById('doneCount').textContent=played.length;
  document.getElementById('matchViewLabel').textContent=matchView==='pending'?'예정된 날짜 없이 자유롭게 경기':'실제 경기일 기준 MATCH DAY';
- document.querySelectorAll('[data-match-view]').forEach(b=>{const active=b.dataset.matchView===matchView;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
+ document.querySelectorAll('.v10-match-tab[data-match-view]').forEach(b=>{const active=b.dataset.matchView===matchView;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
  const filtered=(matchView==='pending'?pending:played).filter(m=>(player==='all'||m.a===player||m.b===player)&&(!q||(m.a+' '+m.b).toLowerCase().includes(q)));
  document.getElementById('fixtureCount').textContent=filtered.length+' 경기';
  const box=document.getElementById('fixtureList');
@@ -2056,7 +2056,7 @@ function v118RenderRoster(){
 const legacyRenderHooks=[];
 function render(){const cap=document.getElementById('v124HomeRankCaption');if(cap)cap.textContent=state.matches.every(done)?'정규리그 최종 순위':'정규리그 현재 순위';let t=table(),played=state.matches.filter(done),goals=played.reduce((s,m)=>s+m.sa+m.sb,0);document.getElementById('total').textContent=state.matches.length;document.getElementById('played').textContent=played.length+' / '+state.matches.length;document.getElementById('progress').textContent=Math.round(played.length/state.matches.length*100)+'% 완료';document.getElementById('goals').textContent=goals;document.getElementById('leader').textContent=t[0]?.mp?t[0].name:'—';document.getElementById('leaderPts').textContent=(t[0]?.pts||0)+' 점';document.getElementById('homeTable').innerHTML=tabHTML(t.slice(0,8));renderLiveDashboard();document.getElementById('fullTable').innerHTML=tabHTML(t);document.getElementById('recent').innerHTML=played.length?[...played].sort((a,b)=>{let ta=completedDate(a)||'',tb=completedDate(b)||'';if(ta!==tb)return tb.localeCompare(ta);let ua=Date.parse(a.resultUpdatedAt||'')||0,ub=Date.parse(b.resultUpdatedAt||'')||0;return ub-ua||b.num-a.num}).slice(0,5).map(m=>fixture(m)).join(''):'<div class="empty">완료된 경기가 없습니다.</div>';document.getElementById('upcoming').innerHTML=state.matches.filter(m=>!done(m)).slice(0,4).map(m=>fixture(m)).join('')||'<div class="empty">모든 경기가 완료됐습니다.</div>';document.getElementById('qualification').innerHTML=t.slice(0,8).map((x,i)=>`<div class="gteam"><span>${i+1}. ${nameWithCrest(x.name)}</span><span class="${i<4?'zone':'zone uel'}">${i<4?'챔스':'유로파'}</span></div>`).join('');renderFixtures();renderTournament();renderScorers();v118RenderRoster();let locked=!!state.brackets.locked;document.getElementById('tournamentStatus').textContent=locked?(state.brackets?.supercup?.winner?'모든 컵대회 종료 · 결과 확정':'대진 확정 · 토너먼트 진행 중'):'대진 미리보기 · 미확정';document.getElementById('lockTournament').disabled=locked||played.length!==state.matches.length||!state.admin;document.getElementById('lockTournament').textContent=locked?'토너먼트 대진 확정됨':played.length!==state.matches.length?`리그 종료 대기 (${played.length}/45)`:state.admin?'최종 순위 확정 및 토너먼트 시작':'관리자 로그인 필요';document.getElementById('rulesList').innerHTML=DATA.rules.map(r=>`<div class="rule">${esc(r)}</div>`).join('');document.getElementById('adminStatus').textContent=state.admin?'ADMIN MODE':'일반 모드';document.getElementById('adminToggle').textContent=state.admin?'관리자 잠금':'관리자 로그인';if(typeof v115DrawHeader==='function')v115DrawHeader();clubUpdateAccess();if(!clubCanEdit())document.getElementById('clubOverlay').classList.remove('open');renderV8Spotlight();for(const hook of legacyRenderHooks)hook();}
 function activate(id){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));window.scrollTo?.({top:0,behavior:'instant'});}
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activate(b.dataset.tab));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>activate(b.dataset.go));const playerFilter=document.getElementById('matchPlayerFilter');DATA.teams.forEach(n=>playerFilter.add(new Option(n,n)));playerFilter.addEventListener('change',renderFixtures);document.getElementById('searchTeam').addEventListener('input',renderFixtures);document.querySelectorAll('[data-match-view]').forEach(b=>b.addEventListener('click',()=>{matchView=b.dataset.matchView;renderFixtures()}));
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activate(b.dataset.tab));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>activate(b.dataset.go));const playerFilter=document.getElementById('matchPlayerFilter');DATA.teams.forEach(n=>playerFilter.add(new Option(n,n)));playerFilter.addEventListener('change',renderFixtures);document.getElementById('searchTeam').addEventListener('input',renderFixtures);document.querySelectorAll('.v10-match-tab[data-match-view]').forEach(b=>b.addEventListener('click',()=>{matchView=b.dataset.matchView;renderFixtures()}));
 const adminLoginOverlay=document.getElementById('adminLoginOverlay');
 function closeAdminLogin(){adminLoginOverlay.style.display='none';document.getElementById('adminLoginError').style.display='none';document.getElementById('adminLoginForm').reset()}
 document.getElementById('adminLoginClose').onclick=closeAdminLogin;
@@ -4289,7 +4289,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
 .v1304-metric-row b{color:#eef4ff;font-variant-numeric:tabular-nums}
 .v1304-metric-track{height:7px;background:#26465b;border-radius:12px;overflow:hidden;display:flex;gap:2px}
 .v1304-metric-track i,.v1304-metric-track em{display:block;height:100%;font-style:normal}
-.v1304-metric-track i{background:#d8b46f}.v1304-metric-track em{background:#79aad0}
+.v1304-metric-track i{background:#e78279}.v1304-metric-track em{background:#79aad0}
 .v1304-reserves{border:1px solid #375572;background:#0c263e;border-radius:9px;padding:12px}
 .v1304-reserves>summary{cursor:pointer;color:#d7c08c;font-weight:800;font-size:12px}
 .v1304-reserve-lines{margin-top:10px;display:grid;gap:6px;color:#b6c8da;font-size:11px}
@@ -6217,7 +6217,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   const header=complete&&syncState?label+' · '+syncLabels[syncState]:label;
   const model={player_a:m.home,player_b:m.away,score_a:m.home_score,score_b:m.away_score};
   row.innerHTML=window.dflOfficialSummary({...model,match_date:sync?.played_at},header,replayAvailability.get(String(m.id))===true);
-  row.dataset.v147Official=String(m.id);
+  row.dataset.v147Official=String(m.id);if(complete)row.dataset.completed='true';
   const body=el('div','v130-match-body'),timeline=el('div','dfl-official-timeline');
   const content=el('div','',complete?'경기 상세 조회 중…':'아직 완료되지 않은 경기입니다.');
   body.append(timeline,content);row.append(body);
@@ -6966,6 +6966,31 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    if(el.closest('[data-v141-my-profile]')){setTimeout(()=>{const name=document.getElementById('profileName')?.textContent?.trim();if(name)setHash('#/players/profile/'+encode(name))},50);return;}
    if(el.closest('#closeProfile')&&parse().kind==='profile'){setTimeout(()=>{history.back()},0);return;}
  },false);
+ // Keep the selected card mounted so roster events and the replay cache survive the transition.
+ const positions=new WeakMap();
+ document.addEventListener('toggle',event=>{
+   const row=event.target;
+   if(!row.matches?.('#fixtures .v130-match-list > details.v130-match')||!row.isConnected)return;
+   if(row.dataset.completed!=='true'&&!row.querySelector('[data-v130-match-id]'))return;
+   const shell=row.closest('.v130-shell');if(!shell)return;
+   if(!row.open){
+     row.classList.remove('match-focus');
+     shell.querySelector(':scope > .match-return')?.remove();
+     if(positions.has(row)&&row.closest('.section.active')&&!restoring){
+       row.querySelector('summary').focus({preventScroll:true});
+       window.scrollTo({top:positions.get(row),behavior:'instant'});
+     }
+     positions.delete(row);return;
+   }
+   if(row.classList.contains('match-focus'))return;
+   positions.set(row,window.scrollY);
+   const back=document.createElement('button');back.type='button';back.className='match-return';
+   back.textContent=row.dataset.v147Official?'‹ 리그 · 일정·결과':'‹ 친선전 · 일정';
+   back.onclick=()=>{row.open=false};
+   shell.prepend(back);
+   row.classList.add('match-focus');
+   if(row.closest('.section.active')){window.scrollTo({top:0,behavior:'instant'});back.focus({preventScroll:true});}
+ },true);
  // Other profile-opening paths and friendly match-detail toggles, including the legacy roster.
  const overlay=document.getElementById('profileOverlay');
  if(overlay){new MutationObserver(()=>{
