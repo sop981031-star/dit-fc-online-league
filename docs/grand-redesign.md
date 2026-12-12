@@ -42,3 +42,6 @@ P5 a5c9b59. index.html에서 요약 경기의 관리 작업을 제거하고 gran
 
 ## Revision B01 · fa3e520 기준
 dev/grand-redesign-revision. 헤더의 구형 5등분·글꼴 축소 선택자를 분리하고 공통 UI 규격 추가. 320/390/768/960/1280px 캡처 검수, 390px 메뉴 15px, 960px 메뉴 16px. 다음 B02. 운영 미반영.
+
+## Revision B02 · B01 f1b4a32
+index.html, sports.css, theme-v15.css, grand.css. 시즌 선택·단일 제목·리그 홈 2열·팀 순위·경기 필터·홈 기사·참가자 행 재구성. 모의 390/960 캡처 대조, 5개 폭 가로 넘침 없음. 프로필의 기존 팝업 구조, 경기 상세 전용 화면과 실제 이미지·데이터 대조는 미완료. 다음 B03. 운영 미반영.

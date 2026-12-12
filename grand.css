@@ -46,14 +46,12 @@ html.dfl-v15 body :is(.grand-table,.grand-records) :is(th,td){padding:8px 4px!im
 .grand-table tbody tr:nth-child(odd) td:last-child {color:var(--gold);font-weight:700}
 .grand-table button img{width:22px;height:22px;vertical-align:middle}
 .grand-award-link {display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;min-height:60px}
-#v144Panel .dfl-league-progress {background:url(assets/season4-opening-desktop.webp) center top/100% auto no-repeat!important;padding-top:32%!important}
 @media(min-width:768px){
  #v143NewsHome {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
  #v143NewsHome>.v143-heading,#dflHomeNewsList {grid-column:1/-1}
  #dflHomeNewsList:not([hidden]) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:767px){
- #v144Panel .dfl-league-progress {background-image:url(assets/season4-opening-mobile.webp)!important;padding-top:47%!important}
  .grand-table tr>*:is(:nth-child(7),:nth-child(8),:nth-child(10)){display:none}
  html.dfl-v15 body .grand-table :is(th,td){padding:4px 2px!important;font-size:12px}
  .grand-records {grid-template-columns:minmax(0,1fr)}
@@ -113,7 +111,6 @@ html.dfl-v15 body #v125HofGrid {grid-template-columns:repeat(2,minmax(0,1fr))!im
 }
 @media(max-width:1023px){#v144Panel .xi-layout {grid-template-columns:minmax(0,1fr)}}
 html.dfl-v15 body::before {display:none!important}
-html.dfl-v15 body #v144Panel .dfl-league-progress {background-image:url(assets/season4-opening-desktop.webp)!important;background-size:100% auto!important;background-repeat:no-repeat!important;background-position:top!important}
 html.dfl-v15 body #v144Panel .dfl-league-progress::before,body.v12910-preseason .v12910-hero {display:none!important}
 #v141AdminOverlay .v141-admin-dialog {width:min(960px,100%);background:#0c1b31;display:grid;grid-template-columns:minmax(245px,1fr) minmax(0,1.6fr);gap:16px}
 #v141AdminOverlay .v141-admin-head {grid-column:1/-1;position:sticky;top:0;background:#0c1b31;z-index:2}
@@ -125,7 +122,6 @@ html.dfl-v15 body #v144Panel .dfl-league-progress::before,body.v12910-preseason 
 @media(max-width:767px) {
  #v141AdminOverlay .v141-admin-dialog {grid-template-columns:minmax(0,1fr)}
  #v141AdminOverlay.in-detail #v141AdminGrid {display:none}
- html.dfl-v15 body #v144Panel .dfl-league-progress {background-image:url(assets/season4-opening-mobile.webp)!important}
 }
 
 html.dfl-v15 body #v14034SeasonHub :is(.v14034-season-heading,.v14034-season-num,small) {display:none!important}
@@ -142,8 +138,3 @@ html.dfl-v15 body #profileOverlay #profileContent .v9-profile-hero .branding-bad
 html.dfl-v15 body #profileOverlay #profileContent .v9-profile-hero small {display:none!important}
 html.dfl-v15 body #grandResults .v130-match .v130-match-head {display:flex!important}
 html.dfl-v15 body #v144Panel .grand-table tbody td:last-child:not([colspan]) {color:#d8ba7c!important}
-html.dfl-v15 body #v144Panel .dfl-league-progress {background-position:center!important}
-html.dfl-v15 body #v144Panel .dfl-league-progress .dfl-progress-counts {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;background:#040b17de}
-html.dfl-v15 body #v144Panel .dfl-progress-counts .v144-kpi {min-width:0;padding:8px 2px!important;text-align:center;border:0!important;background:none!important}
-html.dfl-v15 body #v144Panel .dfl-progress-counts dd {margin:0;font-size:clamp(14px,4vw,20px)!important}
-html.dfl-v15 body #v143NewsStage .dfl-news-media img {height:clamp(200px,36vh,440px);object-fit:contain}

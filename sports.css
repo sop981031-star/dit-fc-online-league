@@ -1,0 +1,91 @@
+.ui[hidden],.ui-tabs [hidden],.v144-note:empty {display:none}
+#v14034SeasonHub {margin:0;position:relative;z-index:2;height:50px}
+#leagueYear {position:absolute;right:0;top:0;cursor:pointer;font-size:14px}
+#leagueYear option,.fixture-filters option {background:var(--surface);color:white}
+#v140Sub {margin:0;background:var(--surface);font-size:clamp(12px,3.45vw,15px)}
+#v140Sub button {padding-inline:3px;min-width:0}
+.sport-title {font:700 clamp(22px,5vw,26px)/1.3 var(--sans);margin:0;min-height:56px;display:flex;align-items:center;letter-spacing:-.04em}
+#v144Panel .sport-title {padding-right:90px}
+.season-poster {display:grid;grid-template-columns:1fr auto;align-self:start;background:var(--surface);gap:9px 0;padding-bottom:12px}
+.season-poster img {grid-column:1/-1;width:100%;aspect-ratio:2.7;object-fit:cover;object-position:center 49%}
+.season-poster :is(b,small) {padding-left:12px}
+.season-poster strong,.season-poster small:last-child {justify-self:end;padding-right:12px}
+.season-poster strong {color:var(--accent)}
+.season-poster small {color:var(--subtle)}
+.season-poster progress {grid-column:1/-1;margin:0 12px;width:calc(100% - 24px);height:5px;appearance:none}
+.season-poster progress::-webkit-progress-bar {background:#26354d}
+.season-poster progress::-webkit-progress-value {background:var(--accent)}
+.ui-tabs {background:var(--surface)}
+.ui-tabs button {font-size:clamp(12px,3.4vw,15px);padding-inline:5px}
+.promotion-key {display:flex;gap:24px;padding:14px 0;color:var(--subtle);font-size:12px}
+.promotion-key span {border-left:3px solid #638fef;padding-left:6px}
+.promotion-key span+span {border-color:#dc8533}
+.rank-grid table {background:transparent}
+.rank-grid .rank-name {display:flex;align-items:center;text-align:left;gap:6px;padding:0;overflow-wrap:anywhere}
+.rank-grid tr[hidden] {display:none}
+#v140People .club-search {background:var(--surface);width:100%;border:1px solid var(--rule);padding:10px 14px;margin-bottom:10px;border-radius:6px}
+.club-person,.club-ident,.club-meta {display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-width:0;overflow-wrap:anywhere}
+.club-person {min-height:60px;cursor:pointer}
+.club-meta {justify-content:space-between}
+.club-meta small,.club-person em {color:var(--subtle);font-style:normal}
+.club-person .branding-badge,.club-person img {width:32px;height:32px}
+.fixture-bar {display:grid;grid-template-columns:auto 1fr;gap:4px;margin:0}
+.fixture-bar .ui-tabs {background:none;border:0}
+.fixture-filters {width:auto;flex-wrap:nowrap;justify-content:flex-end;min-width:0;gap:2px}
+.fixture-filters label {position:absolute;clip-path:inset(50%);width:1px;height:1px}
+.fixture-filters select {width:clamp(65px,17vw,128px);flex:none;min-width:0;border:0;background:none;color:var(--subtle);font-size:12px;padding:0;height:44px}
+.v130-shell>.v130-tools>.ui-tabs {width:100%}
+.v130-shell>.v12910-btn {display:block;margin:14px 0 0 auto}
+.v130-shell .grand-date {color:var(--accent);margin-top:20px}
+#v143NewsStage .dfl-news-hero {position:relative;border:none;border-radius:0;background:var(--canvas)}
+#v143NewsStage .dfl-news-media {display:block}
+#v143NewsStage :is(.v143-arrow,.dfl-news-dots,.dfl-news-counter) {display:none}
+#v143NewsStage .dfl-news-copy {position:absolute;inset:auto 0 0;padding:72px 16px 18px;background:linear-gradient(transparent,#040b17)}
+#v143NewsStage .dfl-news-copy h3 {font-size:21px;line-height:1.35}
+#v143NewsStage .dfl-news-copy small {display:none}
+#grandResults .v130-match:not([open]) summary {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px}
+#grandResults .v130-match:not([open]) .v130-match-head span:first-child {display:none}
+#grandResults .v130-match-head {font-size:11px;color:var(--subtle)}
+#grandResults .v130-match-main {min-width:0}
+#grandResults .v130-score {font-size:18px}
+#grandResults .v130-team-name {font-size:12px}
+@media(min-width:768px){
+ .dfl-league-overview {display:grid;grid-template-columns:1.2fr 1fr;gap:0 24px}
+ .season-poster {grid-row:span 2}
+ .dfl-league-overview #dflHomeAwards {grid-column:1/-1}
+ #dflHomeNewsList .dfl-news-row {display:flex;flex-direction:column;align-items:start}
+ #dflHomeNewsList .dfl-news-row img {width:100%;height:auto;aspect-ratio:2.35;object-fit:cover}
+}
+#v143NewsStage .dfl-news-media img {width:100%;height:auto;aspect-ratio:1.5;object-fit:cover;object-position:center 24%}
+.v149-season4 #v14034SeasonHub {height:0}
+#leagueYear {top:6px;background:none;border:0;color:var(--ink)}
+#v144Panel .sport-content {min-width:0}
+.v130-match[open]>summary .v130-match-foot {display:none}
+.v130-match[open]>summary .v130-match-main {min-height:108px}
+.v130-match[open]>summary .branding-badge {width:52px;height:52px}
+.v130-match[open]>summary .v130-score {font-size:36px}
+.v130-match[open]>summary .v130-team {justify-content:center}
+.v130-match:not([open]) .v130-match-main .v130-score {font-size:18px;color:var(--ink)}
+.v130-shell .v130-match-list {gap:0}
+#v140Portal #v143NewsHome .v143-heading {margin:0}
+#v140Portal .dfl-news-row img {object-position:center 24%}
+#v140Portal .dfl-news-row {border:0;border-radius:0}
+#profileContent .v9-profile-hero .v9-profile-meta {display:none}
+#profileContent .v9-profile-hero .v9-profile-copy {display:flex;flex-direction:column;justify-content:center}
+#profileContent .v9-profile-copy h3 {order:2}
+#profileContent .v9-profile-copy p {order:1}
+#profileContent .v9-profile-watermark {right:0;width:40%;object-fit:contain}
+@media(min-width:768px){
+ .dfl-league-overview {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+ .season-poster img {aspect-ratio:2.1}
+ #v143NewsStage .dfl-news-media img {aspect-ratio:1.32}
+}
+.grand-award-link>div {flex:1;display:grid;grid-template-columns:1fr auto;align-items:center}
+.grand-award-link strong {color:var(--accent);font-size:12px}
+.grand-award-link .note {grid-column:2;grid-row:1/span 2;text-align:right;max-width:130px}
+.grand-award-link p:not(.note) {grid-column:1;font-size:14px}
+.dfl-league-overview .dfl-top-three li {padding-block:8px}
+.dfl-top-three li small {margin-left:12px}
+.dfl-league-overview .dfl-league-recent {min-width:0}
+#v144Panel .grand-date {color:var(--accent)}
+#v144Panel .dfl-league-overview .dfl-league-recent .v144-games {display:block}
