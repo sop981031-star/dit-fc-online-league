@@ -14,7 +14,7 @@ html.dfl-v15 body::before{
 .dfl-v15 .head{min-height:64px;max-width:1200px;margin:auto}
 .dfl-v15 :is(.wrap,main){max-width:1200px;margin-inline:auto;min-width:0}
 .dfl-v15 .section,.dfl-v15 :is(#v144Panel,.v148-panel,.v148-dashboard,.v1482-spotlight,.v1482-rankings){min-width:0;max-width:100%}
-.dfl-v15 body :is(#v140Portal,#v140People,#v144Panel,#v14034SeasonHub,#fixtures,#standings,#tournament,#halloffame,#profileContent,#v143NewsArchive,.modal,main) :is(.panel,.v144-card,.v140-card,.v8-info,.v143-news-home,.v1482-cup-section,.v1231-bracket-panel,.v1402-panel,.v6-profile-block,.v140-roster-card,.v140-match,.game,.v143-archive-card,.v144-game,.v144-stat,.v1231-summary,.v144-kpi,.tablewrap,.v144-hero,.v143-editor-dialog,.v147-live-card){
+.dfl-v15 body :is(#v140Portal,#v140People,#v144Panel,#v14034SeasonHub,#fixtures,#standings,#tournament,#halloffame,#profileContent,#v143NewsArchive,.modal,main) :is(.panel,.v144-card,.v140-card,.v8-info,.v143-news-home,.v1482-cup-section,.v1231-bracket-panel,.v1402-panel:not(.career-active),.v6-profile-block,.v140-roster-card,.v140-match,.game,.v143-archive-card,.v144-game,.v144-stat,.v1231-summary,.v144-kpi,.tablewrap,.v144-hero,.v143-editor-dialog,.v147-live-card){
  background:var(--panel)!important;color:var(--txt)!important;border:1px solid var(--line)!important;border-radius:8px!important;box-shadow:none!important;
 }
 .dfl-v15 body :is(.panel,.v144-card,.v140-card,.v8-info,.v143-heading,.v140-heading,.v141-simple-header,.v14034-head,.v14034-headcopy,.v1402-panel,.v144-wrap,.v144-stat,.v1231-summary,.v6-profile-block) :is(h2,h3,h4,b,strong,label,.team,.ph,.v140-kicker){color:var(--txt)!important}

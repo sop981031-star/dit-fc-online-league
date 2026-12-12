@@ -185,12 +185,10 @@ body::after{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;bac
 .v9-champion-photo{height:95px;width:100%;object-fit:contain;filter:drop-shadow(0 9px 12px #000b);mix-blend-mode:screen}
 .v9-cup-credit{display:block;color:#8197b6;font-size:9px;margin:12px 0 7px;line-height:1.5}
 .v9-profile-hero{--team-color:#597fa6;min-height:265px;position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:120px minmax(0,1fr);gap:25px;align-items:center;padding:37px 36px;border-radius:20px;border:1px solid color-mix(in srgb,var(--team-color),white 42%);background:linear-gradient(115deg,#081527 2%,color-mix(in srgb,var(--team-color),#14233f 52%) 65%,#061325);box-shadow:0 22px 45px #0007}
-.v9-profile-hero:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(130deg,transparent 0 40px,#ffffff09 41px 42px,transparent 43px 100px),radial-gradient(circle at 86% 25%,#ffffff1c,transparent 47%);z-index:-1}
-.v9-profile-hero:after{content:'03';position:absolute;font-weight:1000;font-size:175px;right:15px;bottom:-50px;color:#ffffff0b;z-index:-1}
 .v9-profile-watermark{position:absolute;width:310px;height:310px;right:5%;top:-33px;object-fit:contain;opacity:.23;filter:grayscale(.25) drop-shadow(0 5px 30px #0008);z-index:-1}
 .v9-profile-hero .branding-badge.large{width:115px;height:115px;border-radius:26px;border:2px solid #f7dda4;background:linear-gradient(135deg,#ffffff29,#041328bb);box-shadow:0 0 40px #0a0b165e,0 0 0 8px #ffffff0b}
 .v9-profile-hero .branding-badge.large img{padding:9px}
-.v9-profile-copy{min-width:0;z-index:1}.v9-profile-copy small{letter-spacing:2.1px;color:#f8d69d;font-size:10px;font-weight:850}.v9-profile-copy h3{font-size:clamp(28px,3.4vw,46px);font-weight:1000;letter-spacing:-1.2px;color:#fff;margin:12px 0 5px;text-shadow:0 3px 16px #0009}.v9-profile-copy p{font-size:14px;color:#e2eefa;font-weight:700;margin:0}.v9-profile-copy .v6-rank-chip{margin-top:17px}
+.v9-profile-copy{min-width:0;z-index:1}.v9-profile-copy small{letter-spacing:2.1px;color:#f8d69d;font-size:10px;font-weight:850}.v9-profile-copy h3{font-size:clamp(28px,3.4vw,46px);font-weight:1000;letter-spacing:-1.2px;color:#fff;margin:12px 0 5px;text-shadow:0 3px 16px #0009}.v9-profile-copy p{font-size:14px;color:#e2eefa;font-weight:700;margin:0}
 .v9-profile-meta{color:#ceddf1;font-size:10px;letter-spacing:1.6px;margin-top:9px;display:block}
 @media(max-width:760px){#tournament .two>div{padding:10px}.v9-profile-hero{grid-template-columns:75px minmax(0,1fr);gap:15px;min-height:205px;padding:23px 17px}.v9-profile-hero .branding-badge.large{width:75px;height:75px;border-radius:18px}.v9-profile-watermark{width:210px;height:210px;right:-45px;top:0}.v9-profile-copy h3{font-size:26px}.v9-cup-showcase{min-height:152px}.v9-trophy{height:137px;width:120px}.v9-cup-copy{max-width:68%}}
 .cup-photo-fallback{display:grid;place-items:center;font-size:72px;color:#edcd86;min-height:125px}.v9-cup-showcase .cup-photo-fallback{position:absolute;right:25px;bottom:8px;font-size:90px} .v9-trophy{object-position:center 40%;border-radius:10px} .v9-champion-photo{height:130px;max-width:130px;object-fit:cover;object-position:center 42%;border-radius:9px}
@@ -222,7 +220,6 @@ body::after{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;bac
 /* Player profile still uses the selected club crest as a dramatic watermark. */
 .v9-profile-hero{background:linear-gradient(108deg,#071223 3%,color-mix(in srgb,var(--team-color),#10213e 58%) 68%,#061225);min-height:275px}
 .v9-profile-watermark{width:370px;height:370px;right:-10px;top:-45px;opacity:.20;filter:drop-shadow(0 12px 22px #0009)}
-.v9-profile-hero:before{background:radial-gradient(ellipse at 75% 22%,#ffffff1a,transparent 50%),repeating-linear-gradient(125deg,transparent 0 50px,#ffffff0b 51px 52px,transparent 53px 92px)}
 @media(max-width:760px){#tournament .two>div{padding:11px}.v9-cup-showcase{height:177px;min-height:177px;padding:18px}.v9-official-mark{width:175px;height:175px;right:-27px;top:1px}.v9-cup-showcase.uel .v9-official-mark{width:150px;height:170px;right:-9px}.v9-cup-showcase .v9-cup-copy{max-width:76%}.v9-profile-watermark{width:240px;height:240px;right:-30px;top:0}}
 
 /* v10 MATCH CENTER · date-based match days */
@@ -5449,51 +5446,73 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    }
    function paintMedals(rows=hasSeason3?[pastSeason()]:[]){
      const counts=medalCounts(rows);
-     for(const [el,text,count] of [[badge,'🏆 통산 우승',counts.champion],[silver,'통산 준우승',counts.runnerUp]]){
+     for(const [el,text,count] of [[badge,'통산 우승',counts.champion],[silver,'통산 준우승',counts.runnerUp]]){
        if(!el)continue;
        el.hidden=count===0;el.textContent=count?text+' '+count+'회':'';
      }
    }
    function renderCareer(rows){
-     const card=node('article','v142-career-card');
-     card.append(node('h3','','🏆 커리어 기록'));
-     const totals=node('div','v6-profile-metrics dfl-career-totals');
-     const counts=medalCounts(rows);
-     const cups=rows.reduce((n,row)=>n+row.honours.filter(award=>award.competition!=='regular'&&award.result==='champion').length,0);
-     totals.append(summary('정식 리그 참가',rows.length+'시즌'),summary('컵대회 우승',cups+'회'),
-       summary('통산 우승',counts.champion+'회'),summary('통산 준우승',counts.runnerUp+'회'));
-     card.append(totals);
-     for(const row of rows){
-       const item=node('section','dfl-career-row'), head=node('div','v142-career-head');
-       head.append(node('strong','','SEASON '+String(row.id).padStart(2,'0')));
-       head.append(node('b','',row.record?row.record.rank+'위 · 승점 '+row.record.pts:(row.status==='upcoming'?'준비 중':'진행 중')));
-       item.append(head);
-       if(row.record){
-         const r=row.record,gd=r.gf-r.ga;
-         item.append(node('p','note',r.w+'승 '+r.d+'무 '+r.l+'패 · 득점 '+r.gf+' · 득실차 '+(gd>0?'+':'')+gd));
-       }
-       const awards=node('div','dfl-career-awards');
-       for(const award of row.honours){
-         const label=award.result==='champion'?'🏆 '+award.title+' 우승':award.title+' 준우승';
-         const link=node(award.index==null?'span':'button','v125-award-link',label+(award.index==null?'':' · 포스터 ↗'));
-         if(award.index!=null){link.type='button';link.dataset.v125Poster=award.index;}
-         awards.append(link);
-       }
-       if(row.id===4&&row.status==='completed'){
-         const individual=node('div','dfl-career-awards dfl-yashin-compact');
-         item.append(individual);DFLYashin.summary(individual,'career',name);
-       }
-       if(awards.childElementCount)item.append(awards);
-       card.append(item);
+     const card=node('article','career-book');
+     const played=DFLLegacy.seasons.filter(s=>s.participants.includes(name));
+     const wins=played.filter(s=>s.champion===name);
+     function line(parent,title,value){
+       const row=node('div','career-line');
+       row.append(node('span','',title),node('b','',value));parent.append(row);
+       return row;
      }
-     if(!rows.length)card.append(node('p','note','공식 리그 참가 기록이 없습니다.'));
-     body.replaceChildren(card);
-     const history=DFLLegacy.renderCareer(name);
-     if(history)body.append(history);
-     DFLBestXI.history(name,card.appendChild(node('section','dfl-career-player-awards')));
+     if(wins.length){
+       const latest=wins[0],poster=node('button','legacy-feature'),copy=node('span'),img=node('img');
+       poster.type='button';poster.dataset.dflLegacyPoster=latest.id;
+       img.src=DFLLegacy.poster(latest.id);img.alt=latest.title+' 우승 포스터';
+       copy.append(node('small','','THE LEGACY'),node('strong','',wins.length===2?'대회 2연패':'제'+latest.id+'회 대회 우승'),
+         node('span','',wins.length===2?'제1 · 2회 대회 우승':latest.title));
+       poster.append(copy,img);card.append(poster);
+     }
+     const seasons=node('section'),awards=node('section');
+     seasons.append(node('h3','','시즌별 커리어'));
+     for(const row of rows){
+       const title='시즌 '+row.id;
+       const entry=line(seasons,title,row.status==='upcoming'?'준비 중':'정규리그 참가');
+       if(row.record){
+         const r=row.record;
+         const detail=node('details','career-record');
+         const toggle=node('summary');toggle.append(...entry.childNodes);
+         detail.append(toggle,node('p','',r.rank+'위 · 승점 '+r.pts+' · '+r.w+'승 '+r.d+'무 '+r.l+'패 · 득점 '+r.gf+' · 득실차 '+(r.gf-r.ga)));
+         entry.replaceWith(detail);
+       }
+       for(const award of row.honours){
+         const item=line(awards,title+' '+award.title,award.result==='champion'?'우승':'준우승');
+         if(award.index!=null){
+           const link=node('button','career-poster','우승 ↗');link.type='button';link.dataset.v125Poster=award.index;
+           link.setAttribute('aria-label',title+' '+award.title+' 우승 포스터 보기');item.lastChild.replaceWith(link);
+         }
+       }
+     }
+     for(const season of played){
+       const title='제'+season.id+'회 대회';
+       const rank=season.standings?.find(r=>r.name===name)?.rank;
+       const place=season.finals?.indexOf(name);
+       const result=season.champion===name?'우승':season.runnerUp===name?'준우승':rank?rank+'위':place>=0?'파이널 '+(place+1)+'위':'참가';
+       const row=line(seasons,title,result);
+       if(season.champion===name){
+         const poster=node('button','career-poster','우승');poster.type='button';poster.dataset.dflLegacyPoster=season.id;
+         poster.setAttribute('aria-label',title+' 우승 포스터 보기');row.lastChild.replaceWith(poster);
+       }
+       if(season.topScorer?.name===name)line(awards,title+' 득점왕',season.topScorer.goals+'골 · 소급 인정');
+     }
+     if(!played.length&&!rows.length)seasons.append(node('p','','참가 기록이 없습니다.'));
+     card.append(seasons);
+     awards.prepend(node('h3','','수상 이력'));
+     if(rows.some(r=>r.id===4&&r.status==='completed')){
+       const yashin=node('div','dfl-yashin-compact');awards.append(yashin);DFLYashin.summary(yashin,'career',name);
+     }
+     const xi=node('section','dfl-career-player-awards');awards.append(xi);
+     card.append(awards);body.replaceChildren(card);
+     DFLBestXI.history(name,xi);
    }
    async function draw(){
      const n=++ticket;picker.hidden=selected==='career';
+     root.closest('[data-v1402-panel]')?.classList.toggle('career-active',selected==='career');
      const active=()=>root.isConnected&&n===ticket;
      for(const b of bar.children)b.setAttribute('aria-pressed',String(b.dataset.view===selected));
      body.replaceChildren(node('p','note','공식 기록을 불러오는 중…'));
@@ -6750,8 +6769,8 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   const cupPreviewOpen=area.querySelector('.dfl-cup-preview')?.open??false;
   area.replaceChildren();document.body.classList.toggle('v144-active',!!season);
   if(season){
-   const title={overview:'시즌 4 정규리그',standings:rankingView==='advanced'?'리그 순위':'정규리그 순위',matches:'일정·결과',cups:'컵대회',operations:'공식 운영 관리'};
-   const feature=view==='cups'||view==='standings'&&rankingView==='individual';
+   const title={overview:'시즌 4 정규리그',standings:'정규리그 순위',matches:'일정·결과',cups:'컵대회',operations:'공식 운영 관리'};
+   const feature=view==='cups';
    if(!feature)area.append(el('h2','sport-title',title[view]||title.overview));
   }
   status.textContent=season?'':'시즌 4 공식 운영 데이터를 확인해 주세요.';

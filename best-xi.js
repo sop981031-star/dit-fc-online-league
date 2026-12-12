@@ -17,10 +17,11 @@ window.DFLBestXI = (() => {
   }
   const value = n => Number(n).toFixed(2);
   function photo(id) {
-    const pic = node('span','xi-photo','♙');
+    const pic = node('span','xi-photo');
     const img = new Image(); img.alt=''; img.loading='lazy';
     img.src=cdn+'playersAction/p'+id+'.png';
-    img.onerror=()=>{img.onerror=()=>img.remove();img.src=cdn+'players/p'+id+'.png';};
+    const sources=[...new Set([id,Number(id)%1000000])].map(key=>cdn+'players/p'+key+'.png');
+    img.onerror=()=>{if(sources.length)img.src=sources.shift();else pic.textContent='—';};
     pic.append(img);return pic;
   }
   function nameOf(p) {
@@ -39,31 +40,38 @@ window.DFLBestXI = (() => {
     el.append(dl);return el;
   }
   function render(data,box) {
-    const heading=DFLAwardsUI.heading('Team of the Season','정규리그 · 공식 컵대회 · 4-3-3');
-    const status={live:'실시간 후보',final:'최종 확정',pending:'최종 확정 대기'}[data.status];
-    if(status)heading.querySelector('p').append(node('strong','xi-status',status));
-    const grid=node('div','xi-layout'),pitch=node('div','xi-pitch'),aside=node('aside','xi-aside');
-    const occupied = new Set(data.players.map(p => p.slot+':'+p.ordinal)).size;
-    const tieLabel = data.status==='final'?'공동 수상':'공동 후보';
-    let tieList;
-    const asideInfo=()=>{aside.replaceChildren(node('h3','','선정 현황'),node('strong','xi-count',occupied+' / 11자리 · '+data.players.length+'명'),node('p','','평균 평점 + 0.05 × 공식 경기 출전 수'),node('p','','참가자별 정규리그 예정 경기의 50% 이상 출전'),node('p','','점수·평균 평점·출전 수가 모두 같으면 공동 수상'));if(tieList)aside.prepend(tieList);};
-    asideInfo();
+    const heading=node('div','tots-heading');
+    const status={live:'실시간 후보',final:'최종 확정',pending:'최종 확정 대기'}[data.status]||'';
+    const grid=node('div','tots-layout'),pitch=node('div','tots-pitch'),aside=node('aside','tots-aside');
+    const occupied=new Set(data.players.map(p=>p.slot+':'+p.ordinal)).size;
+    heading.append(node('small','','시즌 4　/　베스트 XI'),node('h2','','Team of the Season'),
+      node('p','',['4-3-3',status,occupied+'자리 / '+data.players.length+'명'].filter(Boolean).join('　·　')));
     const ties=data.players.filter(p=>p.joint);
-    if(ties.length){
-      const list=node('section','grand-ties');
-      list.append(node('h3','',tieLabel));
-      for(const p of ties){
-        const line=node('div','grand-owner');
-        line.append(photo(p.cards[0]),node('span','',nameOf(p)),node('b','',value(p.score)));
-        list.append(line);
+    function asideInfo(){
+      aside.replaceChildren();
+      if(ties.length){
+        const list=node('section','tots-ties');
+        const positions={LW:'왼쪽 윙',RW:'오른쪽 윙',ST:'스트라이커',MF:'미드필더',LB:'왼쪽 풀백',CB:'센터백',RB:'오른쪽 풀백',GK:'골키퍼'};
+        const title=node('h3','',data.status==='final'?'공동 수상':'공동 후보');
+        title.append(node('small','',[...new Set(ties.map(p=>positions[p.slot]||p.slot))].join(' · ')));
+        list.append(title);
+        for(const p of ties){
+          const line=node('button','tots-candidate'),copy=node('span');
+          line.type='button';line.onclick=()=>open(p,p.slot,line);
+          copy.append(node('b','',nameOf(p)),node('small','',p.owner));
+          line.append(photo(p.cards[0]),copy,node('strong','',value(p.score)));list.append(line);
+        }
+        aside.append(list);
       }
-
-      tieList=list;aside.prepend(list);
+      aside.append(node('h3','','선정 기준'),node('p','','평가 점수 = 평균 평점 + 공식 경기 출전 수 × 0.05'),
+       node('p','','정규리그 · 공식 컵대회 합산'),node('p','','참가자별 정규리그 예정 경기의 50% 이상 출전'),
+       node('p','','점수·평균 평점·출전 수가 모두 같으면 공동 수상'));
     }
+    asideInfo();
     function open(p,slot,button) {
-      if(matchMedia('(min-width:1024px)').matches) {
+      if(matchMedia('(min-width:768px)').matches) {
         const info=detail(p,slot);info.tabIndex=-1;
-        const close=node('button','','상세 닫기');close.onclick=()=>{asideInfo();button.focus();};
+        const close=node('button','','상세 닫기');close.onclick=()=>{asideInfo();(button.isConnected?button:aside.querySelector('button'))?.focus();};
         aside.replaceChildren(info,close);info.focus();return;
       }
       const dlg=node('dialog','xi-sheet');dlg.setAttribute('aria-label','선수 평가 상세');
@@ -74,36 +82,25 @@ window.DFLBestXI = (() => {
     }
     const used={};
     for(const slots of rows) {
-      const row=node('div','xi-row');pitch.append(row);
+      const row=node('div','tots-row');pitch.append(row);
+      row.style.setProperty('--positions',slots.length);
       for(const slot of slots){
         used[slot]=(used[slot]||0)+1;
-        const selected=data.players.filter(s=>s.slot===slot&&s.ordinal===used[slot]);
-        const stack=node('div','xi-slot');
-        row.append(stack);
-        if(!selected.length){
-          const empty=node('div','xi-card xi-empty');
-          empty.append(node('strong','xi-pos',slot),node('span','','미선정'));
-          stack.append(empty);
-        }
-        for(const p of selected) {
-          const card=node('button','xi-card');
-          card.append(node('strong','xi-pos',slot));
-          if(p.joint)card.append(node('small','xi-tie',tieLabel+' '+p.rank+'위'));
-          const id=p.cards[0];card.type='button';card.onclick=()=>open(p,slot,card);
-          const badge=node('span','xi-class');badge.innerHTML=classBadge(id);
-          badge.append(document.createTextNode((cardClass(id)?.className||'클래스 '+Math.floor(id/1000000))+(p.cards.length>1?' +'+(p.cards.length-1):'')));
-          card.append(photo(id),node('b','',nameOf(p)),badge,node('small','',p.owner),node('strong','xi-score',value(p.score)));
-          stack.append(card);
-        }
+        // The server's first candidate represents this slot. Every tied candidate remains in the list.
+        const p=data.players.find(s=>s.slot===slot&&s.ordinal===used[slot]);
+        if(!p){row.append(node('span','tots-vacancy',slot+' · 미선정'));continue;}
+        const card=node('button','tots-player');card.type='button';card.onclick=()=>open(p,slot,card);
+        card.append(photo(p.cards[0]),node('b','',nameOf(p)),node('strong','',slot+'  '+value(p.score)),node('small','',p.owner));
+        row.append(card);
       }
     }
     grid.append(pitch,aside);box.replaceChildren(heading);
-    if(data.checked_at)box.append(node('p','xi-note','미리보기 집계 기준 · '+new Date(data.checked_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST'));
+    if(data.checked_at)aside.append(node('p','xi-note','집계 기준 · '+new Date(data.checked_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST'));
     if(!data.players.length)box.append(node('p','xi-note',data.status==='pending'?'시즌 결산 기록을 기다리고 있습니다.':'현재 출전 조건을 충족해 선정된 선수가 없습니다.'));
     box.append(grid);
   }
   function panel(){
-    const box=node('section','xi-panel dfl-awards-panel');box.setAttribute('aria-live','polite');
+    const box=node('section','tots');box.setAttribute('aria-live','polite');
     async function refresh(){
       box.replaceChildren(node('p','','베스트 XI 조회 중…'));
       try {const data=await read();if(data.players.length)await signatureLoadCatalog();if(box.isConnected)render(data,box);}

@@ -72,9 +72,9 @@
 #v140Portal .dfl-news-row {border:0;border-radius:0}
 #profileContent .v9-profile-hero .v9-profile-meta {display:none}
 #profileContent .v9-profile-hero .v9-profile-copy {display:flex;flex-direction:column;justify-content:center}
-#profileContent .v9-profile-copy h3 {order:2}
-#profileContent .v9-profile-copy p {order:1}
-#profileContent .v9-profile-watermark {right:0;width:40%;object-fit:contain}
+#profileContent .v9-profile-copy h3 {order:2;margin:4px 0 0;line-height:1.25}
+#profileContent .v9-profile-copy p {order:1;color:var(--subtle);font-weight:400}
+#profileContent .v9-profile-watermark {right:0;top:50%;transform:translateY(-50%);width:40%;height:auto;object-fit:contain}
 @media(min-width:768px){
  .dfl-league-overview {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
  .season-poster img {aspect-ratio:2.1}
@@ -89,8 +89,7 @@
 .dfl-league-overview .dfl-league-recent {min-width:0}
 #v144Panel .grand-date {color:var(--accent)}
 #v144Panel .dfl-league-overview .dfl-league-recent .v144-games {display:block}
-body.v149-season4:has(.prize-tabs,.v1491-cup-shell) #v14034SeasonHub {display:none}
-.dfl-individual-awards>.dfl-rank-tabs {display:none}
+body.v149-season4:has(.v1491-cup-shell) #v14034SeasonHub {display:none}
 .dfl-individual-awards .prize-tabs {margin-bottom:0}
 .honour-title h2 {font:normal 30px/1.35 Georgia,serif;margin:14px 0}
 .hall-tabs {margin-bottom:20px}
@@ -122,15 +121,6 @@ body.v149-season4:has(.prize-tabs,.v1491-cup-shell) #v14034SeasonHub {display:no
  .prize-banner {--photo:132px;--portrait:116px;--offset:52px;--baseline:220px;background-image:url(assets/dfl_award_pc.webp)}
  .prize-banner .dfl-awards-leader-row {min-height:116px}
 }
-.xi-card .xi-photo {order:-1}
-.xi-card .xi-pos {font-size:11px;color:var(--accent)}
-.xi-card .xi-class {font-size:10px}
-.xi-card .xi-class img {max-height:14px;max-width:32px}
-.xi-card .xi-score {color:var(--accent)}
-.xi-panel.dfl-awards-panel {padding:0;background:none;border:none}
-.xi-panel .dfl-awards-heading {padding-top:24px}
-.xi-panel .xi-layout {align-items:start}
-.grand-ties .xi-photo {width:44px;height:44px}
 #v144Hall {padding:16px 0}
 #v144Hall h4 {margin:0;font-size:20px}
 @media(max-width:680px){
@@ -168,7 +158,7 @@ body.v149-season4:has(.prize-tabs,.v1491-cup-shell) #v14034SeasonHub {display:no
  .ops-sheet .ops-menu {border:0}
 }
 #profileOverlay {background:var(--canvas)}
-#profileOverlay .profilebox {border:none;box-shadow:none;width:min(100%,1100px);margin:auto;align-self:flex-start}
+#profileOverlay .profilebox {border:none;box-shadow:none;width:min(100%,1100px);margin:0 auto;align-self:flex-start}
 .profile-return button,.match-return {background:none;color:var(--subtle);border:0;min-height:44px;padding:0 2px;font-size:14px;text-align:left;cursor:pointer}
 #profileContent .v9-profile-hero {background:var(--surface);border:0;border-radius:8px;padding:16px}
 #fixtures:has(.match-focus[open]) :is(.sport-title,.fixture-bar,.v130-tools,.v130-shell>.v12910-btn,.grand-date,.v147-match-section>h5),
@@ -184,3 +174,64 @@ body:has(#fixtures.active .match-focus[open]) :is(#v140Sub,#v14034SeasonHub) {di
 .match-focus .dfl-official-timeline:not(:empty):before {content:'득점 기록';display:block;font-weight:700;margin:14px 0}
 .match-focus .grand-tabs {background:var(--surface)}
 .match-focus .v1304-metrics:before {content:'팀 기록 비교';font-size:18px;font-weight:700}
+
+/* The rank switch stays in place while only its contents change. */
+#v144Panel .prize-tabs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+#v144Panel .prize-tabs button {border-radius:0;min-width:0;font-weight:600;box-shadow:none;position:relative}
+.prize-tabs button[aria-pressed=true]::after {content:"";position:absolute;bottom:0;left:20%;right:20%;height:2px;background:var(--accent)}
+#profileContent .dfl-career-medals {order:3}
+#profileContent .dfl-career-medals span {font-size:14px;color:var(--accent);background:none;border:none;padding:0}
+#profileContent .dfl-career-medals .dfl-career-silver {color:var(--subtle)}
+#profileContent .career-active {border:0;background:transparent;padding:0}
+.career-book {display:grid;gap:24px;grid-template-columns:minmax(0,1fr);background:var(--canvas)}
+.career-book h3 {font:700 21px/1.4 var(--sans);margin:0 0 8px}
+.career-book .legacy-feature {display:grid;grid-template-columns:minmax(0,1fr) 32%;align-items:center;background:#151f2c;padding:18px;border:0;border-radius:4px;text-align:left;color:var(--ink);width:100%}
+.legacy-feature img {width:100%;filter:grayscale(100%);display:block}
+.legacy-feature>span {display:grid;gap:12px;font-size:15px}
+.legacy-feature small {font-size:13px;color:var(--subtle);font-weight:700}
+.legacy-feature strong {font-size:23px}
+.career-line,.career-record summary {display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;border-bottom:1px solid var(--rule);font-size:15px}
+.career-record summary {cursor:pointer}
+.career-record summary::-webkit-details-marker {display:none}
+.career-record p {font-size:13px;color:var(--subtle)}
+.career-poster {border:none;background:none;color:inherit;font:700 15px var(--sans);min-height:44px;padding:0}
+.career-book section:has(>h3:first-child+.dfl-career-player-awards:empty:last-child) {display:none}
+@media(min-width:768px){
+ .career-book {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .career-book .legacy-feature {grid-column:1/-1;grid-template-columns:1fr 110px}
+}
+.tots {background:linear-gradient(#15161baa,#10141df5 65%),radial-gradient(ellipse at center top,transparent,#251c18),url(assets/dfl_league_pc.webp) center top/auto 68% no-repeat,#12151c;container-type:inline-size}
+.tots-heading {text-align:center;padding:18px 0 12px}
+.tots-heading small,.tots-player strong,.tots-candidate strong,.tots-ties h3 small {color:var(--accent);font-weight:700}
+.tots-heading h2 {font:normal clamp(25px,9.5cqw,48px)/1.15 Georgia,serif;letter-spacing:-.03em;margin:8px 0 12px}
+.tots-heading p {margin:0;color:#c4c9d1;font-size:clamp(11px,3.4cqw,15px)}
+.tots-layout {display:grid;grid-template-columns:minmax(0,1fr)}
+.tots-pitch {display:grid;gap:7px;padding:6px 3px 16px}
+.tots-row {display:grid;grid-template-columns:repeat(var(--positions),minmax(0,1fr));align-items:start;gap:2px}
+.tots button {font-family:var(--sans);color:var(--ink);border:0;background:none;padding:0;cursor:pointer}
+.tots .tots-player {display:grid;justify-items:center;align-content:start;gap:2px;min-width:0;font-size:clamp(12px,3.85cqw,17px);line-height:1.25;text-align:center}
+.tots-player b {word-break:keep-all;overflow-wrap:anywhere;max-width:100%}
+.tots-row:nth-child(3) b {display:grid;align-items:center;min-height:2.5em;font-size:.88em}
+.tots-player strong {white-space:pre;font-size:.9em}
+.tots-player small,.tots-candidate small {display:block;color:#b1bac7;font-size:.82em;overflow-wrap:anywhere}
+.tots .xi-photo {width:100%;max-width:94px;height:clamp(60px,19cqw,86px);display:grid;place-items:center;position:relative;background:none}
+.tots .xi-photo img {position:absolute;width:100%;height:100%;object-fit:contain;object-position:bottom;background:none}
+.tots-vacancy {place-self:center;min-height:82px;display:grid;align-items:center;font-size:12px;color:var(--subtle)}
+.tots-aside {background:var(--canvas);padding:16px;min-width:0}
+.tots-aside h3 {display:flex;justify-content:space-between;gap:8px;font-size:17px;margin:0 0 12px}
+.tots-aside p {margin:4px 0;font-size:13px;color:#b4bfcc}
+.tots-ties {padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--rule)}
+.tots-ties .tots-candidate {display:grid;align-items:center;grid-template-columns:48px 1fr auto;text-align:left;width:100%;gap:8px;font-size:14px;overflow-wrap:anywhere}
+.tots-candidate .xi-photo {height:48px}
+@media(min-width:768px){
+ .tots-layout {grid-template-columns:minmax(0,2.5fr) minmax(210px,1fr)}
+ .tots-aside {background:none;border-left:1px solid #ffffff20}
+ .tots-heading {padding:20px 0}
+}
+#profileContent .v9-profile-hero .branding-badge.large:has(img) {background:none;border:none;box-shadow:none}
+#profileContent .v9-profile-hero .branding-badge.large img {padding:0;object-fit:contain}
+#profileContent .career-book .legacy-feature strong {color:var(--ink)}
+#profileContent .career-book .legacy-feature small {color:var(--subtle)}
+.career-record summary:after {content:"⌄";margin-left:8px}
+.career-record[open] summary:after {content:"⌃"}
+.career-record summary b {margin-left:auto}

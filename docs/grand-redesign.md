@@ -52,3 +52,7 @@ index.html, grand.css, sports.css, theme-v15.css, best-xi.js, awards-ui.js, yash
 ## Revision B04 · B03 2478d81
 operations.js, index.html, dfl-release-header.css, grand.css, sports.css. 관리 메뉴와 선택 업무를 분리하고 PC에서 준비 현황을 먼저 조회한다. 모바일 목록 복귀와 미저장 취소, 운영진 해제 시 닫힘, 시즌 1~4 선택, 경기 상세 전환과 목록 복귀, 참가자 프로필 진입 확인. B02에 남았던 경기 상세 단독 표시와 프로필 헤더도 조정했다. 모의 검증 범위이며 관리자 RPC는 검토 SQL 전용으로 유지한다.
 재개 지점은 독립 인증·Storage·연동 환경 구성, 실제 사진·공동 후보·과거 확정 자료 대조, 시즌 5 이후 자동화 및 수상 처리다. 운영 미반영. B04 ID는 git log -1로 조회한다.
+
+## 오너 검수 수정 · 기준 424e1bd
+index.html, advanced-stats-ui.css, sports.css, theme-v15.css, best-xi.js. 순위 제목·시즌 선택·상위 탭 유지. 커리어는 오너의 사진 4를 우선 적용하고 통산 산식은 유지했다. XI는 서버 순서상 첫 후보를 자리별로 배치하고 공동 후보 전원은 별도 목록과 상세에서 유지한다.
+Chromium 모의 데이터로 320/390/412/768/960/1280의 탭 전환 좌표, 11자리 12명 및 공동 후보 상세, 긴 이름 검증. 커리어 포스터 확대와 공식 탭 복귀 확인. 선수 CDN 사진과 운영 계정별 기록은 별도 확인 필요. Preview 전용.
