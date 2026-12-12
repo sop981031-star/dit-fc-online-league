@@ -1333,8 +1333,9 @@ body.v140-league #v140Sub button{min-width:0!important;width:100%;min-height:42p
  #standings .s4-team-standings .branding-badge{width:clamp(20px,6vw,32px);height:clamp(20px,6vw,32px);flex-shrink:0}
 }
 </style>
-<style>.v1304-pos,.v12941-pos{--class-logo-height:14px;--class-logo-width:24px}.v1304-pos{white-space:nowrap}@media(max-width:540px){.v1304-pos,.v12941-pos{--class-logo-height:12px;--class-logo-width:19px}}</style></head><body>
-<header class="dfl-global-header"><div class="head"><a class="brand dfl-global-brand" href="#/home"><picture><source media="(max-width:767px)" srcset="./assets/dfl-v2-logo.webp"><img src="./assets/dfl-v2-header.webp" alt="DFL — The Football Experience"></picture></a><nav class="v140-nav" id="v140Nav" aria-label="DFL 주요 메뉴">
+<style>.v1304-pos,.v12941-pos{--class-logo-height:14px;--class-logo-width:24px}.v1304-pos{white-space:nowrap}@media(max-width:540px){.v1304-pos,.v12941-pos{--class-logo-height:12px;--class-logo-width:19px}}</style><link rel="stylesheet" href="./grand.css">
+</head><body>
+<header class="dfl-global-header"><div class="head"><a class="brand dfl-global-brand" href="#/home"><picture><source media="(max-width:767px)" srcset="./assets/dfl-v2-logo.webp"><img src="./assets/dfl-v2-logo.webp" alt="DFL — The Football Experience"></picture></a><nav class="v140-nav" id="v140Nav" aria-label="DFL 주요 메뉴">
  <button type="button" data-v140-main="home" aria-current="page">홈</button>
  <button type="button" data-v140-main="league">리그</button>
  <button type="button" data-v140-main="friendly">친선전</button>
@@ -1397,7 +1398,7 @@ body.v140-league #v140Sub button{min-width:0!important;width:100%;min-height:42p
  </section>
  <section id="v143NewsHome" class="v143-news-home" aria-label="DIT FC 카드뉴스">
   <div class="v143-heading"><div><span class="v140-kicker">LATEST MEDIA</span><h2>뉴스</h2></div><button type="button" class="v143-textbtn" id="v143NewsAll">전체 뉴스 보기 ›</button></div>
-  <div id="v143NewsStage"></div>
+  <div id="v143NewsStage"></div><div id="grandResults"></div>
   <div id="dflHomeNewsList" class="dfl-news-list" aria-label="추가 최신 뉴스" hidden></div>
  </section>
  <section class="v140-card" id="dflHomeAwards" aria-labelledby="dflHomeAwardsTitle">
@@ -4582,7 +4583,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
  window.dflOfficialPitch=function(root,match,timeline){
    timeline.innerHTML=goalTimeline(match);
    root.innerHTML=details(match,'');
-   officialRows.set(root.querySelector('.v1304-detail'),match);
+   officialRows.set(root.querySelector('.v1304-detail'),match);matchTabs(root,match);
  };
  function goalTimeline(m){
    const timeline=m.goal_timeline;
@@ -4602,6 +4603,33 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      return `<ol aria-label="${safe(index===0?m.player_a:m.player_b)} 득점 기록">${rows}</ol>`;
    }).join('');
    return `<div class="dfl-goal-timeline" role="group" aria-label="득점 타임라인">${columns}</div>`;
+ }
+ function matchTabs(root,m){
+   const view=root.querySelector('.v1304-detail'),card=root.closest('details');
+   const tabs=document.createElement('div');tabs.className='grand-tabs';
+   const records=document.createElement('div');records.className='grand-records';
+   for(const side of ['a','b']){
+     const players=m.match_stats?.[side]?.players||[];
+     const table=document.createElement('table');
+     table.innerHTML='<thead><tr><th>포지션 / 선수</th><th>골</th><th>도움</th><th>평점</th></tr></thead>';
+     const body=table.createTBody();
+     for(const player of players){
+       const row=body.insertRow();
+       for(const value of [v1304Position(player.sp_position)+' '+playerName(player.sp_id),player.goals,player.assists,player.rating])row.insertCell().textContent=value??'—';
+     }
+     if(!players.length)body.insertRow().insertCell().textContent='선수 기록 미수집';
+     records.append(table);
+   }
+   view.querySelector('.v1304-head').before(tabs);view.append(records);
+   for(const [key,title] of [['team','팀 기록'],['field','포메이션'],['players','선수 기록'],['video','다시보기']]){
+     const button=document.createElement('button');button.textContent=title;button.dataset.matchView=key;
+     button.onclick=()=>{
+       card.dataset.matchView=key;
+       for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab===button));
+     };
+     tabs.append(button);
+   }
+   tabs.firstChild.click();
  }
  function details(m,timeline=goalTimeline(m)){
    const a=m.match_stats?.a||{},b=m.match_stats?.b||{};
@@ -4828,11 +4856,11 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    return `<div class="v130-shell"><div class="v1310-buttons" style="margin-bottom:14px"><button type="button" class="v1310-action primary" data-v131-launch>⚔️ RIVALRY CENTER · 전력 비교</button></div><div class="v130-toolbar"><div class="v130-tabs" aria-label="경기 필터"><button type="button" data-v130-scope="all" aria-pressed="${v130Scope==='all'}">전체 경기</button><button type="button" data-v130-scope="mine" aria-pressed="${v130Scope==='mine'}" ${!self?'title="참가자 로그인 후 사용 가능"':''}>내 경기</button></div>`+
      `<div class="v130-filters"><label class="v130-caption" for="v130-player">참가자</label><select id="v130-player" class="v130-filter" aria-label="참가자 필터">${options(v130Participant)}</select>`+
      `<label class="v130-caption" for="v130-opponent">상대</label><select id="v130-opponent" class="v130-filter" aria-label="상대 필터">${options(v130Opponent)}</select></div></div>`+
-     v1302Panel()+
+
      `<div class="v130-tools" style="justify-content:space-between;margin-bottom:14px"><span class="v130-caption">${v130Scope==='mine'&&!self?'내 경기는 참가자 로그인 후 확인할 수 있어요.':visible.length?'최근 경기순':'조건에 맞는 경기 없음'}</span>`+
      `<span class="v130-tools"><button type="button" class="v12910-btn" data-pre-refresh>새로고침</button>${isAdmin()?'<button type="button" class="v12910-btn" data-pre-open>경기 등록</button>':''}</span></div>`+
      `<div id="v12910-status" class="v12910-msg" role="status"></div>`+
-     `<div class="v130-match-list">${visible.length?visible.slice(0,v1306Show).map(m=>matchCard(m,true)).join(''):'<div class="v130-empty">아직 표시할 경기가 없어요.</div>'}</div>`+
+     `<div class="v130-match-list">${visible.length?visible.slice(0,v1306Show).map((m,i)=>{const date=dflMatchDate(m.match_date);return (i&&date===dflMatchDate(visible[i-1].match_date)?'':'<h3 class=grand-date>'+safe(date)+'</h3>')+matchCard(m,true)}).join(''):'<div class="v130-empty">아직 표시할 경기가 없어요.</div>'}</div>`+
      (visible.length>v1306Show?`<button type="button" class="v1306-more" data-v1306-more>경기 더 보기 (${Math.min(v1306Show,visible.length)} / ${visible.length})</button>`:'')+`</div>`;
  }
  function lines(matches,allowDelete=false){if(!matches.length)return '<p class="v12910-note">등록된 친선전 경기가 없습니다.</p>';
@@ -4959,7 +4987,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      if(!card.isConnected||!card.open||friendlyCache.get(key)!==entry||friendlyPainted.get(body)===entry)return;
      if(!row||row.excluded_official){body.textContent='경기 기록을 찾지 못했습니다. 새로고침 후 다시 확인해 주세요.';return;}
      body.innerHTML=details(row)+(body.dataset.v1306Admin==='1'&&isAdmin()?`<div class="v130-admin-actions"><button type="button" class="v12910-btn v12910-danger" data-pre-remove="${safe(row.match_id)}">경기 등록 취소</button></div>`:'');
-     officialRows.set(body.querySelector('.v1304-detail'),row);friendlyPainted.set(body,entry);
+     officialRows.set(body.querySelector('.v1304-detail'),row);friendlyPainted.set(body,entry);matchTabs(body,row);
    }catch{
      if(!card.isConnected||!card.open)return;
      const retry=document.createElement('button');retry.type='button';retry.className='v12910-btn';retry.textContent='상세 다시 조회';
@@ -5083,7 +5111,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    pastPicker.hidden=!league||s4;
    seasonHub.querySelectorAll('[data-v14034-season]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v14034Season===(s4?'season4':'past'))));
    for(const b of pastPicker.children)b.setAttribute('aria-pressed',String(b.dataset.dflPastSeason===(founding?tab:'home')));
-   sub.hidden=founding||!(league||section==='friendly');sub.replaceChildren();
+   sub.hidden=founding||!league;sub.replaceChildren();
    for(const [id,name] of (founding?[]:s4?subsections.season4:(subsections[section]||[]))){
      const btn=document.createElement('button');btn.type='button';btn.textContent=name;btn.dataset.v140Child=id;
      btn.setAttribute('aria-pressed',String(s4?id==='s4-'+(window.v148CurrentTab||'overview'):id===tab));sub.appendChild(btn);
@@ -5119,7 +5147,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      }
    }else{
      root.classList.remove('v149-season4');
-     friendlyTab=tab||friendlyTab;
+     friendlyTab='fixtures';
      if(pick.value!=='preseason')setSeason('preseason');
      if(friendlyTab==='rivalry'){
        selectLegacy('fixtures');
@@ -5130,7 +5158,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    }
    if(section!=='league'||!isFoundingSeason(leagueTab))legacyArchive.replaceChildren();
    paint(current,section==='league'?leagueTab:section==='friendly'?friendlyTab:'');
-   if(section==='home'){refreshRecent();renderPreview();window.dflReadHomeSeasonStatus?.();}
+   if(section==='home')window.dflReadHomeSeasonStatus?.();
    window.scrollTo?.({top:0,behavior:'instant'});
  }
  const players=()=>window.v1461PlayerNames || (Array.isArray(window.DATA?.teams)?window.DATA.teams:(typeof DATA!=='undefined'&&Array.isArray(DATA.teams)?DATA.teams:[]));
@@ -5605,7 +5633,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
 /* V14.3.3: Mobile match pitch: HOME / AWAY switch (no change to saved match data). */
 document.addEventListener('click',function(event){
  const btn=event.target.closest('[data-v1433-team]');if(!btn)return;
- const view=btn.closest('.v1304-detail');if(!view)return;
+ const view=btn.closest('.v1304-detail');if(!view)return;view.dataset.side=btn.dataset.v1433Team;
  const field=view.querySelector('.v1304-boards[data-v1433-active-team]');if(!field)return;
  const team=btn.dataset.v1433Team;if(team!=='a'&&team!=='b')return;
  field.dataset.v1433ActiveTeam=team;
@@ -6132,16 +6160,15 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   const node=document.getElementById('v142HomeSeasonStatus');
   if(node&&current)node.textContent='시즌 4 '+label(current.status);
  }
- window.dflReadHomeSeasonStatus=()=>{
-  if(homeStatusRequest||Date.now()-homeStatusAt<cacheAge)return homeStatusRequest;
-  const db=publicClient();
-  if(!db)return;
-  homeStatusRequest=(async()=>{
-   const {data,error}=await db.from('v144_seasons').select('status').eq('season_id',4).maybeSingle();
-   if(!error&&data&&Date.now()-loadedAt>=cacheAge){paintHomeSeason(data);homeStatusAt=Date.now();}
-  })().catch(()=>{}).finally(()=>{homeStatusRequest=null;});
-  return homeStatusRequest;
- };
+ window.dflReadHomeSeasonStatus=()=>load(false);
+ function homeResults(){
+  const recent=matches.filter(m=>m.phase==='regular'&&isCompleted(m)).sort(byPlayedTime).slice(0,3);
+  const list=el('section','v144-card');
+  list.append(sectionHead('최근 경기 결과','전체 일정·결과','#/league/season4/matches'));
+  for(const m of recent)list.append(matchCard(m));
+  if(!recent.length)list.append(el('p','note','아직 완료한 경기가 없습니다.'));
+  document.getElementById('grandResults').replaceChildren(list,topThree());
+ }
  async function load(force=true){
   if(loading){
    if(!force)return loading;
@@ -6177,7 +6204,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
     const shouldRender=force||!loadedAt||seasonChanged||changed.size||admin!==me();
     season=nextSeason;matches=nextMatches;syncStates=nextSync;admin=me();loadedAt=Date.now();
     replayAvailability=nextAvailability;
-    if(season){paintHomeSeason(season);homeStatusAt=loadedAt;}
+    if(season){homeResults();paintHomeSeason(season);homeStatusAt=loadedAt;}
     if(shouldRender){
      render();
      const openIds=new Set(opened);
@@ -6228,7 +6255,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    const profile=entry.querySelector('.clickname');
    const link=el('button','clickname',profile.textContent);link.type='button';link.dataset.profile=row.name;
    profile.replaceWith(link);
-   entry.append(el('strong','',row.pts+'점'));
+   entry.append(el('small','',row.p+'경기 · 득실 '+(row.gf-row.ga)),el('strong','',row.pts+'점'));
    list.append(entry);
   }
   card.append(list);return card;
@@ -6429,25 +6456,30 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   toolbar.append(tabs,filters);wrap.append(toolbar);
   const filter=el('div','v130-tools'),states=el('div','v130-tabs');
   filter.style.justifyContent='space-between';
-  for(const [key,title] of [['done','완료 경기'],['pending','미완료 경기']]){
+  for(const [key,title] of [['all','전체'],['done','완료'],['pending','미완료']]){
    const btn=createButton(title,()=>{fixtureView=key;render()});
    btn.setAttribute('aria-pressed',String(fixtureView===key));states.append(btn);
   }
   const refresh=createButton('새로고침',window.dflReloadOfficialResults);refresh.className='v12910-btn';filter.append(states,refresh);wrap.append(filter);
   const visible=matches.filter(m=>{
    const includes=name=>m.home===name||m.away===name;
-   return isCompleted(m)===(fixtureView==='done')&&(officialScope==='all'||(mine&&includes(mine)))&&
+   return (fixtureView==='all'||isCompleted(m)===(fixtureView==='done'))&&(officialScope==='all'||(mine&&includes(mine)))&&
     (!officialPlayer||includes(officialPlayer))&&(!officialOpponent||includes(officialOpponent))&&!(officialPlayer&&officialPlayer===officialOpponent);
   });
   if(!visible.length){wrap.append(el('p','v130-empty',officialScope==='mine'&&!mine?'참가자 로그인 후 확인할 수 있어요.':'조건에 맞는 경기가 없습니다.'));return wrap;}
-  if(fixtureView==='done'){
+  if(fixtureView!=='pending'){
     const list=el('div','v130-match-list');
-    for(const match of visible.sort(byPlayedTime))list.append(matchCard(match));
+    let previousDate;
+    for(const match of visible.filter(isCompleted).sort(byPlayedTime)){
+     const date=dflMatchDate(syncStates.get(String(match.id))?.played_at);
+     if(date!==previousDate)list.append(el('h3','grand-date',date+' · 완료'));
+     previousDate=date;list.append(matchCard(match));
+    }
     wrap.append(list);
   }
-  const pendingGroups=fixtureView==='pending'?[['regular','정규 리그'],['ucl','CHAMPIONS LEAGUE'],['uel','EUROPA LEAGUE'],['supercup','SUPER CUP']]:[];
+  const pendingGroups=fixtureView!=='done'?[['regular','정규 리그'],['ucl','CHAMPIONS LEAGUE'],['uel','EUROPA LEAGUE'],['supercup','SUPER CUP']]:[];
   for(const [phase,title] of pendingGroups){
-    const rows=visible.filter(m=>m.phase===phase);if(!rows.length)continue;
+    const rows=visible.filter(m=>!isCompleted(m)&&m.phase===phase);if(!rows.length)continue;
     const part=el('div','v147-match-section');part.append(el('h5','',title+' · '+rows.length+'경기'));
     const list=el('div','v130-match-list');rows.sort((a,b)=>String(a.home).localeCompare(String(b.home),'ko')||String(a.away).localeCompare(String(b.away),'ko'));
     rows.forEach(m=>list.append(matchCard(m)));part.append(list);wrap.append(part);
@@ -6620,7 +6652,9 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    const card=el('article','dfl-home-award'),image=el('img'),body=el('div');
    image.src=trophy;image.alt='';image.loading='lazy';
    const status=el('p','note','집계 중');body.append(el('strong','',title),status);
-   card.append(image,body);grid.append(card);
+   const link=el('a','grand-award-link');link.href='#/league/season4/awards';
+   link.onclick=()=>{awardView=title==='득점왕'?'goals':title==='야신상'?'yashin':'ballon';};
+   link.append(image,body);card.append(link);grid.append(card);
    read().then(({names,caption})=>{
     if(version!==homeAwardsVersion)return;
     status.textContent=(names.length>1?'공동 선두 · ':'')+caption;
@@ -6698,7 +6732,28 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    const heading=el('div','ph');
    heading.append(el('h3','','리그 순위'),el('span','pill','승점 → 골득실 → 다득점'));
    const grid=el('div','tablewrap');
-   grid.innerHTML=tabHTML(standings().map(p=>({...p,mp:p.p,gd:p.gf-p.ga})));
+   const table=el('table','grand-table');
+   const head=table.createTHead().insertRow();
+   for(const label of ['순위','참가자','경기','승','무','패','득점','실점','득실차','최근 5경기','승점'])head.append(el('th','',label));
+   const body=table.createTBody();
+   standings().forEach((team,index)=>{
+    const games=matches.filter(m=>m.phase==='regular'&&[m.home,m.away].includes(team.name));
+    const form=games.filter(isCompleted).sort(byPlayedTime).slice(0,5).map(m=>{
+     const diff=(m.home_score-m.away_score)*(m.home===team.name?1:-1);
+     return diff>0?'승':diff<0?'패':'무';
+    }).join(' ');
+    const row=body.insertRow();
+    const toggle=createButton(team.name,()=>{detail.hidden=!detail.hidden;toggle.setAttribute('aria-expanded',String(!detail.hidden))});
+    toggle.setAttribute('aria-expanded','false');
+    toggle.insertAdjacentHTML('afterbegin',crest(team.name));
+    for(const value of [index+1,toggle,team.p,team.w,team.d,team.l,team.gf,team.ga,team.gf-team.ga,form,team.pts])row.insertCell().append(value);
+    const detail=body.insertRow();detail.hidden=true;
+    const cell=detail.insertCell();cell.colSpan=11;
+    const profile=createButton('프로필');profile.dataset.profile=team.name;
+    cell.append('승률 '+(team.p?Math.round(100*team.w/team.p)+'%':'—')+' · 득점 '+team.gf+' · 실점 '+team.ga+' · 잔여 '+(games.length-team.p)+' · 최근 '+(form||'—'),profile);
+    row.onclick=event=>{if(!toggle.contains(event.target))toggle.click()};
+   });
+   grid.append(table);
    card.append(heading,grid,el('p','note','승리 3점 · 무승부 1점 · 패배 0점. 1~4위 챔피언스리그 · 5~8위 유로파리그 진출권 / 순위상: 1·4·7·10위'));
    wrap.append(card);
    return wrap;
@@ -6792,7 +6847,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   const content=el('div','v148-panel');area.append(content);
   if(view==='overview'){
    content.classList.add('dfl-league-overview');
-   content.append(seasonProgress(),topThree(),recentPanel());
+   content.append(seasonProgress(),topThree(),recentPanel(),homeAwardsRoot);window.dflObserveHomeAwards?.();
   }else if(view==='standings'){content.append(rankingsPanel());
   }else if(view==='matches'){content.append(fixtures());
   }else if(view==='cups'){content.append(cupPanel(cupPreviewOpen));

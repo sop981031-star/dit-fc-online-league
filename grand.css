@@ -1,0 +1,61 @@
+html.dfl-v15 body {
+  --gold:#d8ba7c; --muted:#9baabc; --panel:#0c1b31; --line:#20334d;
+  background:#040b17!important; color:#f1f4f8; font-variant-numeric:tabular-nums;
+}
+html.dfl-v15 body main.wrap {max-width:1200px; padding-inline:clamp(12px,4vw,16px)}
+html.dfl-v15 body #v140Portal.active {display:flex!important; flex-direction:column; gap:22px}
+#v140Portal #v147Live {order:-1}
+#v140Portal .v140-status {order:5}
+#v140Portal .v142-directory-link {order:6}
+html.dfl-v15 body #v140Portal :is(.v140-heading,.v140-cards,.v140-status>div:first-child,#dflHomeAwards),
+html.dfl-v15 body #v144Panel :is(.v148-header,.v1491-shared-title),
+body.v12910-preseason .v1310-buttons,body.v12910-preseason #v140Sub {display:none!important}
+html.dfl-v15 body #v140Portal .v140-status {background:none!important;min-height:0!important;padding:0!important}
+#v143NewsHome {display:grid; grid-template-columns:minmax(0,1fr); gap:20px}
+#v143NewsHome>.v143-heading {order:3}
+#v143NewsHome .v140-kicker {display:none}
+#dflHomeNewsList {order:4}
+#grandResults {display:grid;gap:20px;min-width:0}
+html.dfl-v15 body :is(#grandResults,#v144Panel,#fixtures) :is(.v144-card:not(.v15-art),.v130-match,.v130-shell,.v1304-detail,.v1304-metrics,.v130-match-body) {
+  background:transparent!important; box-shadow:none!important; border:0!important; border-radius:0!important; padding:0!important; min-width:0
+}
+html.dfl-v15 body .v130-match summary {padding:10px 4px!important; border-bottom:1px solid var(--line); min-height:44px}
+.v130-match:not([open]) :is(.v130-match-foot,.v130-match-head):not(:has(.dfl-replay-indicator:not([hidden]))) {display:none!important}
+.v130-match[open] summary {background:linear-gradient(#040b17aa,#040b17de),url(assets/night-stadium.webp) center/cover}
+.v130-match[open] .v130-score {font:bold 32px/1.3 system-ui; color:#fff}
+.v130-match[open] .v130-team {flex-direction:column;gap:8px}
+.v130-match[open] .v130-team.right {flex-direction:column-reverse}
+.v130-match[open] .v130-team img {width:48px;height:48px}
+.grand-date {font-size:14px;color:var(--gold);margin:16px 0 0}
+.grand-tabs {display:flex;background:var(--panel);margin-block:12px}
+.grand-tabs button,.grand-table button {background:none!important; color:inherit!important;border:0!important;border-radius:0!important;min-height:44px;padding:4px!important;flex:1;font-size:13px}
+.grand-tabs button[aria-pressed=true] {color:var(--gold)!important;box-shadow:inset 0 -2px var(--gold)}
+details:not(:has(.v147-replay-block)) [data-match-view=video],
+details[data-match-view]:not([data-match-view=video]) .v147-replay-block,
+details[data-match-view]:not([data-match-view=players]) .grand-records,
+details[data-match-view]:not([data-match-view=field]) :is(.v1304-boards,.v1304-selection,.v1304-note),
+details[data-match-view] :is(.v1304-head,.v1401-detail-mvp),
+details[data-match-view]:not([data-match-view=team]) .v1304-metrics,
+details:is([data-match-view=team],[data-match-view=video]) .v1433-team-switch {display:none!important}
+.grand-records {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+html.dfl-v15 body :is(.grand-table,.grand-records table){width:100%;min-width:0!important;border-collapse:collapse}
+html.dfl-v15 body :is(.grand-table,.grand-records) :is(th,td){padding:8px 4px!important;font-size:14px;white-space:normal;border-bottom:1px solid var(--line);text-align:center}
+.grand-table tr:nth-child(odd){cursor:pointer}
+.grand-table tbody tr:nth-child(odd):nth-child(-n+7){border-left:3px solid #638fef}
+.grand-table tbody tr:nth-child(odd):nth-child(n+9):nth-child(-n+15){border-left:3px solid #dc8533}
+.grand-table tbody tr:nth-child(odd) td:last-child {color:var(--gold);font-weight:700}
+.grand-table button img{width:22px;height:22px;vertical-align:middle}
+.grand-award-link {display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;min-height:60px}
+#v144Panel .dfl-league-progress {background:url(assets/season4-opening-desktop.webp) center top/100% auto no-repeat!important;padding-top:32%!important}
+@media(min-width:768px){
+ #v143NewsHome {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+ #v143NewsHome>.v143-heading,#dflHomeNewsList {grid-column:1/-1}
+ #dflHomeNewsList:not([hidden]) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:767px){
+ #v144Panel .dfl-league-progress {background-image:url(assets/season4-opening-mobile.webp)!important;padding-top:47%!important}
+ .grand-table tr>*:is(:nth-child(7),:nth-child(8),:nth-child(10)){display:none}
+ html.dfl-v15 body .grand-table :is(th,td){padding:4px 2px!important;font-size:12px}
+ .grand-records {grid-template-columns:minmax(0,1fr)}
+ .v1304-detail[data-side=b] .grand-records table:first-child,.v1304-detail:not([data-side=b]) .grand-records table:last-child{display:none}
+}
