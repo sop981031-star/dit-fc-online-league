@@ -11,7 +11,6 @@ html.dfl-v15 body::before{
 @media(max-width:767px){
  html.dfl-v15 body::before{--opening-poster:url("/assets/season4-opening-mobile.webp")}
 }
-.dfl-v15 header{background:var(--navy)!important;color:white;border-bottom:1px solid #263e58;box-shadow:none}
 .dfl-v15 .head{min-height:64px;max-width:1200px;margin:auto}
 .dfl-v15 :is(.wrap,main){max-width:1200px;margin-inline:auto;min-width:0}
 .dfl-v15 .section,.dfl-v15 :is(#v144Panel,.v148-panel,.v148-dashboard,.v1482-spotlight,.v1482-rankings){min-width:0;max-width:100%}
@@ -20,8 +19,8 @@ html.dfl-v15 body::before{
 }
 .dfl-v15 body :is(.panel,.v144-card,.v140-card,.v8-info,.v143-heading,.v140-heading,.v141-simple-header,.v14034-head,.v14034-headcopy,.v1402-panel,.v144-wrap,.v144-stat,.v1231-summary,.v6-profile-block) :is(h2,h3,h4,b,strong,label,.team,.ph,.v140-kicker){color:var(--txt)!important}
 .dfl-v15 body :is(.v140-msg,.v144-note,.v148-status,.note,.v1402-tab-intro,.v1294-msg,.v148-match-summary,.v140-heading small,.v8-info small,.v8-info p){color:var(--muted)!important}
-.dfl-v15 body :is(#v140Nav,#v140Sub,.v1482-award-tabs,.v118-subnav,.v1402-tabs,.v144-toolbar,.v148-fixture-controls) {background:transparent!important;box-shadow:none!important}
-.dfl-v15 body :is(#v140Nav,#v140Sub,#v14034SeasonHub,.v118-subnav,.v1482-award-tabs,.v1402-tabs,.v144-toolbar,.v148-fixture-controls) button,.dfl-v15 body :is(.v144-btn,.v140-action,.v143-textbtn,.xi-panel button:not(.xi-card),.xi-sheet button){border-radius:8px!important;box-shadow:none!important;min-height:44px!important}
+.dfl-v15 body :is(#v140Sub,.v1482-award-tabs,.v118-subnav,.v1402-tabs,.v144-toolbar,.v148-fixture-controls) {background:transparent!important;box-shadow:none!important}
+.dfl-v15 body :is(#v140Sub,#v14034SeasonHub,.v118-subnav,.v1482-award-tabs,.v1402-tabs,.v144-toolbar,.v148-fixture-controls) button,.dfl-v15 body :is(.v144-btn,.v140-action,.v143-textbtn,.xi-panel button:not(.xi-card),.xi-sheet button){border-radius:8px!important;box-shadow:none!important;min-height:44px!important}
 .dfl-v15 body #v144Panel .v1482-award-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .dfl-v15 body #v144Panel .v1482-award-tabs button{min-width:0;width:100%;padding:4px;white-space:normal}
 .dfl-v15 body :is(#v144Panel,#standings,#home,#fixtures,.v1402-panel,.v12910-pane) table{background:var(--panel)!important;color:var(--txt)!important;box-shadow:none!important;border-collapse:collapse}

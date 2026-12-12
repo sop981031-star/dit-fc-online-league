@@ -1,22 +1,42 @@
-html.dfl-v15 .dfl-global-header {background:#040a20!important;border-color:#182740}
-html.dfl-v15 .dfl-global-header>.head{height:76px;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(10px,2vw,28px);padding:0 clamp(12px,3vw,26px)}
-.dfl-global-header .dfl-global-brand{display:flex;align-items:center;text-decoration:none}
-.dfl-global-brand img{display:block;width:clamp(100px,12vw,165px);height:auto;max-height:56px;object-fit:contain}
-.dfl-global-header .headright {justify-self:end}
-.dfl-global-header :is(#dflHeaderLogin,#v118AccountTrigger){background:transparent;border:0;border-radius:0;box-shadow:none;padding:6px 8px;min-height:44px;color:#f1f4f8;white-space:nowrap}
-.dfl-global-header #dflHeaderLogin{color:#9baabc}
-.dfl-global-header .headright .v118-account-shell{border-left:1px solid #324155}
-html.dfl-v15 body.v140-ready .dfl-global-header #v140Nav.v140-nav{margin:0;align-self:stretch;gap:0!important}
-html.dfl-v15 body.v140-ready .dfl-global-header #v140Nav.v140-nav>button{position:relative;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#9baabc!important;transform:none;white-space:nowrap}
-html.dfl-v15 body.v140-ready .dfl-global-header #v140Nav>button[aria-current="page"]{color:#fff!important}
-.dfl-global-header #v140Nav>button[aria-current="page"]::after{content:"";position:absolute;inset:auto calc(50% - 14px) 0;height:3px;background:#d8ba7c}
-.dfl-global-header :is(.status,.v128-season-selector){display:none}
-@media(max-width:767px){
- html.dfl-v15 .dfl-global-header>.head{height:96px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:50px 46px;gap:0}
- .dfl-global-brand img{width:55px;max-height:45px}
- .dfl-global-header .headright{grid-column:2;grid-row:1}
- html.dfl-v15 body.v140-ready .dfl-global-header #v140Nav.v140-nav{grid-column:1/-1;grid-row:2}
+:root {
+ --surface:#0c1b31;--canvas:#040b17;--ink:#f1f4f8;--subtle:#9baabc;
+ --accent:#d8ba7c;--stat:#8dd1cb;--rule:#20334d;
+ --gutter:clamp(12px,4vw,24px);--hit:44px;
+ --sans:Inter,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
 }
+.dfl-global-header {background:#020921;border:0;box-shadow:none;font-family:var(--sans)}
+.mast {display:grid;grid-template-columns:130px minmax(0,1fr) auto;max-width:1200px;margin:auto;height:76px;align-items:center;padding-inline:12px}
+.dfl-global-brand {display:grid;place-items:center;justify-self:center}
+.dfl-global-brand img {display:block;height:56px;width:auto}
+.mast-actions {display:flex;align-items:center;gap:8px}
+.mast-actions :is(.status,.v128-season-selector){display:none}
+.mast-actions .v118-account-shell:before {content:"";height:13px;border-left:1px solid #506078}
+.mast-actions :is(#dflHeaderLogin,.mast-trigger),.primary-nav button {
+ border:0;background:none;border-radius:0;box-shadow:none;min-height:var(--hit);white-space:nowrap;color:var(--ink);padding:0 8px;font:500 13px var(--sans)
+}
+.mast-actions #dflHeaderLogin {color:#c6cfdb}
+.mast-actions .mast-trigger {font-weight:700;padding-right:1px;margin-left:8px}
+.mast-trigger:after {content:"";display:inline-block;width:5px;height:5px;border:solid var(--accent);border-width:0 1px 1px 0;transform:translateY(-3px) rotate(45deg);margin-left:10px}
+.primary-nav {display:flex;align-self:stretch;justify-content:space-around;max-width:540px;margin-left:4%}
+.primary-nav button {position:relative;color:#c8d0dc;font:400 16px var(--sans);min-width:44px}
+.primary-nav button[aria-current=page] {color:white;font-weight:700}
+.primary-nav button[aria-current=page]:after {content:"";position:absolute;inset:auto calc(50% - 14px) 0;height:3px;background:var(--accent)}
+@media(max-width:767px){
+ .mast {grid-template-columns:1fr auto;grid-template-rows:52px 44px;height:96px;padding-inline:0}
+ .mast-actions {grid-area:1/2;margin-right:14px}
+ .dfl-global-brand {justify-self:start;margin-left:16px}
+ .dfl-global-brand img {height:40px}
+ .primary-nav {grid-area:2/1/3/-1;max-width:none;margin:0;justify-content:space-around}
+ .primary-nav button {font-size:clamp(13px,3.85vw,16px);padding-inline:4px}
+}
+.ui {font:400 14px/1.5 var(--sans);color:var(--ink);min-width:0}
+.ui :where(button,select,input) {font:inherit;min-height:var(--hit);background:transparent;color:inherit;border:0;padding:0 8px}
+.ui :focus-visible,.mast :focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.ui-tabs {display:flex;align-items:stretch;overflow-x:auto;border-bottom:1px solid var(--rule)}
+.ui-tabs button {flex:1;white-space:nowrap;color:var(--subtle)}
+.ui-tabs button:is([aria-selected=true],[aria-pressed=true],.active) {color:var(--accent);box-shadow:inset 0 -2px}
+.ui-list>*+* {border-top:1px solid var(--rule)}
+.ui-dialog {background:var(--surface);color:var(--ink);max-height:92dvh;overflow:auto;border:1px solid var(--rule);border-radius:12px}
 #profileOverlay :is(.dfl-squad-formation>summary,.dfl-squad-lead){min-height:44px;display:inline-flex;align-items:center;font-weight:800;cursor:pointer;color:#f1f4f8}
 #profileOverlay .dfl-squad-formation{border-bottom:1px solid #29394a}
 #profileOverlay .dfl-squad-lead{float:right;margin-top:-44px;position:relative;border:0;padding:0;background:none;box-shadow:none}

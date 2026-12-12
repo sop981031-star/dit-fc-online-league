@@ -128,7 +128,6 @@ html.dfl-v15 body #v144Panel .dfl-league-progress::before,body.v12910-preseason 
  html.dfl-v15 body #v144Panel .dfl-league-progress {background-image:url(assets/season4-opening-mobile.webp)!important}
 }
 
-html.dfl-v15 body header.dfl-global-header {border-bottom:0!important;box-shadow:inset 0 -1px #20334d}
 html.dfl-v15 body #v14034SeasonHub :is(.v14034-season-heading,.v14034-season-num,small) {display:none!important}
 html.dfl-v15 body :is(#v14034SeasonHub .v14034-season-switch,#v140Sub,#v144Panel .v1482-award-tabs,#v144Panel .dfl-rank-tabs,#profileContent .v1402-tabs,.dfl-hall-seasons,.v130-tabs) button {
  min-height:44px!important;padding:6px 3px!important;border:0!important;background:transparent!important;
