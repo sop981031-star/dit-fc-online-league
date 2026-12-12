@@ -5,7 +5,6 @@ window.DFLComments=(()=>{
   const demo=preview&&new URLSearchParams(location.search).get('comments-demo')==='1';
   const samples=new Map();
   const canWrite=()=>demo||(!preview&&v116CanWrite());
-  const totals=new Map(), pending=new Set();
   const node=(tag,text,cls)=>{
     const n=document.createElement(tag);
     if(text!=null)n.textContent=text;
@@ -15,41 +14,16 @@ window.DFLComments=(()=>{
   const button=(label,click)=>{
     const b=node('button',label);b.type='button';b.onclick=click;return b;
   };
-  function paint(card){
-    const key=card.dataset.v147Official, count=totals.get(key);
-    const score=card.querySelector('summary .v130-score');
-    if(!score||count==null||(!card.dataset.completed&&!count))return;
-    let badge=score.querySelector('.mc-count');
-    if(!badge){
-      badge=node('span',null,'mc-count');score.append(badge);
-    }
-    badge.textContent=String(count);
-    badge.setAttribute('aria-label','댓글 '+count+'개');
-    if(!card.dataset.completed&&count>0&&!card.querySelector('.mc-thread')){
-      attach(card,card.querySelector('.v130-match-body'),null);
-    }
-  }
-  function update(key,count){
-    totals.set(key,count);
-    document.querySelectorAll('details[data-v147-official]').forEach(card=>{
-      if(card.dataset.v147Official===key)paint(card);
-    });
-  }
-  async function counts(){
-    const keys=[...pending];pending.clear();
-    if(preview){keys.forEach(k=>update(k,0));return;}
-    try{
-      const {data,error}=await cloudClient.from('dfl_comment_counts').select('fixture_id,total').in('fixture_id',keys);
-      if(error)return;
-      const map=new Map(data.map(r=>[String(r.fixture_id),r.total]));
-      for(const key of keys)if(!totals.has(key))update(key,map.get(key)||0);
-    }catch{ /* Never block the match list on a count request. */ }
-  }
+  // Only restored fixtures need a history check, and only when opened.
   function track(card){
-    const key=card.dataset.v147Official;
-    if(totals.has(key)){paint(card);return;}
-    if(!pending.size)queueMicrotask(counts);
-    pending.add(key);
+    if(card.dataset.completed||preview)return;
+    card.addEventListener('toggle',async()=>{
+      if(!card.open||card.querySelector('.mc-thread'))return;
+      const {data,error}=await cloudClient.from('dfl_comment_feed').select('id')
+        .eq('fixture_id',card.dataset.v147Official).limit(1);
+      if(!error&&data?.length&&card.isConnected&&!card.querySelector('.mc-thread'))
+        attach(card,card.querySelector('.v130-match-body'),null);
+    });
   }
   function attach(card,view,tabs){
     const key=card.dataset.v147Official;
@@ -100,7 +74,7 @@ window.DFLComments=(()=>{
         const rows=samples.get(key)||[];
         list.replaceChildren(...rows.map(item));
         status.textContent=demo?(rows.length?'':'아직 댓글이 없습니다.'):'미리보기 · 운영 댓글 DB 연결 전입니다.';
-        update(key,rows.length);return;
+        return;
       }
       if(!append){offset=0;list.replaceChildren();}
       status.textContent='댓글 조회 중…';more.hidden=true;
@@ -111,7 +85,6 @@ window.DFLComments=(()=>{
         if(error)throw error;
         list.append(...data.map(item));offset+=data.length;const total=count??offset;more.hidden=offset>=total;
         status.textContent=total?'':'아직 댓글이 없습니다.';
-        update(key,total);
       }catch{if(ticket===version)status.textContent='댓글 조회 실패 · 댓글 탭을 다시 선택해 주세요.';}
     }
     async function write(remove){
