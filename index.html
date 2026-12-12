@@ -6005,8 +6005,8 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
  }
  async function manageResult(m,action,fields={}){
   if(!me())throw Error('관리자 로그인이 필요합니다.');
-  const {data:check,error:failure}=await publicClient().rpc('dfl_operations');
-  if(failure||check?.current?.season_id!==4||check.current.status!==season.status||!matches.some(row=>row.id===m.id))throw Error('시즌 또는 경기 대상 재확인 필요');
+  const current=await readDflCurrentSeason(publicClient());
+  if(current.season_id!==4||current.status!==season?.status||!m.updated_at||!matches.some(row=>row.id===m.id&&row.updated_at===m.updated_at))throw Error('시즌 또는 경기 대상 재확인 필요');
   const {error}=await publicClient().rpc('dfl_s4_manage_result',{
    p_fixture:m.id,p_expected:m.updated_at,p_action:action,...fields
   });

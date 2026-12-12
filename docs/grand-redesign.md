@@ -56,3 +56,8 @@ operations.js, index.html, dfl-release-header.css, grand.css, sports.css. 관리
 ## 오너 검수 수정 · 기준 424e1bd
 index.html, advanced-stats-ui.css, sports.css, theme-v15.css, best-xi.js. 순위 제목·시즌 선택·상위 탭 유지. 커리어는 오너의 사진 4를 우선 적용하고 통산 산식은 유지했다. XI는 서버 순서상 첫 후보를 자리별로 배치하고 공동 후보 전원은 별도 목록과 상세에서 유지한다.
 Chromium 모의 데이터로 320/390/412/768/960/1280의 탭 전환 좌표, 11자리 12명 및 공동 후보 상세, 긴 이름 검증. 커리어 포스터 확대와 공식 탭 복귀 확인. 선수 CDN 사진과 운영 계정별 기록은 별도 확인 필요. Preview 전용.
+
+## 배포 전 검수 · 승인 기준 c9cc1bc
+디자인 동결. index.html, operations.js에서 공식 경기 진입·시즌 4 결과 저장 전 미설치 dfl_operations 의존 제거. v144_seasons 단일 운영 시즌 확인 후 기존 서버 권한·시점 검증 유지.
+scripts/test-release-guards.mjs(모의 저장 차단·통산 중복), smart-match-sync 및 squad-lineup 테스트 통과. 읽기 전용 점검 시 19경기 연동, 119골, 야신 2명·발롱 10명·XI 12명 점수 대조.
+배포 보류. 별도 인증 테스트 환경에서 역할별 경기 변경·재집계·뉴스 발행 및 영상 재생 검증 필요. 공통 시즌 관리는 review/season-operations.sql 검토·검증 필요. 시즌 4 고정 조회·연동·보도 예약의 다음 시즌 대응 미완료. 운영 DB·예약·Production 변경 없음.

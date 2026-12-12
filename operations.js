@@ -1,4 +1,14 @@
 'use strict';
+// Match access must work independently of the season-planning migration.
+async function readDflCurrentSeason(client) {
+  const {data,error}=await client.from('v144_seasons')
+    .select('season_id,season_name,status,participants,revision').neq('status','completed').limit(2);
+  if(error || !Array.isArray(data) || data.length!==1 ||
+     !['upcoming','active','playoffs'].includes(data[0]?.status))
+    throw Error('현재 운영 시즌을 확인할 수 없습니다.');
+  return data[0];
+}
+
 function installOperations(planner) {
   const byId = id => document.getElementById(id);
   const entry = byId('v141AdminEntry');
@@ -104,10 +114,13 @@ function installOperations(planner) {
     back.focus();
     const reload=()=>open(id,title,source);
     try{
-      const {current,next,past}=await request();
+      const matchAccess=id==='matches'||id==='v1291Open';
+      const {current,next,past}=matchAccess
+        ? {current:await readDflCurrentSeason(cloudClient)} : await request();
       if(!active())return;
       for(const item of grid.querySelectorAll('[data-task]')){
         const id=item.dataset.task;
+        if(matchAccess && id==='draft')continue;
         const target=id==='draft'?next:['matches','season'].includes(id)?current:null;
         item.dataset.season=target?.season_id?'시즌 '+target.season_id:'';
       }
@@ -198,9 +211,9 @@ function installOperations(planner) {
           else detail.append('해당 시즌 연동 검증 대기');
         }else if(current.season_id===4){
           detail.append(button('경기 관리 열기',async()=>{
-            const latest=await request().catch(()=>null);
+            const latest=await readDflCurrentSeason(cloudClient).catch(()=>null);
             if(!active())return;
-            if(latest?.current?.season_id!==current.season_id||latest.current.status!==current.status){message.textContent='대상 변경 · 새로고침해 주세요.';return;}
+            if(latest?.season_id!==current.season_id||latest.status!==current.status){message.textContent='대상 변경 · 새로고침해 주세요.';return;}
             hide();window.v143Navigate('league','season4');window.v148SelectTab('matches');
           }));
         }else{
