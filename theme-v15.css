@@ -26,8 +26,8 @@ html.dfl-v15 body::before{
 .dfl-v15 body :is(#v144Panel,#standings,#home,#fixtures,.v1402-panel,.v12910-pane) table{background:var(--panel)!important;color:var(--txt)!important;box-shadow:none!important;border-collapse:collapse}
 .dfl-v15 body :is(#v144Panel,#standings,#home,#fixtures,.v1402-panel,.v12910-pane) :is(th,td){background:var(--panel)!important;color:var(--txt)!important;border-color:var(--line)!important;height:44px}
 .dfl-v15 body :is(#v144Panel,#standings,#home,#fixtures,.v1402-panel,.v12910-pane) th{background:var(--panel2)!important;color:var(--muted)!important}
-.dfl-v15 :is(.s4-team-standings,.v148-standings-card,#standings) tbody tr:nth-child(-n+4)>td:first-child{border-left:3px solid #1769b5}
-.dfl-v15 :is(.s4-team-standings,.v148-standings-card,#standings) tbody tr:nth-child(n+5):nth-child(-n+8)>td:first-child{border-left:3px solid #ba621c}
+.dfl-v15 :is(.s4-team-standings,.v148-standings-card,#standings) tbody:not(.rank-grid tbody) tr:nth-child(-n+4)>td:first-child{border-left:3px solid #1769b5}
+.dfl-v15 :is(.s4-team-standings,.v148-standings-card,#standings) tbody:not(.rank-grid tbody) tr:nth-child(n+5):nth-child(-n+8)>td:first-child{border-left:3px solid #ba621c}
 .dfl-v15 :is(.tablewrap,.v144-scroll){overflow-x:auto;max-width:100%}
 .dfl-v15 :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:6px}
 .dfl-v15 button:focus-visible,.dfl-v15 a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}

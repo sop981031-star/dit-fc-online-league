@@ -6655,6 +6655,10 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   const item=el('span','grand-owner');
   item.innerHTML=crest(owner);item.append(owner);return item;
  }
+ const compactRanks=matchMedia('(max-width:767px)');
+ compactRanks.addEventListener('change',()=>{
+  panel.querySelectorAll('.rank-grid td[colspan]').forEach(cell=>cell.colSpan=compactRanks.matches?8:11);
+ });
  function rankingsPanel(){
   const wrap=el('section','v1482-rankings');
   const tabs=el('div','ui ui-tabs dfl-rank-tabs');
@@ -6691,9 +6695,20 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
     toggle.insertAdjacentHTML('afterbegin',crest(team.name));
     for(const value of [index+1,toggle,team.p,team.w,team.d,team.l,team.gf,team.ga,team.gf-team.ga,form,team.pts])row.insertCell().append(value);
     const detail=body.insertRow();detail.hidden=true;
-    const cell=detail.insertCell();cell.colSpan=11;
+    const zone=index<4?'ucl':index<8?'uel':'';
+    if(zone)row.dataset.zone=detail.dataset.zone=zone;
+    const cell=detail.insertCell();cell.colSpan=compactRanks.matches?8:11;
     const profile=createButton('프로필');profile.dataset.v140Player=team.name;
-    cell.append('승률 '+(team.p?Math.round(100*team.w/team.p)+'%':'—')+' · 득점 '+team.gf+' · 실점 '+team.ga+' · 잔여 '+(games.length-team.p)+' · 최근 '+(form||'—'),profile);
+    const info=el('div','rank-info');
+    const stats=el('div','rank-stats');
+    for(const [label,value] of [['승률',team.p?Math.round(100*team.w/team.p)+'%':'—'],['득점',team.gf],['실점',team.ga],['잔여 경기',games.length-team.p]]){
+     const stat=el('span','',label+' ');stat.append(el('b','',String(value)));stats.append(stat);
+    }
+    const recent=el('div','rank-recent','최근 5경기');
+    for(const result of form?form.split(' '):['—']){
+     const mark=el('b','',result);mark.dataset.result=result;recent.append(mark);
+    }
+    info.append(stats,recent,profile);cell.append(info);
     row.onclick=event=>{if(!toggle.contains(event.target))toggle.click()};
    });
    grid.append(table);
