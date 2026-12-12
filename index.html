@@ -4572,6 +4572,12 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    return `<div class="v1304-side ${side==='b'?'away':''}"><div class="v1304-side-head"><b class="v1401-pitch-owner">${crest(owner)}${safe(owner)}</b><small>STARTING XI</small></div><div class="v1304-field"><div class="v1304-lines" aria-hidden="true"></div><div class="v1304-area" aria-hidden="true"></div>${nodes.join('')}</div>${reserveLine}</div>`;
  }
  const officialRows=new WeakMap();
+ window.dflUnlinkedTabs=(root,m)=>{
+   const view=document.createElement('div'),note=document.createElement('p');
+   view.className='v1304-detail';note.className='v1304-head';note.textContent=root.textContent;
+   view.append(note);root.replaceChildren(view);matchTabs(root,m);
+   note.className='mc-unlinked';
+ };
  window.dflOfficialPlayerName=playerName;
  window.dflLoadOfficialNames=loadNames;
  window.dflOfficialPitch=function(root,match,timeline){
@@ -4655,6 +4661,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      };
      tabs.append(button);
    }
+   if(card.dataset.v147Official)window.DFLComments?.attach(card,view,tabs);
    tabs.firstChild.click();
  }
  function details(m,timeline=goalTimeline(m)){
@@ -6014,6 +6021,8 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
 }
 </style>
 
+<link rel="stylesheet" href="./match-comments.css">
+<script src="./match-comments.js"></script>
 <script id="v144Script">
 (function v144SeasonManager(){
  'use strict';
@@ -6364,6 +6373,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    const profile=el('button','v12910-btn',name+' 프로필');profile.type='button';profile.dataset.profile=name;tools.append(profile);
   }
   tools.classList.add('v130-admin-actions');body.append(tools);
+  window.DFLComments?.track(row);
   const cacheKey='fixture:'+m.id;
   let paintedEntry=null,paintedNames=false;
   async function read(){
@@ -6374,6 +6384,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
     if(!row.isConnected||!row.open||officialCache.get(cacheKey)!==entry||(paintedEntry===entry&&paintedNames))return;
     if(!data){
      content.textContent=syncState==='review'?'공식 점수는 확정됐으며, 넥슨 상세 기록은 운영진 확인이 필요합니다.':'공식 점수는 등록됐으며, 넥슨 상세 기록 연결을 기다리고 있습니다.';
+     window.dflUnlinkedTabs(content,m);
      paintedEntry=entry;paintedNames=true;
      return;
     }
@@ -6387,6 +6398,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
     const summary=row.querySelector('summary');
     summary.replaceChildren(...template.content.firstElementChild.childNodes);
     paintReplayIndicator(row);
+    window.DFLComments?.track(row);
     window.dflOfficialPitch(content,detail,timeline);
     paintedEntry=entry;paintedNames=named;
    }catch{

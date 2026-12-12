@@ -1,0 +1,17 @@
+details[data-v147-official]:not([data-match-view=comments]) .mc-thread,
+details[data-match-view=comments] :is(.v1433-team-switch,.mc-unlinked),
+details[data-match-view=players] .mc-unlinked,
+details[data-match-view=video] .mc-unlinked,
+.mc-thread [hidden],details[open] .mc-count {display:none!important}
+.mc-count {display:flex;justify-content:center;gap:4px;align-items:center;color:var(--subtle);font:600 12px/1.4 var(--sans)}
+.mc-count:before {content:"";width:11px;height:8px;border:1px solid;border-radius:4px 4px 4px 0}
+details[data-v147-official] .grand-tabs button {white-space:nowrap;min-width:0;flex:1 1 auto;font-size:clamp(11px,3.1vw,14px);padding-inline:2px!important}
+.mc-thread {background:var(--surface);padding:12px;text-align:left;color:var(--ink);font-size:14px}
+.mc-thread textarea {box-sizing:border-box;width:100%;resize:vertical;background:#040b17;color:#f1f4f8;font:inherit;padding:10px;border:1px solid var(--rule);border-radius:6px}
+.mc-thread article {border-top:1px solid var(--rule);padding:10px 0}
+.mc-thread p {margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.mc-thread .mc-author,.mc-actions {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.mc-thread time,.mc-thread small {margin-right:auto;color:var(--subtle);font-size:12px}
+.mc-thread button,.mc-history {color:var(--gold);background:none;border:0;padding:6px 3px;font-size:13px;min-height:36px}
+.mc-thread .mc-author img {width:24px;height:24px;object-fit:contain}
+.mc-thread>p {color:var(--subtle);font-size:13px}
