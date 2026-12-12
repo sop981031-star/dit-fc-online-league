@@ -6083,7 +6083,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   const recent=matches.filter(m=>m.phase==='regular'&&isCompleted(m)).sort(byPlayedTime).slice(0,3);
   const list=el('section','v144-card');
   list.append(sectionHead('최근 경기 결과','전체 일정·결과','#/league/season4/matches'));
-  for(const m of recent)list.append(matchCard(m));
+  for(const m of recent)list.append(matchCard(m,true));
   if(!recent.length)list.append(el('p','note','아직 완료한 경기가 없습니다.'));
   document.getElementById('grandResults').replaceChildren(list,topThree());
  }
@@ -6216,7 +6216,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
  window.setInterval(refreshVisibleSeason,cacheAge);
  window.addEventListener('focus',refreshVisibleSeason);
  document.addEventListener('visibilitychange',refreshVisibleSeason);
- function matchCard(m){
+ function matchCard(m,readOnly=false){
   const row=el('details','v130-match'), score=el('div','v144-inputs');
   const complete=m.home_score!=null&&m.away_score!=null;
   const label=({regular:'정규 리그',ucl:'챔피언스리그',uel:'유로파리그',supercup:'슈퍼컵'})[m.phase]||'공식 경기';
@@ -6229,9 +6229,9 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   const body=el('div','v130-match-body'),timeline=el('div','dfl-official-timeline');
   const content=el('div','',complete?'경기 상세 조회 중…':'아직 완료되지 않은 경기입니다.');
   body.append(timeline,content);row.append(body);
-  const editing=admin&&season?.status!=='completed'&&(m.phase==='regular'?season.status==='active':season.status==='playoffs');
+  const editing=!readOnly&&admin&&season?.status!=='completed'&&(m.phase==='regular'?season.status==='active':season.status==='playoffs');
   const tools=el('div','v144-edit');
-  const canLookUp=admin&&complete&&syncState!=='linked'&&['active','playoffs'].includes(season?.status);
+  const canLookUp=!readOnly&&admin&&complete&&syncState!=='linked'&&['active','playoffs'].includes(season?.status);
   if(editing){
    const input1=el('input'),input2=el('input');for(const input of [input1,input2]){input.type='number';input.min=0;input.max=99;input.inputMode='numeric';}
    input1.value=m.home_score??'';input2.value=m.away_score??'';score.className='v144-inputs';score.append(input1,el('strong','',':'),input2);
@@ -6252,7 +6252,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    if(complete)tools.append(createButton('결과 삭제 · 미완료 복원',()=>changeResult(m,'reset',{},
     `${m.home} ${m.home_score}:${m.away_score} ${m.away} 공식 결과를 삭제할까요?\n공식 기록 연결을 해제하고 미완료 경기로 복원합니다. 대진과 원본 친선 기록은 보존됩니다.`),'danger'));
   }
-  if(admin&&complete){
+  if(!readOnly&&admin&&complete){
    const candidates=el('div','v144-note'), message=el('p','v144-note'), timing=el('p','v144-note');
    message.setAttribute('role','status');
    const labels={
@@ -6742,7 +6742,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   played.forEach(m=>{const a=m.home===mine?m.home_score:m.away_score,b=m.home===mine?m.away_score:m.home_score;gf+=Number(a);ga+=Number(b);if(a>b)w++;else if(a<b)l++;else d++;});
   const k=el('div','v144-grid');for(const [label,value] of [['전적',`${w}승 ${d}무 ${l}패`],['득점 / 실점',`${gf} / ${ga}`],['잔여 경기',remaining.length]]){const b=el('div','v144-kpi');b.append(el('span','',label),el('strong','',value));k.append(b);}wrap.append(k);
   const recent=played.slice().sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||''))).slice(0,8);
-  wrap.append(el('h4','','최근 공식전'));if(!recent.length)wrap.append(el('p','v148-empty','완료된 공식전이 없습니다.'));else{const list=el('div','v144-games');recent.forEach(m=>list.append(matchCard(m)));wrap.append(list);}
+  wrap.append(el('h4','','최근 공식전'));if(!recent.length)wrap.append(el('p','v148-empty','완료된 공식전이 없습니다.'));else{const list=el('div','v144-games');recent.forEach(m=>list.append(matchCard(m,true)));wrap.append(list);}
   wrap.append(el('h4','','남은 상대'));if(!remaining.length)wrap.append(el('p','v148-empty','미완료 정규리그 경기가 없습니다.'));else wrap.append(el('p','v148-status',remaining.map(m=>m.home===mine?m.away:m.home).join(' · ')));
   return wrap;
  }
@@ -6751,7 +6751,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   wrap.append(sectionHead('최근 완료 경기','전체 일정·결과','#/league/season4/matches'));
   const recent=matches.filter(isCompleted).sort(byPlayedTime).slice(0,6);
   if(!recent.length)wrap.append(el('p','v148-empty','아직 완료한 공식 경기가 없습니다.'));
-  else {const list=el('div','v144-games');recent.forEach(m=>list.append(matchCard(m)));wrap.append(list);}return wrap;
+  else {const list=el('div','v144-games');recent.forEach(m=>list.append(matchCard(m,true)));wrap.append(list);}return wrap;
  }
  function render(){
   const cupPreviewOpen=area.querySelector('.dfl-cup-preview')?.open??false;
