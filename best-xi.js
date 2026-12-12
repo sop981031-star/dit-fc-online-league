@@ -45,7 +45,8 @@ window.DFLBestXI = (() => {
     const grid=node('div','xi-layout'),pitch=node('div','xi-pitch'),aside=node('aside','xi-aside');
     const occupied = new Set(data.players.map(p => p.slot+':'+p.ordinal)).size;
     const tieLabel = data.status==='final'?'공동 수상':'공동 후보';
-    const asideInfo=()=>aside.replaceChildren(node('h3','','선정 현황'),node('strong','xi-count',occupied+' / 11자리 · '+data.players.length+'명'),node('p','','평균 평점 + 0.05 × 공식 경기 출전 수'),node('p','','참가자별 정규리그 예정 경기의 50% 이상 출전'),node('p','','점수·평균 평점·출전 수가 모두 같으면 공동 수상'));
+    let tieList;
+    const asideInfo=()=>{aside.replaceChildren(node('h3','','선정 현황'),node('strong','xi-count',occupied+' / 11자리 · '+data.players.length+'명'),node('p','','평균 평점 + 0.05 × 공식 경기 출전 수'),node('p','','참가자별 정규리그 예정 경기의 50% 이상 출전'),node('p','','점수·평균 평점·출전 수가 모두 같으면 공동 수상'));if(tieList)aside.prepend(tieList);};
     asideInfo();
     const ties=data.players.filter(p=>p.joint);
     if(ties.length){
@@ -57,7 +58,7 @@ window.DFLBestXI = (() => {
         list.append(line);
       }
 
-      aside.prepend(list);
+      tieList=list;aside.prepend(list);
     }
     function open(p,slot,button) {
       if(matchMedia('(min-width:1024px)').matches) {

@@ -129,7 +129,8 @@
         body.append(node('p', 'v144-note', coverageNote));
       }
       if (data.players.length) {
-        body.append(leader(data), node('h5', '', '출전 조건 충족'), table(data.players, data.minimum_games, true));
+        card.prepend(leader(data));
+        body.append(node('h5', '', '출전 조건 충족'), table(data.players, data.minimum_games, true));
       } else {
         body.append(node('p', 'v144-note', '아직 최소 출전 조건을 충족한 골키퍼가 없습니다.'));
       }

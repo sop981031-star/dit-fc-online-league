@@ -44,15 +44,14 @@ html.dfl-v15 body::before{
 .v15-ucl{--art:url('./assets/dfl_ucl_pc.webp')}.v15-uel{--art:url('./assets/dfl_uel_pc.webp')}.v15-supercup{--art:url('./assets/dfl_supercup_pc.webp');padding:16px}
 .xi-panel,.xi-sheet{color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px}
 .xi-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.xi-heading h2{font-size:28px;margin:0}.xi-status,.xi-score{color:var(--gold);background:var(--panel2);border-radius:5px;padding:3px 7px}
-.xi-layout{display:grid;grid-template-columns:minmax(0,760px) minmax(190px,1fr);gap:16px}
-.xi-pitch{display:grid;gap:8px;padding:14px;background:linear-gradient(transparent 49.8%,#c9e1d166 50%,transparent 50.2%),repeating-linear-gradient(0deg,#246047 0 12.5%,#28674c 12.5% 25%);border:2px solid #52836d;border-radius:8px;position:relative}
-.xi-pitch:before{content:'';position:absolute;inset:39% 39%;border:1px solid #a7c7b3;border-radius:50%;pointer-events:none}
+.xi-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(200px,1fr);gap:16px}
+.xi-pitch{display:grid;gap:8px;padding:14px;background:linear-gradient(transparent 49.8%,#c9e1d166 50%,transparent 50.2%),repeating-linear-gradient(0deg,#246047 0 12.5%,#28674c 12.5% 25%);border:0;position:relative}
 .xi-row{position:relative;display:flex;justify-content:center;align-items:stretch;gap:8px;min-height:144px}
-.xi-card{width:calc(25% - 6px);max-width:154px;min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;flex-flow:column;gap:2px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--txt);text-align:center;padding:4px}
-.xi-empty{background:#174d38;color:white;border:1px dashed #84ad98}
-.xi-pos{font-size:12px}.xi-photo{display:inline-grid;place-items:center;width:48px;height:48px;position:relative;color:var(--muted);background:var(--panel2);border-radius:50%;overflow:hidden}.xi-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--panel2)}
+.xi-card{width:calc(25% - 6px);max-width:154px;min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;flex-flow:column;gap:2px;border:0;background:none;color:var(--txt);text-align:center;padding:4px}
+.xi-empty{background:transparent;color:white;border:0}
+.xi-pos{font-size:12px}.xi-photo{display:inline-grid;place-items:center;width:48px;height:48px;position:relative;color:var(--muted);background:transparent;overflow:hidden}.xi-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent}
 .xi-class,.xi-card small,.xi-note{color:var(--muted)}.xi-count{display:block;font-size:24px}.xi-aside{padding:12px}.xi-detail dl{display:grid;grid-template-columns:1fr auto;gap:8px}.xi-detail dd{font-weight:700;margin:0}.xi-owner,.xi-history{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.xi-sheet::backdrop{background:#07172baa}
-@media(max-width:1023px){.xi-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:767px){.xi-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:767px){
 .dfl-v15 .head{min-height:56px}.dfl-v15 .v15-home{--art:url('./assets/dfl_home_mobile.webp');padding-top:52vw!important;background-position:center top!important}
 .dfl-v15 .v15-league{--art:url('./assets/dfl_league_mobile.webp')}.dfl-v15 .v15-award{--art:url('./assets/dfl_award_mobile.webp')}.dfl-v15 .v15-ucl{--art:url('./assets/dfl_ucl_mobile.webp')}.dfl-v15 .v15-uel{--art:url('./assets/dfl_uel_mobile.webp')}.dfl-v15 .v15-supercup{--art:url('./assets/dfl_supercup_mobile.webp')}

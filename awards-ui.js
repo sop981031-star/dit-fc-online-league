@@ -28,13 +28,13 @@ window.DFLAwardsUI = (() => {
   }
 
   function leader(label, entries, trophy) {
-    const banner = node('div', 'dfl-awards-hero v15-art v15-award');
+    const banner = node('div', 'prize-banner');
     const group = node('div', 'dfl-awards-leaders');
     group.append(node('small', 'dfl-awards-leader-label', label));
     for (const {identity, value, photo} of entries) {
       const row = node('div', 'dfl-awards-leader-row');
       const name = node('div', 'dfl-awards-leader-name');
-      if (photo) name.append(photo);
+      if (photo) row.append(photo);
       name.append(identity);
       row.append(name);
       if (value != null) row.append(node('strong', 'dfl-awards-leader-value', value));

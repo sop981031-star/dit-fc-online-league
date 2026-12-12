@@ -45,3 +45,6 @@ dev/grand-redesign-revision. 헤더의 구형 5등분·글꼴 축소 선택자�
 
 ## Revision B02 · B01 f1b4a32
 index.html, sports.css, theme-v15.css, grand.css. 시즌 선택·단일 제목·리그 홈 2열·팀 순위·경기 필터·홈 기사·참가자 행 재구성. 모의 390/960 캡처 대조, 5개 폭 가로 넘침 없음. 프로필의 기존 팝업 구조, 경기 상세 전용 화면과 실제 이미지·데이터 대조는 미완료. 다음 B03. 운영 미반영.
+
+## Revision B03 · B02 8c6f0f8
+index.html, grand.css, sports.css, theme-v15.css, best-xi.js, awards-ui.js, yashin.js. 개인상 배너 공통화, XI 공동 후보 복귀·PC 열, 경기장 자산 및 명예의 전당 진입 정리. 구형 모바일 마지막 열 숨김 제거. 390/960 모의 캡처, 수상 4종과 컵 3종, 명예 4시즌 전환, 순위표 복귀와 상세 셀·승점 표시 확인. 외부 선수 사진, 시즌 3 우승 확정 자료, 긴 공동 선두 대조 미완료. 다음 B04. 운영 미반영.

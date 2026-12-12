@@ -89,3 +89,51 @@
 .dfl-league-overview .dfl-league-recent {min-width:0}
 #v144Panel .grand-date {color:var(--accent)}
 #v144Panel .dfl-league-overview .dfl-league-recent .v144-games {display:block}
+body.v149-season4:has(.prize-tabs,.v1491-cup-shell) #v14034SeasonHub {display:none}
+.dfl-individual-awards>.dfl-rank-tabs {display:none}
+.dfl-individual-awards .prize-tabs {margin-bottom:0}
+.honour-title h2 {font:normal 30px/1.35 Georgia,serif;margin:14px 0}
+.hall-tabs {margin-bottom:20px}
+#v144Hall .v144-note {text-align:center;margin:40px auto}
+.dfl-individual-awards .dfl-awards-panel {display:flex;flex-direction:column}
+.dfl-individual-awards .dfl-awards-panel>.prize-banner {order:-1}
+.prize-banner {
+ --photo:83px;--portrait:77px;--offset:18px;--baseline:198px;
+ display:grid;grid-template-columns:minmax(0,1fr) 23%;align-items:center;gap:6px;
+ background:linear-gradient(90deg,#040b17b0,transparent),url(assets/dfl_award_mobile.webp) center/cover;
+ min-height:var(--baseline);padding:0 var(--offset);margin:0 0 16px;box-sizing:border-box
+}
+.prize-banner .dfl-awards-leaders {min-width:0;padding:37px 0 4px}
+.prize-banner .dfl-awards-leaders:before {display:block;margin-bottom:11px}
+.prize-banner .dfl-awards-leader-label {color:var(--accent);font-size:12px}
+.prize-banner .dfl-awards-leader-row {display:grid;grid-template-columns:minmax(0,1fr);gap:4px 8px;align-items:center;min-height:93px}
+.prize-banner .dfl-awards-leader-row:has(.dfl-awards-face) {grid-template-columns:var(--photo) minmax(0,1fr)}
+.prize-banner .dfl-awards-face {grid-row:span 2;width:var(--photo);height:var(--portrait);object-fit:contain;mask-image:linear-gradient(black 71%,transparent)}
+.prize-banner .dfl-awards-leader-value {text-align:left;align-self:end;color:var(--accent);font-size:26px}
+.prize-banner .dfl-awards-trophy {height:135px;object-fit:contain}
+.prize-banner .dfl-awards-leader-name {font-size:18px;word-break:keep-all;overflow-wrap:anywhere}
+.prize-banner .dfl-awards-leader-name small {display:block;font-size:12px}
+.grand-leaders {overflow:hidden;column-gap:16px}
+.grand-leaders .grand-owner {position:relative}
+.grand-leaders .grand-owner:before {content:'·';position:absolute;left:-11px}
+[data-prize=bestxi] .dfl-awards-heading {text-align:center}
+[data-prize=bestxi] .xi-layout {min-width:0}
+@media(min-width:768px){
+ .prize-banner {--photo:132px;--portrait:116px;--offset:52px;--baseline:220px;background-image:url(assets/dfl_award_pc.webp)}
+ .prize-banner .dfl-awards-leader-row {min-height:116px}
+}
+.xi-card .xi-photo {order:-1}
+.xi-card .xi-pos {font-size:11px;color:var(--accent)}
+.xi-card .xi-class {font-size:10px}
+.xi-card .xi-class img {max-height:14px;max-width:32px}
+.xi-card .xi-score {color:var(--accent)}
+.xi-panel.dfl-awards-panel {padding:0;background:none;border:none}
+.xi-panel .dfl-awards-heading {padding-top:24px}
+.xi-panel .xi-layout {align-items:start}
+.grand-ties .xi-photo {width:44px;height:44px}
+#v144Hall {padding:16px 0}
+#v144Hall h4 {margin:0;font-size:20px}
+@media(max-width:680px){
+ .rank-grid .rank-name {gap:3px;font-size:12px}
+ .rank-grid td[colspan] {width:auto}
+}
