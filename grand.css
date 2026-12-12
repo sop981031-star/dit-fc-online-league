@@ -37,6 +37,10 @@ details[data-match-view]:not([data-match-view=field]) :is(.v1304-boards,.v1304-s
 details[data-match-view] :is(.v1304-head,.v1401-detail-mvp),
 details[data-match-view]:not([data-match-view=team]) .v1304-metrics,
 details:is([data-match-view=team],[data-match-view=video]) .v1433-team-switch {display:none!important}
+.grand-records table {align-self:start}
+html.dfl-v15 body .grand-records th[scope="rowgroup"] {text-align:left;color:var(--gold);background:#0c1b31;border-top:1px solid var(--line)}
+html.dfl-v15 body .grand-records td[colspan="3"] {color:var(--subtle);white-space:nowrap}
+.grand-records thead th:not(:first-child) {width:15%}
 .grand-records {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 html.dfl-v15 body :is(.grand-table,.grand-records table){width:100%;min-width:0!important;border-collapse:collapse}
 html.dfl-v15 body :is(.grand-table,.grand-records) :is(th,td){padding:8px 4px!important;font-size:14px;white-space:normal;border-bottom:1px solid var(--line);text-align:center}

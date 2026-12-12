@@ -4604,15 +4604,46 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    const tabs=document.createElement('div');tabs.className='grand-tabs';
    const records=document.createElement('div');records.className='grand-records';
    for(const side of ['a','b']){
-     const players=m.match_stats?.[side]?.players||[];
+     const players=m.match_stats?.[side]?.players;
      const table=document.createElement('table');
+     table.setAttribute('aria-label',side==='a'?m.player_a:m.player_b);
      table.innerHTML='<thead><tr><th>포지션 / 선수</th><th>골</th><th>도움</th><th>평점</th></tr></thead>';
-     const body=table.createTBody();
-     for(const player of players){
-       const row=body.insertRow();
-       for(const value of [v1304Position(player.sp_position)+' '+playerName(player.sp_id),player.goals,player.assists,player.rating])row.insertCell().textContent=value??'—';
+     const starters=[],subs=[],bench=[],unknown=[];
+     for(const player of Array.isArray(players)?players:[]){
+       if(!player)continue;
+       const raw=player.sp_position;
+       const pos=typeof raw==='string'&&/^\d+$/.test(raw)?Number(raw):raw;
+       const rating=player.rating;
+       const valid=Number.isFinite(rating)&&rating>=0.01&&rating<=10;
+       const field=Number.isInteger(pos)&&pos>=0&&pos<=27;
+       const group=field?starters:pos!==28?unknown:valid?subs:rating===0?bench:unknown;
+       group.push({player,pos,label:field?v1304Position(pos):pos===28?'SUB':'—',valid});
      }
-     if(!players.length)body.insertRow().insertCell().textContent='선수 기록 미수집';
+     starters.sort((a,b)=>a.pos-b.pos);
+     for(const [title,group] of [['선발',starters],['교체',subs],['벤치',bench],['',unknown]]){
+       if(!group.length)continue;
+       const body=table.createTBody();
+       if(title){
+         const heading=document.createElement('th');
+         heading.scope='rowgroup';heading.colSpan=4;heading.textContent=title;
+         body.insertRow().append(heading);
+       }
+       for(const {player,label,valid} of group){
+         const row=body.insertRow();
+         row.insertCell().textContent=label+' '+playerName(player.sp_id);
+         if(group===bench||group===unknown){
+           const status=row.insertCell();status.colSpan=3;
+           status.textContent=group===bench?'미출전':'출전 확인 필요';
+         }else{
+           for(const value of [player.goals,player.assists,valid?player.rating:null])
+             row.insertCell().textContent=value??'—';
+         }
+       }
+     }
+     if(!table.tBodies.length){
+       const empty=table.createTBody().insertRow().insertCell();
+       empty.colSpan=4;empty.textContent='선수 기록 미수집';
+     }
      records.append(table);
    }
    view.querySelector('.v1304-head').before(tabs);view.append(records);
