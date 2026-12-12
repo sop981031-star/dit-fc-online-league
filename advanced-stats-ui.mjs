@@ -91,64 +91,74 @@ function squadLines(row,category) {
 }
 export function squad(section,owner,read,metadata) {
   section.classList.add('dfl-advanced','dfl-advanced-squad');
+  const panel=section.closest('[data-v1402-panel]')||section;
+  const formation=panel.querySelector('.dfl-squad-formation');
   const coverage=el('p',null,'dfl-stat-coverage');
-  const body=el('div',null,'dfl-squad-stats');
-  section.replaceChildren(el('h3','선수단 누적 통계'),coverage,body);
-  let request=0, activePerson, category, initialized=false;
-  async function load() {
+  const roster=el('div',null,'dfl-squad-roster');
+  const dialog=el('dialog',null,'grand-player');
+  dialog.setAttribute('aria-labelledby','grand-player-title');
+  const header=el('div',null,'dfl-section-head');
+  header.append(el('h3','선수단'));
+  section.replaceChildren(header,coverage,roster,dialog);
+  if(formation){
+    formation.open=true;
+    section.insertBefore(formation,roster);
+    const choose=next=>{
+      formation.hidden=next!=='포메이션';
+      roster.hidden=!formation.hidden;
+      for(const control of header.querySelectorAll('button'))control.setAttribute('aria-pressed',String(control.textContent===next));
+    };
+    header.append(tabs(['포메이션','목록'],'포메이션',choose));
+    choose('포메이션');
+  }
+  let request=0, players=new Map(), names=new Map();
+  function openPlayer(card,trigger){
+    const row=players.get(Number(card)%1000000);
+    const title=el('h3',names.get(Number(card))||trigger.querySelector('.v12941-name')?.textContent||'SPID '+card);
+    title.id='grand-player-title';
+    const close=button('닫기',()=>dialog.close());
+    const top=el('div',null,'dfl-section-head');
+    top.append(photo(card),title,close);
+    dialog.replaceChildren(top);
+    if(row){
+      const available=['공격','패스','수비','공통'];
+      if(row.gk_games)available.unshift('골키퍼');
+      const detail=el('div',null,'dfl-squad-detail');
+      const render=category=>{
+        const menu=tabs(available,category,value=>{render(value);detail.querySelector('[aria-pressed=true]').focus()});
+        detail.replaceChildren(menu,...squadLines(row,category));
+      };
+      render(row.gk_games?'골키퍼':row.position>=1&&row.position<=8?'수비':row.position>=9&&row.position<=19?'패스':'공격');
+      dialog.append(el('p',owner+' · '+show(row.games,'경기')+' · 평점 '+rating(row.average_rating)),detail);
+    }else dialog.append(el('p','시즌 4 공식 출전 기록을 확인할 수 없습니다.'));
+    if(trigger.setCaptain)dialog.append(button('대표 선수로 지정',()=>{dialog.close();trigger.setCaptain()}));
+    dialog.onclose=()=>trigger.focus({preventScroll:true});
+    dialog.showModal();
+  }
+  panel.addEventListener('click',event=>{
+    const card=event.target.closest('[data-squad-card]');
+    if(card&&panel.contains(card))openPlayer(card.dataset.squadCard,card);
+  });
+  async function load(){
     const token=++request;
-    if(!initialized) body.replaceChildren(el('p','선수 기록 조회 중…','dfl-stat-note'));
-    try {
-      const [data,names]=await Promise.all([read({p_owner:owner}),namesFor(metadata)]);
+    try{
+      const [data,metadataNames]=await Promise.all([read({p_owner:owner}),namesFor(metadata)]);
       if(token!==request||!section.isConnected)return;
-      initialized=true;
-      coverageNotice(coverage,data.coverage,true);
-      if(!data.rows.length){body.replaceChildren(el('p','집계된 공식 출전 기록이 없습니다.','dfl-stat-note'));return;}
-      if(activePerson===undefined) activePerson=data.rows[0].person;
-      function draw(focus=false) {
-        const head=el('div',null,'dfl-squad-head');
-        head.append(el('span','선수 / 포지션'),el('span','출전'),el('span','평균 평점'),el('span'));
-        const list=[head];
-        let expanded;
-        for(const row of data.rows) {
-          const open=activePerson===row.person;
-          const wrapper=el('article');
-          const ctrl=button(null,()=>{
-            activePerson=open?null:row.person;
-            category=undefined;
-            draw(true);
-          });
-          ctrl.dataset.person=row.person;
-          ctrl.className='dfl-squad-row';
-          ctrl.setAttribute('aria-expanded',String(open));
-          if(open) ctrl.setAttribute('aria-controls','dfl-squad-detail-'+row.person);
-          ctrl.append(identity(row,names,positions[row.position]||'—'),el('b',show(row.games)),el('b',rating(row.average_rating)),el('span',open?'⌃':'⌄'));
-          wrapper.append(ctrl);
-          if(open) {
-            const available=['공격','패스','수비','공통'];
-            if(row.gk_games) available.unshift('골키퍼');
-            const initial=row.gk_games?'골키퍼':row.position>=1&&row.position<=8?'수비':row.position>=9&&row.position<=19?'패스':'공격';
-            const detail=el('div',null,'dfl-squad-detail');
-            detail.id='dfl-squad-detail-'+row.person;
-            const render=next=>{
-              category=next;
-              const menu=tabs(available,next,value=>{render(value);detail.querySelector('[aria-pressed="true"]')?.focus();});
-              detail.replaceChildren(menu,...squadLines(row,next));
-            };
-            render(available.includes(category)?category:initial);
-            if(matchMedia('(min-width:900px)').matches) expanded=detail;
-            else wrapper.append(detail);
-          }
-          list.push(wrapper);
-        }
-        const roster=el('div',null,'dfl-squad-roster');
-        roster.append(...list);
-        body.replaceChildren(roster,...(expanded?[expanded]:[]));
-        if(focus) body.querySelector(`[data-person="${activePerson??''}"]`)?.focus();
+      names=metadataNames;
+      players=new Map(data.rows.map(row=>[Number(row.person),row]));
+      coverageNotice(coverage,data.coverage);
+      const head=el('div',null,'dfl-squad-head');
+      for(const label of ['선수 / 포지션','출전','평균 평점',''])head.append(el('span',label));
+      roster.replaceChildren(head);
+      for(const row of data.rows){
+        const control=button(null,()=>openPlayer(row.card,control));
+        control.className='dfl-squad-row';
+        control.append(identity(row,names,positions[row.position]||'—'),el('b',show(row.games)),el('b',rating(row.average_rating)),el('span','›'));
+        roster.append(control);
       }
-      draw();
-    } catch {
-      if(token===request&&section.isConnected) body.replaceChildren(el('p','선수 기록을 불러오지 못했습니다.'),button('다시 조회',load));
+      if(!data.rows.length)roster.append(el('p','집계된 공식 출전 기록이 없습니다.'));
+    }catch{
+      if(token===request)roster.replaceChildren(button('선수 기록 다시 조회',load));
     }
   }
   section.addEventListener('dfl-advanced-refresh',load);

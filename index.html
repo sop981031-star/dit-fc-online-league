@@ -1950,9 +1950,9 @@ function v1402ArrangeProfile(name){
    const lead=document.createElement('button');lead.type='button';lead.className='dfl-squad-lead';lead.textContent='주력 선수 ›';
    lead.setAttribute('aria-expanded','false');
    if(signature){
-    signature.hidden=true;
+    signature.hidden=false;
     lead.onclick=()=>{signature.hidden=!signature.hidden;lead.setAttribute('aria-expanded',String(!signature.hidden));};
-    panels.squad.append(formation,lead,signature);
+    panels.squad.append(signature,formation);
    }else panels.squad.append(formation);
  }else if(signature)panels.squad.append(signature);
  shell.append(nav,...Object.values(panels));
@@ -4127,14 +4127,14 @@ button.v12941-player,button.v12941-player:hover,button.v12941-player:focus-visib
   for(const p of row.squad){
     const id=Number(p.sp_id);if(!Number.isSafeInteger(id))continue;
     const selected=Number(row.captain_spid)===id, xy=coords.get(p)||{x:50,y:50};
-    const card=el(!preview&&(canEdit(name)||isOperator())?'button':'div','v12941-player'+(selected?' captain':''));
+    const card=el('button','v12941-player'+(selected?' captain':''));
     card.style.setProperty('--px',xy.x+'%');card.style.setProperty('--py',xy.y+'%');
-    if(card.tagName==='BUTTON'){card.type='button';card.title='대표 선수로 지정: '+(names.get(id)||id);}
+    card.type='button';card.dataset.squadCard=id;card.title=(names.get(id)||id)+' 상세 기록';
     const pos=el('span','v12941-pos',positionName(p.sp_position));pos.insertAdjacentHTML('afterbegin',classBadge(id));card.append(pos);
     const img=el('img','v12941-photo');img.alt='';img.loading='lazy';img.src=PIC+'playersAction/p'+id+'.png';img.onerror=function(){this.onerror=null;this.src=PIC+'players/p'+id+'.png';};card.append(img);
     card.append(el('span','v12941-name',names.get(id)||'SPID '+id),el('span','v12941-grade','강화 +'+(p.sp_grade??'?')));
     if(selected)card.append(el('span','v12941-crown','★'));
-    if(card.tagName==='BUTTON')card.onclick=async()=>{
+    if(!preview&&canEdit(name)&&!selected)card.setCaptain=async()=>{
       if(selected)return;
       if(!confirm((names.get(id)||'해당 선수')+'을(를) 대표 선수로 지정할까요?'))return;
       card.disabled=true;msg.hidden=false;msg.textContent='대표 선수 저장 중…';
@@ -4789,15 +4789,9 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      const data=v1305ProfileData(name,matches);
      const snapshot=$('v1402FriendlySummary');
      if(snapshot){
-       const recent=data.all.slice(0,30);let wins=0,draws=0,losses=0,goals=0,against=0;
-       recent.forEach(m=>{const left=m.player_a===name,own=num(left?m.score_a:m.score_b),opp=num(left?m.score_b:m.score_a);goals+=own;against+=opp;if(own>opp)wins++;else if(own<opp)losses++;else draws++;});
-       const metric=(label,value)=>'<div class="v1402-stat"><small>'+label+'</small><b>'+value+'</b></div>';
-       const current=recent.slice(0,5).map(m=>{const left=m.player_a===name,other=left?m.player_b:m.player_a,own=num(left?m.score_a:m.score_b),opp=num(left?m.score_b:m.score_a),r=own>opp?'W':own<opp?'L':'D';return '<div class="v1402-match"><span class="v1401-branded">'+crest(other)+safe(other)+'</span><b>'+own+' : '+opp+'</b><span class="v1305-form"><span class="'+r+'">'+r+'</span></span></div>';}).join('');
-       snapshot.innerHTML='<div class="v1402-stats">'+metric('최근 기록',recent.length+'경기')+metric('승 · 무 · 패',wins+' · '+draws+' · '+losses)+metric('평균 득점',recent.length?(goals/recent.length).toFixed(1):'—')+metric('평균 실점',recent.length?(against/recent.length).toFixed(1):'—')+'</div><div class="v1402-subtitle">최근 친선전</div><div class="v1402-matches">'+(current||'<p class="v1305-empty">아직 친선경기 기록이 없습니다.</p>')+'</div><p class="v1402-hint">최근 30일 내 최대 30경기 · 공식 경기 제외</p>';
+       snapshot.innerHTML=data.all.map(m=>matchCard(m)).join('')||'친선 경기 기록이 없습니다.';
+       element.hidden=true;
      }
-     element.innerHTML='<div class="v1305-heading"><h3>라이벌 분석</h3><span class="v1305-sub">공식 시즌 기록과 별도</span></div>'+
-      '<div class="v1305-sub">최근 5경기 결과</div>'+v1305Form(data.flow)+
-      '<div class="v1305-sub">주요 라이벌 · 상대별 최근 30경기</div>'+v1305Rivals(name,matches,4);
    }catch(err){if($('profileName')?.textContent===name&&element.isConnected){const summary=$('v1402FriendlySummary');if(summary)summary.textContent='친선전 기록을 불러오지 못했습니다.';element.innerHTML='<h3>라이벌 분석</h3><p class="v1305-empty">친선 기록을 불러오지 못했습니다. 친선전 경기 탭에서 다시 확인해 주세요.</p>';}}
  };
 
@@ -4996,7 +4990,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
  }
  document.addEventListener('toggle',e=>{
    const card=e.target;
-   if(pre()&&card?.matches?.('details.v130-match')&&card.open)loadFriendlyCard(card);
+   if(card?.matches?.('details.v130-match')&&card.open&&(pre()||card.closest('#v1402-panel-friendly')))loadFriendlyCard(card);
  },true);
  document.addEventListener('click',async e=>{
    const link=e.target.closest('[data-v131-launch], [data-v131-pair-a][data-v131-pair-b]');
@@ -5448,15 +5442,6 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      });
    }
    const matchesPlayed=played(mine),recent=matchesPlayed.slice(0,5);
-   const form=node('section','dfl-profile-form'),formHead=node('div','dfl-profile-section-head');
-   const recentTotals={w:0,d:0,l:0};for(const m of recent)recentTotals[m.result]++;
-   formHead.append(node('h3','','최근 5경기'),node('small','dfl-profile-meta',scoreLine(recentTotals)));form.append(formHead);
-   if(recent.length){
-     const list=node('ol','dfl-profile-form-list');list.setAttribute('aria-label','최근 경기 결과 · 최신 경기부터');
-     for(const m of recent){const item=node('li');item.append(badge(m.result));list.append(item);}
-     form.append(list);
-   }
-   body.append(form);
    function matchHistory(label,rows){
      const section=node('section','dfl-profile-results'),head=node('div','dfl-profile-section-head');
      head.append(node('h3','',label),node('small','dfl-profile-meta','최신순 · KST'));section.append(head);
@@ -5472,7 +5457,8 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      }
      section.append(list);return section;
    }
-   body.append(matchHistory('정규리그 경기 기록',matchesPlayed));
+   body.append(matchHistory('최근 5경기',recent));
+   if(matchesPlayed.length>5)body.append(matchHistory('정규리그 경기 기록',matchesPlayed.slice(5)));
    const cups=played(matches.filter(m=>m.phase!=='regular'&&(m.a===name||m.b===name)));
    if(cups.length)body.append(matchHistory('컵대회 기록',cups));
  }
@@ -5485,6 +5471,9 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    const bar=node('div','profile-seasons'),body=node('section','profile-season-body');
    bar.setAttribute('role','group');bar.setAttribute('aria-label','공식 리그 기록');
    body.setAttribute('aria-live','polite');root.replaceChildren(bar,body);
+   const picker=node('select','v130-filter');
+   picker.setAttribute('aria-label','공식 리그 시즌');picker.onchange=()=>draw();root.prepend(picker);
+   bar.hidden=true;
    const tabs=[['current','현재 시즌'],['career','커리어']];
    const results=new Map();
    const phases={regular:'정규리그',ucl:'챔피언스리그',uel:'유로파리그',supercup:'슈퍼컵'};
@@ -5585,7 +5574,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      DFLBestXI.history(name,card.appendChild(node('section','dfl-career-player-awards')));
    }
    async function draw(){
-     const n=++ticket;
+     const n=++ticket;picker.hidden=selected==='career';
      const active=()=>root.isConnected&&n===ticket;
      for(const b of bar.children)b.setAttribute('aria-pressed',String(b.dataset.view===selected));
      body.replaceChildren(node('p','note','공식 기록을 불러오는 중…'));
@@ -5601,9 +5590,13 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
          if(active()){renderCareer(rows);paintMedals(rows);}
          return;
        }
-       const season=seasons.find(s=>s.status!=='completed')||seasons[0];
+       const available=seasons.filter(s=>s.participants?.includes(name));
+       if(hasSeason3)available.push({season_id:3,participants:DATA.teams,status:'completed'});
+       const season=available.find(s=>s.season_id===Number(picker.value))||available[0];
+       picker.replaceChildren(...available.map(s=>new Option('시즌 '+s.season_id,s.season_id)));
+       if(season)picker.value=season.season_id;
        if(!season){body.replaceChildren(node('p','note','현재 진행 중인 시즌 정보가 없습니다.'));return;}
-       const matches=season.participants?.includes(name)?await seasonMatches(season.season_id):[];
+       const matches=season.season_id===3?state.matches.map(m=>({...m,phase:'regular'})):await seasonMatches(season.season_id);
        if(active())seasonView(body,season,matches,name);
        entries().then(rows=>{
          if(active())paintMedals(rows);
