@@ -22,3 +22,6 @@ P1 bd5b130. index.html, grand.css에서 공통 헤더, 홈 뉴스와 공식 결�
 
 ## P3 · 프로필
 P2 3aff2c5. index.html, advanced-stats-ui.mjs, grand.css. 목록 단일 열, 프로필 시즌 선택과 최근 경기 분리, 친선 상세, 포메이션·전체 명단에서 같은 dialog 사용. 통합 키는 운영 SQL의 mod(card,1000000)와 대조. 모듈 문법 통과. 다음 P4 수상·미디어 검수. 운영 미반영.
+
+## P4 · 미디어 및 수상
+P3 1ae5c95. index.html, grand.css, best-xi.js. 실제 XI 조회로 통일, 수상 배너와 엠블럼, 컵 단일 선택, 뉴스 분류 및 명예의 전당 변경. media_news_posts에 본문 열이 없어서 빈 본문은 생략한다. 다음 P5 운영 대상 검증. 운영 미반영.

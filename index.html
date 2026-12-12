@@ -1410,7 +1410,7 @@ body.v140-league #v140Sub button{min-width:0!important;width:100%;min-height:42p
  <div class="v140-card v142-directory-link"><div><span class="v140-kicker">PLAYERS</span><h3>참가자 프로필</h3><p>전체 참가자와 개인 기록 확인</p></div><button type="button" class="v140-action" data-v140-route="players">전체 참가자 프로필 보기</button></div>
 </section>
 <section id="v143NewsArchive" class="section v140-custom" aria-label="DFL 공식 뉴스룸">
- <div class="v143-heading"><div><span class="v140-kicker">NEWSROOM</span><h2>DFL 공식 뉴스룸</h2></div><button type="button" class="v140-action alt" id="v143ArchiveBack">홈으로</button></div>
+ <div class="v143-heading"><div><h2>NEWSROOM</h2></div><button type="button" class="v140-action alt" id="v143ArchiveBack">홈으로</button></div>
  <div id="dflNewsCategories" class="v130-tabs dfl-news-categories" aria-label="뉴스 분류"></div>
  <div id="dflNewsHeadline"></div>
  <h3 class="dfl-news-list-heading">최신 뉴스</h3>
@@ -1530,7 +1530,7 @@ body.v140-league #v140Sub button{min-width:0!important;width:100%;min-height:42p
 <section id="halloffame" class="section v125-hof-section" aria-label="시즌별 명예의 전당">
 <div class="v12731-context v1275-season-context" aria-label="현재 조회 시즌"><div class="v12731-context-left"><span class="v12731-dot" aria-hidden="true"></span><span class="v12731-current">조회 시즌</span><span class="v12731-mode">상단에서 시즌 선택</span></div></div>
 
-  <div class="v125-hof-title"><span>HALL OF FAME</span><h2>시즌별 수상 기록</h2></div>
+  <div class="v125-hof-title"><h2>Hall of Fame</h2></div>
   <div class="dfl-hall-seasons" role="group" aria-label="명예의 전당 시즌 선택">
    <button type="button" class="btn" data-dfl-hall-season="4" aria-pressed="false">시즌 4</button>
    <button type="button" class="btn" data-dfl-hall-season="3" aria-pressed="true">시즌 3</button>
@@ -5695,7 +5695,8 @@ function headline(root,article,openArticle){
   title.replaceChildren(link);
  }
  copy.append(make('span','v143-tag',article.category),title,make('small','',today(newsDate(article))));
- media.append(prev,picture,next);card.append(media,copy,dots,counter);root.append(card);showPage(0);
+ media.append(prev,picture,next);card.append(media,copy,dots,counter);
+ if(!openArticle&&article.body?.trim())card.append(make('p','grand-story',article.body));root.append(card);showPage(0);
 }
 function latestNews(items,lead){
  return items.filter(a=>a.id!==lead?.id).sort((a,b)=>String(newsDate(b)).localeCompare(String(newsDate(a))));
@@ -5724,7 +5725,7 @@ function renderHome(){
 }
 function renderArchive(){
  const filters=$('dflNewsCategories'),grid=$('v143ArchiveGrid');
- const categories=[...new Set(articles.map(a=>a.category).filter(Boolean))];
+ const categories=['선수','기타','리그','공지'];
  if(category&&!categories.includes(category))category='';
  filters.replaceChildren();grid.replaceChildren();
  for(const value of ['',...categories]){
@@ -5732,7 +5733,7 @@ function renderArchive(){
   b.onclick=()=>{category=value;selectedId=null;renderArchive();filters.querySelector('[aria-pressed="true"]')?.focus();};
   filters.append(b);
  }
- const visible=articles.filter(a=>!category||a.category===category);
+ const visible=articles.filter(a=>!category||a.category===category||(category==='기타'&&!categories.includes(a.category)));
  const lead=visible.find(a=>a.id===selectedId)||visible[0];
  headline($('dflNewsHeadline'),lead);
  const latest=latestNews(visible,lead);
@@ -6524,6 +6525,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   meter.append(bar,el('strong','',percent+'%'));card.append(values,meter);
   return card;
  }
+ let activeCup=0;
  function cupPanel(previewOpen){
   const shell=el('div','v1491-cup-shell');
   const tentative=season.status==='active'||season.status==='upcoming';
@@ -6545,7 +6547,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   const panel=el('div','panel v1231-bracket-panel');
   const wrap=el('div','v1482-cups two');panel.append(wrap);
   if(tentative){
-   const preview=el('details','v12823-menu-group dfl-cup-preview');preview.open=previewOpen;
+   const preview=el('details','v12823-menu-group dfl-cup-preview');preview.open=true;
    const summary=el('summary','','실시간 예상 대진');
    const arrow=el('span','','⌄');arrow.setAttribute('aria-hidden','true');summary.append(arrow);
    preview.append(summary,panel);shell.append(preview);
@@ -6599,6 +6601,14 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   const names=el('div');names.append(el('h3','','SUPER CUP'),el('small','','챔피언스리그 우승자 vs 유로파리그 우승자'));title.append(names);supercup.append(title);
   const games=matches.filter(m=>m.phase==='supercup');
   supercup.append(bracketEntry(games[0],'슈퍼컵 결승'));wrap.append(supercup);
+  const selector=el('div','grand-tabs');
+  function selectCup(index){
+    activeCup=index;
+    Array.from(wrap.children).forEach((section,i)=>section.hidden=index!==i);
+    Array.from(selector.children).forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===index)));
+  }
+  ['챔피언스리그','유로파리그','슈퍼컵'].forEach((title,i)=>selector.append(createButton(title,()=>selectCup(i))));
+  shell.prepend(selector);selectCup(activeCup);
   return shell;
  }
  function awardsPanel(){const wrap=el('div','v144-card');wrap.append(el('h4','','SEASON 04 · 개인 기록 / 수상 경쟁'));
@@ -6688,7 +6698,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   };
   const leaders=result.rows.filter(r=>r.rank===1);
   const stateText=awardError||(awardLoading?'선수 기록 조회 중':!result.total?'첫 경기 대기':'아직 집계 조건을 충족한 선수가 없습니다.');
-  if(leaders.length)card.append(DFLAwardsUI.leader(leaders.length>1?'공동 1위 · '+leaders.length+'명':'현재 1위',leaders.map(r=>({
+  if(leaders.length)card.append(DFLAwardsUI.leader(leaders.length>1?'공동 1위 · '+leaders.length+'명':season?.status==='completed'?'시즌 수상자':'현재 1위',leaders.map(r=>({
    identity:identity(r),value:r.score.toFixed(2),photo:DFLAwardsUI.portrait(awardNames.get(r.person)?.id||r.person)
   })),awardTrophies.ballon));
   else card.append(el('p','v144-note',stateText));
@@ -6703,6 +6713,10 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    el('p','','정규리그 +0.50 · 챔피언스리그 +0.40 · 유로파리그 +0.20 · 슈퍼컵 +0.10. 우승 참가자의 해당 대회 경기 중 50% 이상 출전한 선수에게 각각 부여합니다.'),
    el('p','','참가자별 정규리그 예정 경기 수의 50% 이상을 공식전에 출전해야 후보가 됩니다. 같은 참가자의 동일 선수 카드는 통합하며 친선전은 제외합니다. 동점은 평균 평점, 출전 수 순으로 비교하고 모두 같으면 공동 순위입니다.'));
   card.append(rules);return card;
+ }
+ function awardOwner(owner){
+  const item=el('span','grand-owner');
+  item.innerHTML=crest(owner);item.append(owner);return item;
  }
  function rankingsPanel(){
   const wrap=el('section','v1482-rankings');
@@ -6752,6 +6766,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    return wrap;
   }
   wrap.classList.add('dfl-individual-awards');
+  wrap.dataset.prize=awardView;wrap.dataset.final=String(season?.status==='completed');
   const categories=el('div','v1482-award-tabs');
   for(const [key,title] of [['goals','득점왕'],['yashin','야신상'],['ballon','발롱도르'],['bestxi','베스트 XI']]){
    const button=createButton(title,()=>{awardView=key;render()});button.setAttribute('aria-pressed',String(awardView===key));categories.append(button);
@@ -6774,14 +6789,16 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
     const ranked=rankedGoals(data);
     loading.remove();
     const top=leadingGoals(ranked);
-    if(top.length)card.append(DFLAwardsUI.leader(top.length>1?'공동 1위 · '+top.length+'명':'현재 1위',[{
-     identity:el('strong','',top.map(r=>r[0]).join(' · ')),value:top[0][1]+'골'
+    const leaders=el('div','grand-leaders');
+    for(const [owner] of top)leaders.append(awardOwner(owner));
+    if(top.length)card.append(DFLAwardsUI.leader(top.length>1?'공동 1위 · '+top.length+'명':season?.status==='completed'?'시즌 수상자':'현재 1위',[{
+     identity:leaders,value:top[0][1]+'골'
     }],awardTrophies.goals));
     else card.append(el('p','v144-note','아직 '+label+' 선두가 없습니다.'));
     let last=null,place=0;
     if(ranked.length)card.append(DFLAwardsUI.table('득점왕 순위',['순위','참가자',label],ranked.map(([owner,n],i)=>{
      if(n!==last)place=i+1;last=n;
-     return {rank:place,identity:el('strong','',owner),value:n};
+     return {rank:place,identity:awardOwner(owner),value:n};
     })));
    }catch{loading.textContent='개인 기록을 불러오지 못했습니다.';card.append(createButton('다시 조회',read));}
   }

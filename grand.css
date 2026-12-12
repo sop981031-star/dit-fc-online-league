@@ -69,3 +69,46 @@ dialog.grand-player {width:min(94vw,560px);max-height:85dvh;padding:18px;backgro
 dialog.grand-player::backdrop {background:#010611ce}
 dialog.grand-player button {min-height:44px}
 dialog.grand-player h3 {overflow-wrap:anywhere}
+html.dfl-v15 body #v144Panel .v1482-cups.two {display:block!important}
+html.dfl-v15 body #v144Panel .v1482-cups>[hidden],
+html.dfl-v15 body #v144Panel :is(.dfl-cup-rules,.dfl-cup-nav,.v1482-supercup .cup-icon),
+#v143ArchiveBack,#dflHallSeason3 .v125-hof-tools {display:none!important}
+#v144Panel .dfl-cup-preview>summary {color:var(--gold);min-height:44px}
+#v144Panel .v1482-cup-section:has(.uel) {border:1px solid #b55b21;background:#100f10}
+#v144Panel .v1482-cup-section:has(.ucl) {border:1px solid #285297}
+#v144Panel .v1482-supercup {border:1px solid #9b7b47}
+#v144Panel .dfl-awards-hero {
+ min-height:198px;grid-template-columns:minmax(0,1fr) 24%;padding:20px 18px;gap:4px
+}
+#v144Panel .dfl-awards-leaders:before,.v125-hof-title h2,[data-prize=bestxi] .dfl-awards-heading h4 {
+ font:normal clamp(24px,5vw,38px)/1.2 Georgia,serif!important;color:#f1f4f8!important;letter-spacing:0!important;text-transform:none!important
+}
+[data-prize=goals] .dfl-awards-leaders:before {content:'Golden Boot'}
+[data-prize=ballon] .dfl-awards-leaders:before {content:"Ballon d’Or"}
+[data-prize=yashin] .dfl-awards-leaders:before {content:'Yashin Trophy'}
+#v144Panel .dfl-awards-leader-row {display:block;margin-top:8px}
+#v144Panel .dfl-awards-leader-value {display:block;color:var(--gold);font-size:24px}
+#v144Panel .dfl-awards-trophy {height:135px}
+#v144Panel .dfl-awards-hero .dfl-awards-face {width:83px;height:77px;max-width:40%;mask-image:linear-gradient(black 71%,transparent)}
+.grand-leaders {display:flex;flex-wrap:wrap;gap:4px 10px}
+.grand-owner {display:inline-flex;gap:6px;align-items:center;overflow-wrap:anywhere}
+.grand-owner img {width:24px;height:24px;object-fit:contain}
+.grand-ties .grand-owner {display:grid;grid-template-columns:48px 1fr auto}
+#v144Panel .xi-pitch {background:linear-gradient(#11182099,#040b17ee),url(assets/night-stadium.webp) center/cover;padding-bottom:22px}
+#v144Panel .xi-card b {white-space:normal;line-height:1.25;min-height:2.5em;overflow-wrap:anywhere}
+#v144Panel .xi-photo {mask-image:linear-gradient(#000 76%,transparent)}
+#dflHallLegacy img {filter:grayscale(1)}
+#dflHallLegacy {color:#c3ccda}
+html.dfl-v15 body #v125HofGrid {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#v143NewsArchive .dfl-news-media img {aspect-ratio:4/5;height:auto;max-width:480px;object-fit:contain}
+.grand-story {white-space:pre-line;overflow-wrap:anywhere}
+@media(min-width:768px){
+ html.dfl-v15 body #v125HofGrid {grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ #v144Panel .dfl-awards-hero {min-height:220px;padding:18px 52px}
+ #v144Panel .dfl-awards-hero .dfl-awards-face {width:132px;height:116px}
+ html.dfl-v15 body #v143NewsArchive.active {display:grid!important;grid-template-columns:minmax(0,614px) minmax(230px,1fr);gap:18px;align-items:start}
+ #v143NewsArchive :is(.v143-heading,.dfl-news-categories) {grid-column:1/-1}
+ #dflNewsHeadline {grid-row:3/span 2}
+ #v143ArchiveGrid {grid-column:2}
+}
+@media(max-width:1023px){#v144Panel .xi-layout {grid-template-columns:minmax(0,1fr)}}

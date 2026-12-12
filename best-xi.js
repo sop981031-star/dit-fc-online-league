@@ -10,13 +10,6 @@ window.DFLBestXI = (() => {
   };
   async function read() {
     const client = typeof cloudClient !== 'undefined' && cloudClient;
-    const preview = location.hostname === 'localhost' || location.hostname==='127.0.0.1' ||
-      /^dit-fc-online-league-[a-z0-9-]+-sop-64e9\.vercel\.app$/.test(location.hostname);
-    if (preview) {
-      const response = await fetch('/preview/best-xi-s4.json',{cache:'no-store'});
-      if (!response.ok) throw Error();
-      return response.json();
-    }
     if (!client) throw Error();
     const {data,error} = await client.rpc('dfl_best_xi',{p_season:4});
     if (error || !data || !Array.isArray(data.players)) throw Error();
@@ -46,7 +39,7 @@ window.DFLBestXI = (() => {
     el.append(dl);return el;
   }
   function render(data,box) {
-    const heading=DFLAwardsUI.heading('베스트 XI','정규리그 · 공식 컵대회 · 4-3-3');
+    const heading=DFLAwardsUI.heading('Team of the Season','정규리그 · 공식 컵대회 · 4-3-3');
     const status={live:'실시간 후보',final:'최종 확정',pending:'최종 확정 대기'}[data.status];
     if(status)heading.querySelector('p').append(node('strong','xi-status',status));
     const grid=node('div','xi-layout'),pitch=node('div','xi-pitch'),aside=node('aside','xi-aside');
@@ -54,6 +47,18 @@ window.DFLBestXI = (() => {
     const tieLabel = data.status==='final'?'공동 수상':'공동 후보';
     const asideInfo=()=>aside.replaceChildren(node('h3','','선정 현황'),node('strong','xi-count',occupied+' / 11자리 · '+data.players.length+'명'),node('p','','평균 평점 + 0.05 × 공식 경기 출전 수'),node('p','','참가자별 정규리그 예정 경기의 50% 이상 출전'),node('p','','점수·평균 평점·출전 수가 모두 같으면 공동 수상'));
     asideInfo();
+    const ties=data.players.filter(p=>p.joint);
+    if(ties.length){
+      const list=node('section','grand-ties');
+      list.append(node('h3','',tieLabel));
+      for(const p of ties){
+        const line=node('div','grand-owner');
+        line.append(photo(p.cards[0]),node('span','',nameOf(p)),node('b','',value(p.score)));
+        list.append(line);
+      }
+
+      aside.prepend(list);
+    }
     function open(p,slot,button) {
       if(matchMedia('(min-width:1024px)').matches) {
         const info=detail(p,slot);info.tabIndex=-1;
