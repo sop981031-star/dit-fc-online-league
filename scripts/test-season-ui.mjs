@@ -49,3 +49,23 @@ for(const isolated of [false,true]){
  assert.equal(writes.length,3);
 }
 console.log('PASS default S4 and isolated draft');
+// Visible archived season must never become the target of an operation.
+{
+ const {document,MutationObserver}=parseHTML(`<html><body>
+ <select id="leagueYear"><option selected value="season4">시즌 4</option></select>
+ <button id="v141AdminEntry"></button><div id="v141AdminOverlay"><div class="v141-admin-head"><h2 id="v141AdminTitle"></h2><button id="v141AdminClose"></button></div><div id="v141AdminGrid"></div></div>
+ <button id="v118AccountTrigger"></button><div id="v118AccountMenu"></div><span id="adminStatus"></span></body></html>`);
+ const writes=[];
+ const cloudClient={rpc(name,args){
+   assert.equal(name,'dfl_operations');
+   if(args.action!=='read')writes.push(args);
+   return {data:{current:{season_id:6,revision:7,status:'active',participants:Array.from('ABCDEFGH')},next:{season_id:7}}};
+ }};
+ vm.runInNewContext(code+';installOperations(null,null,true)',{document,MutationObserver,state:{admin:true},currentUser:{},cloudClient,window:{matchMedia:()=>({matches:false})},confirm:()=>true});
+ document.querySelector('#v141AdminEntry').click();
+ await document.querySelector('[data-task=season]').onclick();
+ const advance=[...document.querySelectorAll('button')].find(n=>n.textContent.includes('준결승 확정'));
+ await advance.onclick();
+ assert.deepEqual(writes.map(x=>[x.action,x.target,x.expected,x.form.stage]),[['advance',6,7,'active']]);
+ console.log('PASS S4 selection with S6 operations');
+}

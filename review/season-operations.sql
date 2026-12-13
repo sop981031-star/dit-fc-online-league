@@ -1,4 +1,4 @@
--- P03 isolated review only. One transaction, no data repair or production installation.
+-- P04 isolated review only. One transaction, no data repair or production installation.
 begin;
 set local lock_timeout='5s';
 select pg_advisory_xact_lock(1273144);
@@ -118,6 +118,8 @@ declare
   result jsonb;
   game public.v144_matches%rowtype;
   past jsonb;
+  before_count integer;
+  n integer;
 begin
   if auth.uid() is null or not exists(select 1 from public.league_admins where user_id=auth.uid()) then
     raise exception 'ADMIN_REQUIRED' using errcode='42501';
@@ -186,8 +188,30 @@ begin
   if target is distinct from live.season_id or expected is distinct from live.revision or
      form->>'stage' is distinct from live.status then raise exception 'STALE_SEASON'; end if;
   if action='start' then perform dfl_season_private.require_archive(target-1); end if;
-  if action in ('start','advance','complete') then
-    return dfl_season_private.v144_season_action(action,target,'{}');
+  if action='advance' then
+    if live.status='active' then
+      n:=cardinality(live.participants);
+      if n is null or n<8 or (select count(*) from public.v144_matches where season_id=target and phase='regular')<>n*(n-1)/2
+         or exists(select from public.v144_matches where season_id=target and
+           (phase<>'regular' or home_score is null or away_score is null)) then
+        raise exception 'REGULAR_MATCHES_UNFINISHED';
+      end if;
+    end if;
+    select count(*) into before_count from public.v144_matches where season_id=target and phase<>'regular';
+    result:=dfl_season_private.v144_season_action(action,target,'{}');
+    if (select count(*) from public.v144_matches where season_id=target and phase<>'regular')<=before_count then
+      raise exception 'NO_CUP_ADVANCEMENT';
+    end if;
+    -- The original function already increments revision on active -> playoffs.
+    if live.status='playoffs' then
+      update public.v144_seasons set revision=revision+1 where season_id=target;
+    end if;
+    return result;
+  end if;
+  if action in ('start','complete') then
+    result:=dfl_season_private.v144_season_action(action,target,'{}');
+    if action='complete' then perform dfl_season_private.require_archive(target); end if;
+    return result;
   end if;
   if action='score' and target>4 then
     if coalesce(form->>'home_score','') !~ '^[0-9]{1,2}$' or
@@ -207,4 +231,25 @@ begin
 end $$;
 revoke all on function public.dfl_operations(text,integer,bigint,jsonb) from public,anon,service_role;
 grant execute on function public.dfl_operations(text,integer,bigint,jsonb) to authenticated;
+-- Read-only public projection under the caller's existing SELECT grants and RLS.
+-- Sorting names here keeps the last tie-break identical to v144_season_action.
+create function public.dfl_competition(p_season integer default null)
+returns jsonb language sql stable security invoker set search_path='' as $$
+ with seasons as (
+   select season_id,status,participants,season_name from public.v144_seasons where season_id>=4
+ ), selected as (
+   select * from seasons where p_season is null or season_id=p_season
+   order by (status<>'completed') desc, season_id desc limit 1
+ )
+ select jsonb_build_object(
+   'catalog',(select jsonb_agg(jsonb_build_object('season_id',season_id,'status',status) order by season_id desc) from seasons),
+   'season',(select jsonb_build_object('season_id',s.season_id,'status',s.status,'season_name',s.season_name,
+     'participants',(select jsonb_agg(player order by player) from unnest(s.participants) player)) from selected s),
+   'matches',coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'season_id',m.season_id,
+     'home',m.home,'away',m.away,'home_score',m.home_score,'away_score',m.away_score,
+     'phase',m.phase,'slot',m.slot,'updated_at',m.updated_at) order by m.id)
+     from public.v144_matches m join selected s using(season_id)),'[]'::jsonb))
+$$;
+revoke all on function public.dfl_competition(integer) from public;
+grant execute on function public.dfl_competition(integer) to anon,authenticated;
 commit;

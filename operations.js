@@ -13,7 +13,9 @@ function dflSeasonPairs(names){
   return names.flatMap((a,i)=>names.slice(i+1).map(b=>({a,b,sa:null,sb:null})));
 }
 
-function installOperations(_legacyPlanner, sandbox = null) {
+function installOperations(_legacyPlanner, sandbox = null, multiSeason = false) {
+  const gateway=()=>sandbox||cloudClient;
+  const common=!!sandbox||multiSeason;
   const byId = id => document.getElementById(id);
   const entry = byId('v141AdminEntry');
   const overlay = byId('v141AdminOverlay');
@@ -23,7 +25,7 @@ function installOperations(_legacyPlanner, sandbox = null) {
   const operator = () => state.admin === true && !!currentUser;
   const menu = [
     ['경기 관리', [['공식 경기 관리','matches'],['넥슨 매치 검색','v1291Open']]],
-    ['시즌 운영', [['현재 시즌 운영','season'],...(sandbox ? [['다음 시즌 준비','draft']] : [])]],
+    ['시즌 운영', [['현재 시즌 운영','season'],...(common ? [['다음 시즌 준비','draft']] : [])]],
     ['참가자 관리', [['계정 발급·삭제·비밀번호 초기화','memberManageOpen'],['넥슨 감독 연동','v1290Open']]],
     ['미디어 관리', [['뉴스 관리','v143NewsManage'],['방송·다시보기 관리','v147ManageButton']]],
     ['기록 및 아카이브', [['과거 시즌 관리','past'],['기록 백업·조회','v124OpenSeason']]]
@@ -69,7 +71,7 @@ function installOperations(_legacyPlanner, sandbox = null) {
   let generation=0, dirty=false, busy=false, last, scroll=0;
   function allowed(id){
     if(!operator())return false;
-    if(id==='draft')return !!sandbox;
+    if(id==='draft')return common;
     if(['matches','season','past'].includes(id))return true;
     const source=byId(id);
     return source&&!source.hidden&&!source.disabled&&getComputedStyle(source).display!=='none';
@@ -97,8 +99,8 @@ function installOperations(_legacyPlanner, sandbox = null) {
   }
   async function request(action='read',target=null,expected=null,form={}){
     if(!operator())throw Error('운영진 인증이 필요합니다.');
-    const {data,error}=await sandbox.rpc('dfl_operations',{action,target,expected,form});
-    if(error)throw Error(error.message);
+    const {data,error}=await gateway().rpc('dfl_operations',{action,target,expected,form});
+    if(error)throw Object.assign(Error(error.message),{code:error.code});
     return data;
   }
   async function open(id,title,source){
@@ -124,7 +126,7 @@ function installOperations(_legacyPlanner, sandbox = null) {
         const {data,error}=await (sandbox||cloudClient).from('v144_archives').select('season_id').order('season_id',{ascending:false});
         if(!active())return;
         if(error)throw Error(error.message);
-        const past=data.map(row=>row.season_id).filter(id=>sandbox||id<=4);
+        const past=data.map(row=>row.season_id).filter(id=>common||id<=4);
         const select=element('select');
         select.setAttribute('aria-label','보관 시즌');
         const result=element('div');
@@ -150,10 +152,17 @@ function installOperations(_legacyPlanner, sandbox = null) {
         };
         detail.append(select,result);select.onchange();return;
       }
-      const context=sandbox ? await request() : {current:await readDflCurrentSeason(cloudClient)};
+      let context;
+      if(common){
+        try{context=await request();}
+        catch(e){
+          if(sandbox||id==='draft'||!['PGRST202','42883'].includes(e.code))throw e;
+        }
+      }
+      if(!context)context={current:await readDflCurrentSeason(cloudClient)};
       if(!active())return;
       const {current,next}=context;
-      if(sandbox && (id==='draft'||!current||current.season_id>4)){
+      if(common && next && (id==='draft'||!current||current.season_id>4)){
         if(id==='v1291Open'){message.textContent='해당 시즌 연동 검증 대기';return;}
         const submit=async (action,target,form,label)=>{
           if(target.season_id<=4||busy||!active()||!confirm('시즌 '+target.season_id+' · '+label+' 작업을 실행할까요?'))return;
@@ -164,9 +173,18 @@ function installOperations(_legacyPlanner, sandbox = null) {
             await request(action,target.season_id,target.revision,{...form,stage:target.status});
             dirty=false;
             busy=false;
-            if(active())await reload();
+            if(active()){
+              await reload();
+              if(multiSeason&&['start','advance','score','complete','prepare'].includes(action))
+                window.dflRefreshCompetition?.();
+            }
 
           }catch(error){message.textContent=({
+            STALE_SEASON:'운영 단계가 변경되었습니다. 새로고침하세요.',
+            REGULAR_MATCHES_UNFINISHED:'정규리그를 모두 완료해야 합니다.',
+            NO_CUP_ADVANCEMENT:'진출자가 결정된 새 대진이 없습니다.',
+            CUP_MATCH_REQUIRES_WINNER:'컵대회는 승패가 필요합니다.',
+            CUP_MATCHES_UNFINISHED:'슈퍼컵까지 완료해야 합니다.',
             STALE_DRAFT:'다른 운영진이 변경했습니다. 입력 내용을 확인한 뒤 새로고침하세요.',
             ARCHIVE_REQUIRED:'이전 시즌의 종료·보관이 필요합니다.',
             ARCHIVE_MISMATCH:'보관 기록과 경기 결과가 일치하지 않습니다.'
@@ -244,17 +262,17 @@ function installOperations(_legacyPlanner, sandbox = null) {
         }else{
           detail.append(summary([['시즌',current.season_name||'시즌 '+current.season_id],['운영 단계',labels[current.status]],['참가자',current.participants.length+'명']]));
           if(id==='season'){
-            detail.append(element('h4',current.status==='playoffs'?'컵대회':'정규리그'),button('공식 경기 관리',()=>open('matches','공식 경기 관리',source)));
+            detail.append(element('h4',labels[current.status]),button('공식 경기 관리',()=>open('matches','공식 경기 관리',source)));
             detail.append(element('h4','시즌 진행'));
             if(current.status==='upcoming')detail.append(action('start',current,'공식 개막'));
             if(current.status==='active')detail.append(action('advance',current,'정규리그 종료 및 준결승 확정'));
             if(current.status==='playoffs')detail.append(action('advance',current,'다음 컵 단계 생성'),action('complete',current,'시즌 종료 및 기록 보관'));
           }else{
-            const {data,error}=await sandbox.from('v144_matches').select('*').eq('season_id',current.season_id).order('id');
+            const {data,error}=await gateway().from('v144_matches').select('*').eq('season_id',current.season_id).order('id');
             if(!active())return;
             if(error)throw error;
             for(const game of data){
-              const label=game.phase+' · '+game.home+' vs '+game.away;
+              const label=({regular:'정규리그',ucl:'챔피언스리그',uel:'유로파리그',supercup:'슈퍼컵'})[game.phase]+(game.phase==='regular'||game.phase==='supercup'?'':game.slot==='final'?' 결승':' 준결승')+' · '+game.home+' vs '+game.away;
               const line=element('section');line.append(element('strong',label));
               if(game.home_score!=null)line.append(' '+game.home_score+' : '+game.away_score);
               else if(current.status===(game.phase==='regular'?'active':'playoffs')){

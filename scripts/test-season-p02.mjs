@@ -1,3 +1,4 @@
+import vm from 'node:vm';
 // Local disposable cluster only. Loopback only, random per-run credentials.
 import {randomBytes,randomInt} from 'node:crypto';
 import {writeFileSync} from 'node:fs';
@@ -172,8 +173,88 @@ try{
  await assert.rejects(a.query(start),/STALE_SEASON/);
  assert.equal(await frozen(),hash);
  console.log('PASS S4 archive rollback, duplicate completion/prepare, fixture rollback, waiting draft after rollback, concurrent starts');
+ // Public reads use their own season ID. Operations never accept a public selection.
+ await q('grant select on v144_matches,v144_seasons to anon');
+ await reconnect.query('set role anon');
+ const snapshot=id=>value(reconnect,'select dfl_competition('+id+') x');
+ assert.equal((await snapshot(4)).season.status,'completed');
+ assert.equal((await snapshot('null')).season.season_id,5);
+ assert.equal((await snapshot(6)).season,null);
+ assert.equal((await value(a,"select dfl_operations() x")).current.season_id,5);
+ await assert.rejects(a.query("select dfl_operations('advance',4,1,'{\"stage\":\"active\"}')"),/INVALID_TARGET/);
+ const stage=(r,action='advance')=>"select dfl_operations('"+action+"',5,"+r+",'"+JSON.stringify({stage:r===1?'active':'playoffs'})+"')";
+ const score=(m,r,h=1,v=0)=>"select dfl_operations('score',5,"+r+",'"+JSON.stringify({
+   stage:r===1?'active':'playoffs',fixture:m.id,updated_at:m.updated_at,home_score:h,away_score:v})+"')";
+ const regular=(await snapshot(5)).matches;
+ const publicModel=vm.runInNewContext(readFileSync('competition.js','utf8')+';DFLCompetition');
+ const preview=async()=>publicModel.model(await snapshot(5),5);
+ assert.equal((await preview()).played,0);
+ await assert.rejects(a.query(stage(1)),/REGULAR_MATCHES_UNFINISHED/);
+ // Every away side wins: H G F E D C B A. Seed order must follow the final standings.
+ for(const game of regular.slice(1))await a.query(score(game,1,0,1));
+ await assert.rejects(a.query(stage(1)),/REGULAR_MATCHES_UNFINISHED/);
+ await contend(score(regular[0],1,0,1),score(regular[0],1,0,1),/STALE_FIXTURE/);
+ const finalTable=await preview();
+ assert.equal(finalTable.rows.map(x=>x.name).join(''),'HGFEDCBA');
+ const pairs=games=>Array.from(games,m=>[m.phase,m.slot,m.home,m.away].join('/'));
+ const semis=['ucl/sf1/H/E','ucl/sf2/G/F','uel/sf1/D/A','uel/sf2/C/B'];
+ assert.deepEqual(pairs(finalTable.cups),semis);
+ await contend(stage(1),stage(1),/STALE_SEASON/);
+ assert.equal((await preview()).preview,false);
+ const cups=async()=>(await snapshot(5)).matches.filter(m=>m.phase!=='regular');
+ const sf=await cups();
+ assert.deepEqual(pairs(sf),semis);
+ await assert.rejects(a.query(stage(2)),/NO_CUP_ADVANCEMENT/);
+ await assert.rejects(a.query(stage(2,'complete')),/CUP_MATCHES_UNFINISHED/);
+ await assert.rejects(a.query(score(sf[0],2,1,1)),/CUP_MATCH_REQUIRES_WINNER/);
+ await assert.rejects(a.query(score(regular[0],2)),/STALE_FIXTURE/);
+ await a.query(score(sf[0],2,0,1));
+ await assert.rejects(a.query(stage(2)),/NO_CUP_ADVANCEMENT/);
+ await a.query(score(sf[1],2));
+ await contend(stage(2),stage(2),/STALE_SEASON/);
+ assert.deepEqual(pairs(await cups()),[...semis,'ucl/final/E/G']);
+ await a.query(score(sf[2],3));await a.query(score(sf[3],3,0,1));
+ await contend(stage(3),stage(3),/STALE_SEASON/);
+ const finals=await cups();
+ assert.deepEqual(pairs(finals),[...semis,'ucl/final/E/G','uel/final/D/B']);
+ await a.query(score(finals[4],4,0,2));
+ await assert.rejects(a.query(stage(4)),/NO_CUP_ADVANCEMENT/);
+ await a.query(score(finals[5],4,3,1));
+ await contend(stage(4),stage(4),/STALE_SEASON/);
+ const all=await cups();
+ assert.deepEqual(pairs(all),[...pairs(finals),'supercup/final/G/D']);
+ await assert.rejects(a.query(stage(5)),/NO_CUP_ADVANCEMENT/);
+ await a.query(score(all[6],5,2,0));
+ await q('create trigger fail_end before update on v144_seasons for each row execute function reject_completion()');
+ await assert.rejects(a.query(stage(5,'complete')),/FAULT_AFTER_ARCHIVE/);
+ assert.equal(await value(owner,'select count(*)::int x from v144_archives where season_id=5'),0);
+ assert.equal((await snapshot(5)).season.status,'playoffs');
+ await q('drop trigger fail_end on v144_seasons');
+ await q(`create function corrupt_snapshot() returns trigger language plpgsql as $$begin new.snapshot:=new.snapshot-'matches';return new;end$$;
+ create trigger fail_archive before insert on v144_archives for each row execute function corrupt_snapshot()`);
+ await assert.rejects(a.query(stage(5,'complete')),/ARCHIVE_MISMATCH/);
+ assert.equal(await value(owner,'select count(*)::int x from v144_archives where season_id=5'),0);
+ assert.equal((await snapshot(5)).season.status,'playoffs');
+ await q('drop trigger fail_archive on v144_archives');
+ await contend(stage(5,'complete'),stage(5,'complete'),/STALE_SEASON/);
+ assert.equal((await snapshot('null')).season.status,'completed');
+ assert.equal((await preview()).current,null);
+ assert.equal(await value(owner,"select jsonb_array_length(snapshot->'matches') x from v144_archives where season_id=5"),35);
+ assert.equal(await frozen(),hash);
+ assert.equal(await fingerprint(),finalS4);
+ console.log('PASS public selection, projected and fixed seeds, independent finals, supercup, duplicate stages and archive rollback');
+ // Repeat transition without changing any application season constant.
+ await a.query('begin');
+ await a.query(save.replace("'save',5,", "'save',6,").replace('S5','S6'));
+ await a.query(op('fixtures',0,old).replace("'fixtures',5,", "'fixtures',6,"));
+ await a.query("select dfl_operations('prepare',6,1)");
+ await a.query(start.replace("'start',5,", "'start',6,"));
+ assert.equal((await value(a,'select dfl_operations() x')).current.season_id,6);
+ assert.equal((await value(a,'select dfl_operations() x')).next.season_id,7);
+ await a.query('rollback');
+ console.log('PASS S5 archive -> S6 active -> S7 draft target');
  // Two privileged writes bypass RPC locks and compete directly on the unique index.
- await q("update v144_seasons set status='completed' where season_id=5");
+
  await a.query('reset role');await b.query('reset role');
  const insert=id=>"insert into v144_seasons(season_id,status) values("+id+",'active')";
  await contend(insert(6),insert(7),/dfl_single_open_season/);

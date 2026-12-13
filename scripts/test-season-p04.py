@@ -1,0 +1,74 @@
+"""Run from repo root with Playwright, Chromium and the local Supabase UMD bundle. No live traffic."""
+from pathlib import Path
+from urllib.parse import urlparse
+from itertools import combinations
+from playwright.sync_api import sync_playwright
+import json, shutil, os
+
+names=list("ABCDEFGH")
+seasons=[dict(season_id=i,participants=names,status='active' if i==6 else 'completed',
+              revision=1,season_name=f'시즌 {i}') for i in (4,5,6)]
+def games(s):
+    return [dict(id=i+100*s,season_id=s,home=a,away=b,phase='regular',slot=str(i),
+                 home_score=1 if i<s else None,away_score=0 if i<s else None,
+                 updated_at='2026-12-10') for i,(a,b) in enumerate(combinations(names,2))]
+def serve(route):
+    req=route.request
+    u=urlparse(req.url)
+    if u.hostname=='127.0.0.1':
+        f=Path(u.path[1:] or 'index.html')
+        if f.is_file() and f.resolve().is_relative_to(Path.cwd()):return route.fulfill(path=f)
+    if u.hostname=='cdn.jsdelivr.net':
+        return route.fulfill(path='node_modules/@supabase/supabase-js/dist/umd/supabase.js')
+    if u.path.startswith('/rest/'):
+        if req.method=='OPTIONS':return route.fulfill(status=204,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,accept-profile,content-profile,prefer,range','Access-Control-Allow-Methods':'GET, POST, OPTIONS'})
+        key=u.path.split('/')[-1]
+        value=[]
+        if key=='v144_seasons':
+            value=seasons[:1] if 'season_id=eq.4' in u.query else seasons
+        if key=='v144_matches':value=games(4)
+        if key=='dfl_competition':
+            target=json.loads(req.post_data)['p_season'] or 6
+            value=dict(catalog=seasons,season=seasons[target-4],matches=games(target))
+        if isinstance(value,list) and value and 'object' in req.headers.get('accept',''):value=value[0]
+        return route.fulfill(json=value,headers={'Access-Control-Allow-Origin':'*'})
+    route.abort()
+
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=os.getenv('CHROMIUM') or shutil.which('chromium'),args=['--no-sandbox','--disable-gpu','--no-zygote','--single-process'])
+    for width in (390,1280):
+        t=b.new_page(viewport={'width':width,'height':850},service_workers='block')
+        t.route('**/*',serve)
+        errors=[]
+        t.on('pageerror',lambda e:errors.append(str(e)))
+        t.set_default_timeout(3500)
+        t.goto('http://127.0.0.1:8173/#/league/current',wait_until='domcontentloaded')
+        root=t.locator('#dflCompetition.active')
+        root.locator('h2').wait_for()
+        assert '6 / 28' in root.inner_text(),root.inner_text()
+        t.locator('#leagueYear').select_option('season5')
+        root.get_by_text('시즌 5 · 리그 홈',exact=True).wait_for()
+        assert '5 / 28' in root.inner_text()
+        for title in ('순위표','일정·결과','컵대회'):
+            t.locator('#v140Sub button').get_by_text(title,exact=True).click()
+            root.get_by_text('시즌 5 · '+title,exact=True).wait_for()
+            assert '현재 운영 시즌 6' in root.inner_text()
+            assert not root.locator('input,button').count()
+        for route,selector in [('season4','#v144Panel'),('home','#home.active'),('season2','#dflLegacyArchive.active'),('season1','#dflLegacyArchive.active')]:
+            t.locator('#leagueYear').select_option(route)
+            t.locator(selector).wait_for()
+        t.locator('#v140Nav [data-v140-main=league]').click()
+        root.get_by_text('시즌 6 · 리그 홈',exact=True).wait_for()
+        t.locator('#v140Nav [data-v140-main=home]').click()
+        t.locator('#grandResults').get_by_text('시즌 6 · 리그 홈',exact=True).wait_for()
+        t.goto('http://127.0.0.1:8173/#/league/season6/standings')
+        root.get_by_text('시즌 6 · 순위표',exact=True).wait_for()
+        assert root.locator('tbody tr').count()==8
+        assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        t.evaluate("window.v143Navigate('league','season5');window.v143Navigate('league','season1')")
+        t.wait_for_timeout(150)
+        assert t.locator('#dflLegacyArchive.active').is_visible()
+        assert not errors,errors
+        print('PASS browser',width,'S1–S6, selected vs active')
+        # Keep contexts alive for single-process CI Chromium.
+    b.close()
