@@ -1,4 +1,4 @@
--- P05 review only. Install after season-operations.sql in a fresh isolated environment.
+-- P05 review only. Install after multi-account.sql and season-operations.sql in a fresh isolated environment.
 -- No schedule, credentials, endpoints or production data are provisioned here.
 begin;
 create schema dfl_sync_private;
@@ -121,6 +121,19 @@ end $$;
 create trigger dfl_close_jobs after update of status on public.v144_seasons
  for each row when(new.season_id>4 and new.status='completed') execute function dfl_sync_private.close_jobs();
 
+-- Invalidate pending work only. Linked sources retain the actual OUID privately.
+create function dfl_sync_private.coach_event() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ update dfl_sync_private.jobs j set state='queued',lease=null,lease_until=null,token=gen_random_uuid(),
+  candidates='[]',scans='{}',due_at=clock_timestamp(),resume_due_at=null
+ from public.v144_matches m join public.v144_seasons s using(season_id)
+ where (j.season_id,j.fixture_id)=(m.season_id,m.id) and s.status in ('active','playoffs')
+   and j.state not in ('closed','linked') and new.player_name in (m.home,m.away);
+ return new;
+end $$;
+create trigger refresh_extra_job after insert or update of active on dfl_coach_private.extra
+ for each row execute function dfl_sync_private.coach_event();
+
 create function public.dfl_claim_official() returns jsonb language plpgsql security definer set search_path='' as $$
 declare sid integer; j dfl_sync_private.jobs%rowtype; result jsonb;
 begin
@@ -138,7 +151,10 @@ begin
  where fixture_id=j.fixture_id returning * into j;
  select jsonb_build_object('season_id',sid,'fixture_id',m.id,'lease',j.lease,'scans',j.scans,'attempt',j.attempt,
    'home',m.home,'away',m.away,'home_score',m.home_score,'away_score',m.away_score,'started_at',s.started_at,
-   'home_ouid',a.ouid,'away_ouid',b.ouid,'version_at',j.version_at) into result
+   'home_ouid',a.ouid,'away_ouid',b.ouid,
+   'home_extra',(select jsonb_agg(ouid order by ouid) from dfl_coach_private.extra where active and player_name=m.home),
+   'away_extra',(select jsonb_agg(ouid order by ouid) from dfl_coach_private.extra where active and player_name=m.away),
+   'version_at',j.version_at) into result
  from public.v144_matches m join public.v144_seasons s using(season_id)
  left join public.league_nexon_accounts_v1290 a on a.player_name=m.home
  left join public.league_nexon_accounts_v1290 b on b.player_name=m.away
@@ -163,7 +179,7 @@ begin
    goals:=case side when 'a' then m.home_score else m.away_score end;
    stats:=c->'match_stats'->side;
    select v into raw_side from jsonb_array_elements(c#>'{raw,matchInfo}') v where v->>'ouid'=ou;
-   if (exists(select from public.league_nexon_accounts_v1290 where player_name=player and ouid=ou)
+   if (exists(select from dfl_coach_private.active where player_name=player and ouid=ou)
      and (c->>('score_'||side))::int=goals and (stats->>'goals')::int=goals
      and (raw_side#>>'{shoot,goalTotal}')::int=goals and raw_side#>>'{matchDetail,matchEndType}'='0'
      and stats->>'match_end_type'='0' and exists(select from jsonb_array_elements(stats->'players') p

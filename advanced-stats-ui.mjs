@@ -81,7 +81,7 @@ function squadLines(row,category) {
   if(category==='골키퍼') {
     const lines=[statLine('GK 출전',show(row.gk_games,'경기')),statLine('선방',show(row.saves,'회'))];
     if(row.yashin) {
-      lines.push(el('h4','야신상 집계 기준'));
+      lines.push(el('h4','정규리그 유효 기록'));
       lines.push(statLine('유효 출전',show(row.yashin.games,'경기')),statLine('선방 / 실점',
         pair(row.yashin.saves,row.yashin.goals),percent(row.yashin.save_rate)),statLine('평균 평점',rating(row.yashin.average)));
     }
@@ -130,7 +130,7 @@ export function squad(section,owner,read,metadata) {
       };
       render(row.gk_games?'골키퍼':row.position>=1&&row.position<=8?'수비':row.position>=9&&row.position<=19?'패스':'공격');
       dialog.append(el('p',owner+' · '+show(row.games,'경기')+' · 평점 '+rating(row.average_rating)),detail);
-    }else dialog.append(el('p','시즌 4 공식 출전 기록을 확인할 수 없습니다.'));
+    }else dialog.append(el('p','공식 출전 기록을 확인할 수 없습니다.'));
     if(trigger.setCaptain)dialog.append(button('대표 선수로 지정',()=>{dialog.close();trigger.setCaptain()}));
     dialog.onclose=()=>trigger.focus({preventScroll:true});
     dialog.showModal();
@@ -139,10 +139,41 @@ export function squad(section,owner,read,metadata) {
     const card=event.target.closest('[data-squad-card]');
     if(card&&panel.contains(card))openPlayer(card.dataset.squadCard,card);
   });
+  let season=4;
+  const picker=el('select');
+  picker.setAttribute('aria-label','선수단 통계 시즌');
+  const selectSeason=()=>{
+    season=Number(picker.value);
+    if(dialog.open)dialog.close();
+    players.clear();
+    coverage.textContent='';
+    roster.replaceChildren(el('p','조회 중…'));
+    load();
+  };
+  picker.onchange=selectSeason;
+  async function init(){
+    if(typeof cloudClient!=='undefined'&&cloudClient){
+      try{
+        const {data,error}=await cloudClient.from('v144_seasons').select('season_id,status,participants');
+        if(error)throw error;
+        const seasons=data.filter(s=>s.season_id>=4&&s.participants?.includes(owner)).sort((a,b)=>b.season_id-a.season_id);
+        if(seasons.length){
+          for(const s of seasons){
+            const option=el('option','시즌 '+s.season_id);
+            option.value=s.season_id;picker.append(option);
+          }
+          header.append(picker);
+          picker.value=(seasons.find(s=>s.status!=='completed')||seasons[0]).season_id;
+          return selectSeason();
+        }
+      }catch{header.append(el('span','시즌 목록 조회 실패 · 시즌 4'));}
+    }
+    load();
+  }
   async function load(){
     const token=++request;
     try{
-      const [data,metadataNames]=await Promise.all([read({p_owner:owner}),namesFor(metadata)]);
+      const [data,metadataNames]=await Promise.all([season===4?read({p_owner:owner}):seasonRead(cloudClient,season,{p_owner:owner}),namesFor(metadata)]);
       if(token!==request||!section.isConnected)return;
       names=metadataNames;
       players=new Map(data.rows.map(row=>[Number(row.person),row]));
@@ -162,7 +193,7 @@ export function squad(section,owner,read,metadata) {
     }
   }
   section.addEventListener('dfl-advanced-refresh',load);
-  load();
+  init();
 }
 function leagueTable(rows,names,metric,title,crest) {
   const table=el('table',null,'dfl-stat-table');
@@ -247,4 +278,10 @@ export function league(section,read,metadata,crest) {
   }
   filters();
   load();
+}
+
+export async function seasonRead(client,season,args){
+  const {data,error}=await client.rpc('dfl_season_stats',{...args,p_season:season});
+  if(error||data?.season!==season)throw Error('시즌 통계 조회 실패');
+  return data;
 }

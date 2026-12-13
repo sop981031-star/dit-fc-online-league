@@ -1,3 +1,4 @@
+import {installStats} from './check-stats.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -20,11 +21,20 @@ export async function checkCups(db,call){
    await assert.rejects(fn(),error);
    await db.exec('rollback to negative');
  };
+ // PGlite projects synthetic verified sources from these actual P04 draws.
+ // The separate native suite exercises real P05 link validation and invalidation.
+ await db.exec(`reset role; create schema dfl_awards_private;create schema dfl_sync_private;
+ create view dfl_sync_private.verified as
+ select m.*,id fixture_id,id::text match_id,updated_at played_at,jsonb_build_object(
+   'a','{"players":[{"sp_id":1,"sp_position":0,"goals":2,"rating":8}],"yashin_gks":[{"sp_id":1,"rating":8,"defending":2}],"advanced_source":[{"spId":1,"spPosition":0,"status":{"shoot":3}}]}'::jsonb,
+   'b','{"players":[{"sp_id":1,"sp_position":0,"goals":1,"rating":8}],"yashin_gks":[{"sp_id":1,"rating":8,"defending":2}],"advanced_source":[{"spId":1,"spPosition":0,"status":{"shoot":2}}]}'::jsonb
+ ) match_stats from v144_matches m where season_id=5 and home_score is not null;`);
+ await installStats(sql=>db.exec(sql));
  const original=await read('select * from v144_archives where season_id=4');
  for(const [ucl,uel,supercup] of cases){
    await db.exec('begin');
    const participants=Array.from({length:Math.max(8,ucl+uel)},(_,i)=>'P'+String(i+1).padStart(2,'0'));
-   const rules={ucl,uel,supercup,goals:true,yashin:false,ballon:true,bestxi:false};
+   const rules={ucl,uel,supercup,goals:true,yashin:true,ballon:true,bestxi:true};
    const form={name:'Season 5',participants,rules};
    const total=Math.max(ucl-1,0)+Math.max(uel-1,0)+Number(supercup);
    await call('unlock',1);
@@ -78,6 +88,15 @@ export async function checkCups(db,call){
    }
    await call('complete',revision,{stage});
    const archive=(await read('select snapshot from v144_archives where season_id=5'))[0].snapshot;
+   const data=(await read("select dfl_season_awards(5) x,dfl_season_stats(5,'P01') squad"))[0];
+   const expected=participants.length-1+Math.log2(ucl||uel||1)+Number(supercup);
+   assert.equal(data.x.unlinked,0);
+   assert.equal(data.x.awards.goals.reduce((sum,p)=>sum+p.goals,0),3*archive.matches.length);
+   assert.ok(data.x.awards.yashin.players.every(p=>p.games===participants.length-1));
+   assert.equal(data.x.awards.yashin.players.length,participants.length);
+   assert.equal(data.x.awards.ballon.find(p=>p.owner==='P01').count,expected);
+   assert.equal(data.x.awards.bestxi.players[0].games,participants.length-1+Math.log2(Math.max(ucl,uel,1))+Number(supercup));
+   assert.equal(data.squad.rows[0].games,expected);
    assert.deepEqual(archive.rules,rules);
    assert.equal(archive.matches.length,total+participants.length*(participants.length-1)/2);
    assert.deepEqual((await call()).previous_rules,rules);

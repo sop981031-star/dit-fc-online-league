@@ -7,8 +7,8 @@ function classify(raw, job, id, time, summarize) {
   if (Number(raw.matchType) !== 40 || time < job.seasonStart) return false;
   const players = raw.matchInfo;
   if (!Array.isArray(players) || players.length !== 2 || players.some(p => !p?.ouid)) return null;
-  const home = players.find(p => p.ouid === job.home_ouid);
-  const away = players.find(p => p.ouid === job.away_ouid);
+  const home = players.find(p => job.homeAccounts.includes(p.ouid));
+  const away = players.find(p => job.awayAccounts.includes(p.ouid));
   if (!home || !away || home === away) return false;
   const sides = [home, away];
   if (sides.some(p => p.matchDetail?.matchEndType == null)) return null;
@@ -20,7 +20,7 @@ function classify(raw, job, id, time, summarize) {
   return {
     ...(job.season_id>4?{raw}:{}),
     match_id: id, match_date: time, match_type: 40, player_a: job.home, player_b: job.away,
-    home_ouid: job.home_ouid, away_ouid: job.away_ouid, score_a: a.goals, score_b: b.goals,
+    home_ouid: home.ouid, away_ouid: away.ouid, score_a: a.goals, score_b: b.goals,
     match_stats: {match_id:id, match_date:time, match_type:40, player_a:job.home, player_b:job.away,a,b}
   };
 }
@@ -37,12 +37,17 @@ function mergeHead(previous, head) {
 
 export async function scanOfficial(job, api, parseDate, summarize) {
   const seasonStart = parseDate(job.started_at);
-  const identity = JSON.stringify([job.home,job.away,job.home_ouid,job.away_ouid,job.home_score,job.away_score,seasonStart]);
+  // Keep the pre-patch cache key for primary-only fixtures.
+  const group=(primary,extra)=>[...new Set([primary,...(extra??[])])];
+  const homeAccounts=group(job.home_ouid,job.home_extra);
+  const awayAccounts=group(job.away_ouid,job.away_extra);
+  const accounts=[...homeAccounts,...awayAccounts];
+  const key=ids=>ids.length===1?ids[0]:ids;
+  const identity = JSON.stringify([job.home,job.away,key(homeAccounts),key(awayAccounts),job.home_score,job.away_score,seasonStart]);
   const scopeKey = job.season_id>4 ? JSON.stringify([job.season_id,job.fixture_id,job.version_at]) : null;
   const previous = job.scans?.v2?.identity === identity && (!scopeKey || job.scans.v2.scopeKey===scopeKey) ? job.scans.v2 : null;
   const details = Object.assign(Object.create(null),previous?.details);
-  const accounts = [job.home_ouid,job.away_ouid];
-  if (!accounts[0] || !accounts[1] || accounts[0] === accounts[1] || !seasonStart) {
+  if (accounts.some(id=>typeof id!=='string'||!id.trim()) || accounts.length!==new Set(accounts).size || !seasonStart) {
     return {candidates:[], scans:{v2:{identity,complete:false,...(scopeKey?{scopeKey,reason:"missing_search_identity"}:{})}}, scanDiagnostics:{reason:'missing_search_identity'}};
   }
   async function page(ouid, offset = 0) {
@@ -85,7 +90,8 @@ export async function scanOfficial(job, api, parseDate, summarize) {
     return {ids:[...feed.ids,...next.slice(1)],end:next.length < listLimit};
   }));
 
-  const [home,away] = feeds.map(scope);
+  const home=feeds.slice(0,homeAccounts.length).flatMap(scope);
+  const away=feeds.slice(homeAccounts.length).flatMap(scope);
   const awayIds = new Set(away);
   // Check shared sightings first, then look at both feeds for one-sided API delays.
   const ids = [...new Set([...home.filter(id=>awayIds.has(id)), ...home, ...away])];
@@ -102,7 +108,7 @@ export async function scanOfficial(job, api, parseDate, summarize) {
       try {
         const raw = await api('/fconline/v1/match-detail?matchid='+encodeURIComponent(id));
         const time = parseDate(raw?.matchDate);
-        const candidate = classify(raw,{...job,seasonStart},id,time,summarize);
+        const candidate = classify(raw,{...job,seasonStart,homeAccounts,awayAccounts},id,time,summarize);
         if (candidate !== null) details[id] = {time,candidate};
       } catch {
         detailRequestFailed = true;

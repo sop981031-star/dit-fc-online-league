@@ -84,7 +84,75 @@ const DFLCompetition=(()=>{
     return box;
   }
   const latest=games=>games.filter(done).sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at)||b.id-a.id);
-  function render(root,m,view){
+  const awards={goals:'득점왕',yashin:'야신상',ballon:'발롱도르',bestxi:'시즌 베스트 XI'};
+  function choice(title,run){
+    const b=node('button',title,'v144-btn');b.type='button';b.onclick=run;return b;
+  }
+  async function awardsPanel(client,m,box,home){
+    const keys=Object.keys(awards).filter(k=>m.season.rules[k]);
+    if(!keys.length)return;
+    box.replaceChildren(node('h3',home?'수상 경쟁':'개인 수상'));
+    try{
+      const {data,error}=await client.rpc('dfl_season_awards',{p_season:m.selected});
+      if(error||data?.season!==m.selected||keys.some(k=>!data.awards?.[k]))throw Error();
+      const names=new Map();
+      if(data.awards.ballon?.length){
+        try{for(const p of (await dflPlayerMetadata()).catalog)names.set(p.id%1000000,p.name);}catch{}
+      }
+      if(!box.isConnected)return;
+      const who=p=>p.person?(names.get(p.person)||window.dflOfficialPlayerName?.(p.cards?.[0]||p.person)||'선수 '+p.person)+' · '+p.owner:p.owner;
+      if(data.settlement==='pending')box.append(node('p','시즌 종료 · 최종 확정 대기','v144-note'));
+      if(data.unlinked)box.append(node('p','미연동 '+data.unlinked+'경기 · 집계에서 제외','v144-note'));
+      const details=node('div'),menu=node('div');
+      const show=key=>{
+        const rows=data.awards[key];
+        for(const b of menu.children)b.setAttribute('aria-pressed',String(b.dataset.award===key));
+        if(key==='bestxi')return details.replaceChildren(DFLBestXI.panel(rows));
+        if(key==='yashin')return details.replaceChildren(DFLYashin.panel(rows));
+        const goals=key==='goals';
+        const card=node('article',null,'v144-card dfl-awards-panel');
+        card.append(DFLAwardsUI.heading(awards[key],(goals?'참가자 누적 득점':'TOP 10')+' · 정규리그 및 공식 컵대회'));
+        if(!rows.length)card.append(node('p','집계 조건을 충족한 기록이 없습니다.'));
+        else card.append(DFLAwardsUI.table(awards[key]+' 순위',['순위',goals?'참가자':'선수 / 참가자',goals?'득점':'점수'],
+          rows.map(p=>({rank:p.rank,identity:node('span',who(p)),value:goals?p.goals:Number(p.score).toFixed(2),
+            detail:goals?null:node('p',p.count+'경기 · 평균 '+Number(p.average).toFixed(2)+' · 타이틀 +'+p.titleBonus),detailLabel:who(p)}))));
+        details.replaceChildren(card);
+      };
+      for(const key of keys){
+        let title=awards[key];
+        if(home){
+          const rows=data.awards[key].players||data.awards[key];
+          const leaders=rows.filter(p=>(p.rank??p.place)===1&&(key!=='goals'||p.goals>0));
+          title+=' · '+(key==='bestxi'?rows.length+'명':leaders.map(p=>who(p)+' '+(p.goals??Number(p.score).toFixed(2))).join(', ')||'집계 대기');
+        }
+        const b=choice(title,()=>show(key));b.dataset.award=key;menu.append(b);
+      }
+      box.append(menu,details);
+      if(!home)show(keys[0]);
+    }catch{box.append(choice('수상 기록 다시 조회',()=>awardsPanel(client,m,box,home)));}
+  }
+  function rankingTabs(area,m,client){
+    const tableNodes=[...area.childNodes],menu=node('div'),body=node('div');
+    area.replaceChildren(menu,body);
+    function selectTab(key){
+      for(const b of menu.children)b.setAttribute('aria-pressed',String(b.dataset.rank===key));
+      const pane=node('div');body.replaceChildren(pane);
+      if(key==='team')return pane.append(...tableNodes);
+      if(key==='awards')return awardsPanel(client,m,pane,false);
+      if(!document.getElementById('dflAdvancedStyle')){
+        const style=node('link');style.id='dflAdvancedStyle';style.rel='stylesheet';style.href='./advanced-stats-ui.css';document.head.append(style);
+      }
+      import('./advanced-stats-ui.mjs').then(view=>{
+        if(pane.isConnected)view.league(pane,args=>view.seasonRead(client,m.selected,args),dflPlayerMetadata);
+      }).catch(()=>pane.replaceChildren(choice('선수 기록 다시 조회',()=>selectTab(key))));
+    }
+    for(const [key,label] of Object.entries({team:'팀 순위',stats:'선수 세부 기록',awards:'개인 수상'})){
+      if(key==='awards'&&!Object.keys(awards).some(k=>m.season.rules[k]))continue;
+      const b=choice(label,()=>selectTab(key));b.dataset.rank=key;menu.append(b);
+    }
+    selectTab('team');
+  }
+  function render(root,m,view,client=globalThis.cloudClient){
     const area=node('div',null,'sport-content');
     root.replaceChildren(node('h2','시즌 '+m.selected+' · '+views[view]),node('p',labels[m.season.status]+
       (m.current===m.selected?' · 운영 시즌':m.current?' · 현재 운영 시즌 '+m.current:' · 운영 시즌 없음'),'v144-note'),area);
@@ -95,6 +163,7 @@ const DFLCompetition=(()=>{
       });
       if(ranges.length)area.append(node('p',ranges.join(' · '),'v144-note'));
       area.append(table(m.rows));
+      rankingTabs(area,m,client);
     }
     if(view==='overview'){
       area.classList.add('dfl-league-overview');
@@ -103,6 +172,10 @@ const DFLCompetition=(()=>{
       progress.append(node('h3','정규리그 '+m.played+' / '+m.total+'경기 · '+Math.round(100*m.played/(m.total||1))+'%'),bar,
         node('p',(m.total-m.played)+'경기 남음'));
       area.append(progress,table(m.rows.slice(0,3)),list(latest(m.matches).slice(0,3),'최근 경기 결과'));
+    }
+    if(view==='overview'&&Object.keys(awards).some(k=>m.season.rules[k])){
+      const box=node('section',null,'ui');area.append(box);
+      awardsPanel(client||cloudClient,m,box,true);
     }
     if(view==='matches')area.append(list(m.matches.filter(g=>!done(g)),'미완료'),list(latest(m.matches),'완료'));
     if(view==='cups'&&m.hasCup){
@@ -144,7 +217,7 @@ const DFLCompetition=(()=>{
         const b=node('button',label);b.type='button';b.setAttribute('aria-pressed',String(id===shown));
         b.onclick=()=>window.v143Navigate('league','season'+selected+'/'+id);sub.append(b);
       }
-      render(root,m,shown);
+      render(root,m,shown,client);
     }catch(e){if(token===ticket)root.textContent=e.message||'조회 실패';}
   }
   function updatePicker(catalog){

@@ -99,7 +99,7 @@ Deno.serve(async request=>{
  let message='';
  try{
   const run=await db.from('league_friendly_sync_runs_v1301').insert({status:'running'}).select('run_id').single();if(run.error)throw run.error;runId=run.data.run_id;
-  const accountsResult=await db.from('league_nexon_accounts_v1290').select('player_name,ouid');if(accountsResult.error)throw accountsResult.error;
+  const accountsResult=await db.rpc('dfl_active_coaches');if(accountsResult.error)throw accountsResult.error;
   const accounts=(accountsResult.data||[]).filter((x:any)=>x.player_name&&x.ouid);
   const byOuid=new Map(accounts.map((x:any)=>[x.ouid,x.player_name]));
   const lists:string[][]=[];
@@ -137,7 +137,7 @@ Deno.serve(async request=>{
     const date=parseMatchDate(match?.matchDate),time=date?Date.parse(date):NaN,now=Date.now();
     if(!date||time<now-WINDOW_MS||time>now+10*60*1000){outsideWindow++;skipped++;await remember(id);continue;}
     const infos=Array.isArray(match?.matchInfo)?match.matchInfo:[];
-    if(Number(match?.matchType)!==40||infos.length!==2){skipped++;await remember(id);continue;}
+    if(match?.matchId!==id||Number(match?.matchType)!==40||infos.length!==2){skipped++;await remember(id);continue;}
     const participants=infos.map((p:any)=>({name:byOuid.get(p.ouid),info:p}));
     if(!participants[0].name||!participants[1].name||participants[0].name===participants[1].name){skipped++;await remember(id);continue;}
     const first=participants[0],second=participants[1];
@@ -148,8 +148,8 @@ Deno.serve(async request=>{
     const {data:nowOfficial,error:officialErr}=await db.rpc('dfl_official_reserved_ids',{p_ids:[id]});
     if(officialErr)throw officialErr;if(nowOfficial?.length){skipped++;continue;}
     const stats={match_id:id,match_type:40,match_date:date,player_a:left.name,player_b:right.name,a:summary(left.info),b:summary(right.info)};
-    const save=await db.from('league_preseason_matches_v1298').insert({match_id:id,match_date:date,match_type:40,player_a:left.name,player_b:right.name,score_a:sa,score_b:sb,match_stats:stats,source:'auto',verified_by:null});
-    if(save.error){if(save.error.code==='23505'){skipped++;continue;}throw save.error;}imported++;
+    const save=await db.rpc('dfl_save_friendly',{p_stats:stats,p_left:left.info.ouid,p_right:right.info.ouid});
+    if(save.error){if(save.error.code==='23505'){skipped++;continue;}throw save.error;}if(!save.data){skipped++;continue;}imported++;
    }catch(e){errors++;console.error('Recent match import failed',id,String(e));}
   }
   if(unseen.length>DETAIL_CAP)message='Detail cap reached; remaining unknown IDs will be revisited at next sync';

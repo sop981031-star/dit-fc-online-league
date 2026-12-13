@@ -91,11 +91,11 @@
     }));
   }
 
-  function section(root, render, retry = true) {
+  function section(root, render, retry = true, snapshot) {
     const status = node('p', 'v144-note', '골키퍼 기록을 불러오는 중…');
     status.setAttribute('role', 'status');
     root.replaceChildren(status);
-    load().then(async data => {
+    (snapshot ? Promise.resolve(snapshot) : load()).then(async data => {
       if (data.players?.length || data.unqualified?.length) {
         await Promise.resolve(window.dflLoadOfficialNames?.()).catch(() => {});
       }
@@ -107,21 +107,22 @@
       if (retry) {
         const button = node('button', 'v144-btn', '다시 조회');
         button.type = 'button';
-        button.onclick = () => section(root, render, retry);
+        button.onclick = () => section(root, render, retry, snapshot);
         root.append(button);
       }
     });
   }
 
-  function panel() {
+  function panel(snapshot) {
+    const title = '시즌 ' + (snapshot?.season ?? 4) + ' 정규리그';
     const card = node('article', 'v144-card dfl-awards-panel dfl-yashin');
-    const sub = node('span', '', '시즌 4 정규리그');
+    const sub = node('span', '', title);
     const heading = DFLAwardsUI.heading('야신상', '');
     heading.querySelector('p').append(sub);
     const body = node('div');
     card.append(heading, body);
     section(body, data => {
-      sub.textContent = '시즌 4 정규리그 · 최소 ' + data.minimum_games + '경기 출전';
+      sub.textContent = title + ' · 최소 ' + data.minimum_games + '경기 출전';
       if (data.status === 'pending_review') {
         body.append(node('p', 'v144-note', '최종 결과 검토 중'));
       }
@@ -141,7 +142,7 @@
         body.append(group);
       }
       body.append(node('p', 'v144-note', data.minimum_games + '경기 미만 출전한 골키퍼는 순위 집계 전입니다.'));
-    });
+    }, true, snapshot);
     return card;
   }
 
