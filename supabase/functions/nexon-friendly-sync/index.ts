@@ -64,15 +64,22 @@ Deno.serve(async request=>{
  }
  if(body?.mode==='official'){
   let job;
+  const finishJob=(j:any,candidates:unknown[],scans:unknown)=>{
+   const params={p_fixture:j.fixture_id,p_lease:j.lease,p_candidates:candidates,p_scans:scans};
+   return j.season_id>4
+    ? db.rpc('dfl_finish_official',{...params,p_season:j.season_id})
+    : db.rpc('dfl_s4_finish_sync',{...params,p_match:null});
+  };
   try{
-   const {data:claimed,error}=await db.rpc('dfl_s4_claim_sync');
+   let {data:claimed,error}=await db.rpc('dfl_claim_official');
+   if(error?.code==='PGRST202'||error?.code==='42883'){
+    ({data:claimed,error}=await db.rpc('dfl_s4_claim_sync'));
+   }
    if(error)throw error;
    job=claimed;
    if(!job)return respond({ok:true,state:'idle'});
    const result=await scanOfficial(job,api,parseMatchDate,(side:any)=>({...summary(side),yashin_gks:projectGoalkeepers(side),advanced_source:projectAdvancedSource(side)}));
-   const {data:state,error:finish}=await db.rpc('dfl_s4_finish_sync',{
-    p_fixture:job.fixture_id,p_lease:job.lease,p_candidates:result.candidates,p_scans:result.scans,p_match:null
-   });
+   const {data:state,error:finish}=await finishJob(job,result.candidates,result.scans);
    if(finish)throw finish;
    if(state!=='linked')console.info('Official sync deferred',JSON.stringify({
     fixture_id:job.fixture_id,state,attempt:job.attempt,candidates:result.candidates.length,
@@ -82,9 +89,7 @@ Deno.serve(async request=>{
   }catch(e){
    console.error('Official match sync failed',e);
    if(job){
-    const {error:recordError}=await db.rpc('dfl_s4_finish_sync',{
-     p_fixture:job.fixture_id,p_lease:job.lease,p_candidates:[],p_scans:null,p_match:null
-    });
+    const {error:recordError}=await finishJob(job,[],null);
     if(recordError)console.error('Unable to record official lookup failure',recordError);
    }
    return respond({ok:false,error:'Official sync failed'},500);

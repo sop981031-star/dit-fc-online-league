@@ -57,17 +57,33 @@ console.log('PASS default S4 and isolated draft');
  <select id="leagueYear"><option selected value="season4">시즌 4</option></select>
  <button id="v141AdminEntry"></button><div id="v141AdminOverlay"><div class="v141-admin-head"><h2 id="v141AdminTitle"></h2><button id="v141AdminClose"></button></div><div id="v141AdminGrid"></div></div>
  <button id="v118AccountTrigger"></button><div id="v118AccountMenu"></div><span id="adminStatus"></span></body></html>`);
- const writes=[];
+ const writes=[],syncCalls=[];
  const cloudClient={rpc(name,args){
+   if(name==='dfl_official_jobs'){
+     assert.equal(args.p_season,6);
+     return {data:[{fixture_id:8,token:'token',version_at:'stamp',state:'candidates',
+      candidates:[{match_id:'candidate01',match_date:'date'}]}]};
+   }
+   if(name==='dfl_request_official'){syncCalls.push(args);return {data:true};}
    assert.equal(name,'dfl_operations');
    if(args.action!=='read')writes.push(args);
    return {data:{current_rules:{ucl:4,uel:4,supercup:true},current:{season_id:6,revision:7,status:'active',participants:Array.from('ABCDEFGH')},next:{season_id:7}}};
  }};
+ cloudClient.from=()=>({select:()=>({eq:(key,sid)=>{
+   assert.equal(sid,6);
+   return {order:()=>({data:[{id:8,phase:'regular',home:'A',away:'B',home_score:2,away_score:1,updated_at:'stamp'}]})};
+ }})});
  vm.runInNewContext(code+';installOperations(null,null,true)',{document,MutationObserver,state:{admin:true},currentUser:{},cloudClient,window:{matchMedia:()=>({matches:false})},confirm:()=>true});
  document.querySelector('#v141AdminEntry').click();
  await document.querySelector('[data-task=season]').onclick();
  const advance=[...document.querySelectorAll('button')].find(n=>n.textContent.includes('컵 대진 확정'));
  await advance.onclick();
  assert.deepEqual(writes.map(x=>[x.action,x.target,x.expected,x.form.stage]),[['advance',6,7,'active']]);
+ await document.querySelector('[data-task=matches]').onclick();
+ const btn=text=>[...document.querySelectorAll('button')].find(n=>n.textContent.includes(text));
+ assert.ok(btn('결과 수정')&&btn('미완료 복원'));
+ await btn('지금 기록 조회').onclick();
+ await btn('candidate01').onclick();
+ assert.deepEqual(syncCalls.map(x=>[x.p_season,x.p_fixture,x.p_token,x.p_match]),[[6,8,'token',null],[6,8,'token','candidate01']]);
  console.log('PASS S4 selection with S6 operations');
 }

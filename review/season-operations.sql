@@ -363,18 +363,28 @@ begin
     return jsonb_build_object('ok',true,'status','completed');
   end if;
   if action='start' then return dfl_season_private.v144_season_action(action,target,'{}');end if;
-  if action='score' and target>4 then
-    if coalesce(form->>'home_score','') !~ '^[0-9]{1,2}$' or
+  if action in ('score','edit','reset') and target>4 then
+    if action<>'reset' and (coalesce(form->>'home_score','') !~ '^[0-9]{1,2}$' or
        coalesce(form->>'away_score','') !~ '^[0-9]{1,2}$' or
        jsonb_typeof(form->'home_score') is distinct from 'number' or
-       jsonb_typeof(form->'away_score') is distinct from 'number' then
+       jsonb_typeof(form->'away_score') is distinct from 'number') then
       raise exception 'INVALID_SCORE';
     end if;
     select * into strict game from public.v144_matches where season_id=target and id=(form->>'fixture')::bigint for update;
-    if game.updated_at is distinct from (form->>'updated_at')::timestamptz or game.home_score is not null or game.away_score is not null then
-      raise exception 'STALE_FIXTURE';
+    if game.updated_at is distinct from (form->>'updated_at')::timestamptz or game.updated_at is null
+       or (game.home_score is null)<>(game.away_score is null) or (action='score')<>(game.home_score is null) then raise exception 'STALE_FIXTURE';end if;
+    if live.status<>(case when game.phase='regular' then 'active' else 'playoffs' end) then
+      raise exception 'STAGE_LOCKED';
     end if;
-    return dfl_season_private.v144_season_action(action,target,jsonb_build_object('phase',game.phase,'slot',game.slot,
+    if action in ('edit','reset') and to_regclass('dfl_sync_private.jobs') is null then raise exception 'SYNC_REQUIRED';end if;
+    if action='edit' and (game.home_score,game.away_score)=((form->>'home_score')::int,(form->>'away_score')::int) then
+      raise exception 'SCORE_UNCHANGED';
+    end if;
+    if action='reset' then
+      update public.v144_matches set home_score=null,away_score=null,updated_at=clock_timestamp() where id=game.id;
+      return jsonb_build_object('ok',true);
+    end if;
+    return dfl_season_private.v144_season_action('score',target,jsonb_build_object('phase',game.phase,'slot',game.slot,
       'home_score',form->'home_score','away_score',form->'away_score'));
   end if;
   raise exception 'UNSUPPORTED_ACTION';

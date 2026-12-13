@@ -18,6 +18,7 @@ function classify(raw, job, id, time, summarize) {
   if (a.goals !== job.home_score || b.goals !== job.away_score) return false;
   if ([a,b].some(p => !p.players.some(x => Number.isInteger(x.sp_id) && x.sp_id > 0 && x.rating > 0 && x.rating <= 10))) return null;
   return {
+    ...(job.season_id>4?{raw}:{}),
     match_id: id, match_date: time, match_type: 40, player_a: job.home, player_b: job.away,
     home_ouid: job.home_ouid, away_ouid: job.away_ouid, score_a: a.goals, score_b: b.goals,
     match_stats: {match_id:id, match_date:time, match_type:40, player_a:job.home, player_b:job.away,a,b}
@@ -37,11 +38,12 @@ function mergeHead(previous, head) {
 export async function scanOfficial(job, api, parseDate, summarize) {
   const seasonStart = parseDate(job.started_at);
   const identity = JSON.stringify([job.home,job.away,job.home_ouid,job.away_ouid,job.home_score,job.away_score,seasonStart]);
-  const previous = job.scans?.v2?.identity === identity ? job.scans.v2 : null;
+  const scopeKey = job.season_id>4 ? JSON.stringify([job.season_id,job.fixture_id,job.version_at]) : null;
+  const previous = job.scans?.v2?.identity === identity && (!scopeKey || job.scans.v2.scopeKey===scopeKey) ? job.scans.v2 : null;
   const details = Object.assign(Object.create(null),previous?.details);
   const accounts = [job.home_ouid,job.away_ouid];
   if (!accounts[0] || !accounts[1] || accounts[0] === accounts[1] || !seasonStart) {
-    return {candidates:[], scans:{v2:{identity,complete:false}}, scanDiagnostics:{reason:'missing_search_identity'}};
+    return {candidates:[], scans:{v2:{identity,complete:false,...(scopeKey?{scopeKey,reason:"missing_search_identity"}:{})}}, scanDiagnostics:{reason:'missing_search_identity'}};
   }
   async function page(ouid, offset = 0) {
     try {
@@ -134,7 +136,7 @@ export async function scanOfficial(job, api, parseDate, summarize) {
   const reason = complete ? 'scope_complete' : listRequestFailed ? 'list_request_failed' :
     pageGap ? 'page_overlap_changed' : detailRequestFailed ? 'detail_request_failed' :
     coveredScope ? 'list_head_changed' : 'scope_incomplete';
-  return {candidates, scans:{v2:{identity,feeds,details,complete,continue_next_cron:continueNextCron,
+  return {candidates, scans:{v2:{identity,feeds,details,complete,...(scopeKey?{scopeKey,reason}:{}),continue_next_cron:continueNextCron,
     failed:heads.every(head=>head===null)}}, scanDiagnostics:{reason,rangeProgress,detailProgress,
     detailCalls:calls,unverifiedDetails:activeIds.filter(id=>!Object.hasOwn(details,id)).length}};
 }

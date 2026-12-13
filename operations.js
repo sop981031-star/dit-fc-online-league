@@ -176,11 +176,14 @@ function installOperations(_legacyPlanner, sandbox = null, multiSeason = false) 
             busy=false;
             if(active()){
               await reload();
-              if(multiSeason&&['start','advance','score','complete','prepare'].includes(action))
+              if(multiSeason&&['start','advance','score','edit','reset','complete','prepare'].includes(action))
                 window.dflRefreshCompetition?.();
             }
 
           }catch(error){message.textContent=({
+            BRACKET_LOCKED:'다음 대진이 확정되어 승자를 변경하거나 결과를 삭제할 수 없습니다.',
+            STALE_FIXTURE:'경기 결과가 변경되었습니다. 새로고침하세요.',
+            SCORE_UNCHANGED:'기존 결과와 같습니다.',
             INVALID_RULES:'대회 인원과 슈퍼컵 설정을 확인하세요.',
             STALE_SEASON:'운영 단계가 변경되었습니다. 새로고침하세요.',
             REGULAR_MATCHES_UNFINISHED:'정규리그를 모두 완료해야 합니다.',
@@ -326,18 +329,54 @@ function installOperations(_legacyPlanner, sandbox = null, multiSeason = false) 
             const {data,error}=await gateway().from('v144_matches').select('*').eq('season_id',current.season_id).order('id');
             if(!active())return;
             if(error)throw error;
+            const jobs=new Map();
+            if(data.some(g=>g.home_score!=null)){
+              const response=await gateway().rpc('dfl_official_jobs',{p_season:current.season_id});
+              if(!active())return;
+              if(response.error)message.textContent='연동 상태 조회 실패';
+              else for(const job of response.data||[])jobs.set(String(job.fixture_id),job);
+            }
+            const sync=async(job,match=null)=>{
+              if(!active()||busy)return;
+              if(dirty){message.textContent='입력 중인 결과를 먼저 저장하세요.';return;}
+              if(match&&!confirm(match+' 경기를 공식 기록으로 연결할까요?'))return;
+              busy=true;
+              try{
+                const {error}=await gateway().rpc('dfl_request_official',{p_season:current.season_id,
+                  p_fixture:job.fixture_id,p_token:job.token,p_match:match});
+                if(error)throw error;
+                busy=false;
+                if(active())await reload();
+              }catch(e){message.textContent=e.message==='LOOKUP_BUSY'?'조회 중이거나 최근 조회 요청이 있습니다.':'요청 실패 · 새로고침 후 확인하세요.';}
+              finally{busy=false;}
+            };
             for(const game of data){
               const label=({regular:'정규리그',ucl:'챔피언스리그',uel:'유로파리그',supercup:'슈퍼컵'})[game.phase]+(game.phase==='regular'||game.phase==='supercup'?'':game.slot==='final'?' 결승':game.slot.startsWith('sf')?' 준결승':' '+game.slot.slice(1).split('_')[0]+'강')+' · '+game.home+' vs '+game.away;
               const line=element('section');line.append(element('strong',label));
-              if(game.home_score!=null)line.append(' '+game.home_score+' : '+game.away_score);
-              else if(current.status===(game.phase==='regular'?'active':'playoffs')){
-                const inputs=[game.home,game.away].map(team=>{
+              const done=game.home_score!=null;
+              const ref={fixture:game.id,updated_at:game.updated_at};
+              if(done){
+                line.append(' '+game.home_score+' : '+game.away_score);
+                const job=jobs.get(String(game.id));
+                if(job&&job.version_at===game.updated_at){
+                  const state=({queued:'조회 대기',running:'조회 중',linked:'연동 완료',failed:'조회 실패',incomplete:'추가 조회 필요',
+                    no_match:'일치 없음',candidates:'후보 확인·선택',closed:'종료'})[job.state];
+                  const clock=t=>window.dflSyncClock?.(t)??(t||'—');
+                  line.append(element('p',state+' · 마지막 조회 '+clock(job.last_scan_at)+' · 다음 자동 재시도 '+clock(job.retry_at)));
+                  for(const c of job.candidates||[])line.append(button(clock(c.match_date)+' · '+c.match_id,()=>sync(job,c.match_id)));
+                  if(!['running','linked','closed'].includes(job.state))line.append(button('지금 기록 조회',()=>sync(job)));
+                }
+              }
+              if(current.status===(game.phase==='regular'?'active':'playoffs')){
+                const inputs=[game.home,game.away].map((team,i)=>{
                   const input=element('input');input.type='number';input.min=0;input.max=99;input.required=true;input.setAttribute('aria-label',team+' 득점');
+                  if(done)input.value=i?game.away_score:game.home_score;
                   input.oninput=()=>{dirty=true};return input;
                 });
-                line.append(...inputs,button('결과 등록',()=>{
-                  if(inputs.every(input=>input.reportValidity()))submit('score',current,{fixture:game.id,updated_at:game.updated_at,home_score:+inputs[0].value,away_score:+inputs[1].value},label);
+                line.append(...inputs,button(done?'결과 수정':'결과 등록',()=>{
+                  if(inputs.every(input=>input.reportValidity()))submit(done?'edit':'score',current,{...ref,home_score:+inputs[0].value,away_score:+inputs[1].value},label+(done?' 결과 수정 및 재조회':''));
                 }));
+                if(done)line.append(button('결과 삭제 · 미완료 복원',()=>submit('reset',current,ref,label+' 결과 삭제 및 연동 해제')));
               }
               detail.append(line);
             }

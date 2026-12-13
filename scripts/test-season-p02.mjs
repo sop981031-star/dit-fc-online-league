@@ -262,6 +262,8 @@ try{
  assert.equal(await frozen(),hash);
  assert.equal(await fingerprint(),finalS4);
  console.log('PASS competing season IDs at unique index, S4 archive unchanged');
+ await (await import("./check-official.mjs")).checkOfficial(owner,a,b,connect);
+ assert.equal(await fingerprint(),finalS4);assert.equal(await frozen(),hash);
 } catch(e){if(e.stderr)console.error(String(e.stderr),readFileSync(root+'/log','utf8'));throw e;}
 finally{
  await Promise.allSettled(clients.map(c=>c.end()));
