@@ -28,13 +28,15 @@ for(const isolated of [false,true]){
  if(!isolated){assert.match(document.body.textContent,/경기 관리 열기/);continue;}
  const button=t=>[...document.querySelectorAll('button')].find(x=>x.textContent===t);
  button('기존 참가자 모두 추가').click();
- const first=find('input[type=checkbox]');
+ button('직전 시즌 규정 복사').click();
+ const first=find('input[type=checkbox]:not([aria-label])');
  first.checked=false;first.onchange();
  assert.equal(find('textarea').value.split('\n').length,7);
  await button('준비 정보 저장').onclick();assert.equal(writes.length,0);
  button('기존 참가자 모두 추가').click();
  await button('준비 정보 저장').onclick();
  assert.deepEqual(writes.map(x=>[x.action,x.target]),[['save',5]]);
+ assert.deepEqual(JSON.parse(JSON.stringify(writes[0].form.rules)),{ucl:4,uel:4,supercup:true,goals:true,yashin:true,ballon:true,bestxi:true});
  button('대진표 미리보기').click();
  assert.equal(document.querySelectorAll('li').length,28);
  assert.ok(!document.body.textContent.includes('R ·'));

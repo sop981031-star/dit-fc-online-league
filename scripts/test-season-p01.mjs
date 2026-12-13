@@ -1,3 +1,4 @@
+import {checkRules} from './check-rules.mjs';
 // Only in-memory PGlite. Pass a reviewed v144_season_action definition as argv[2].
 import {PGlite} from '@electric-sql/pglite';
 import assert from 'node:assert/strict';
@@ -63,6 +64,7 @@ await db.exec(`reset role;
  'participants',to_jsonb(array['A','B','C','D','E','F','G','H']),
  'matches',jsonb_agg(jsonb_build_object('a',home,'b',away,'sa',home_score,'sb',away_score,'phase',phase,'slot',slot) order by id))
  from v144_matches where season_id=4;set role authenticated`);
+await checkRules(db,call,form);
 // Exercise the real prepare/start functions on all sizes, reverting each isolated scenario.
 for(const [n,count] of [[8,28],[9,36],[12,66],[32,496]]){
  await db.exec('begin');

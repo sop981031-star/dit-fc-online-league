@@ -64,11 +64,48 @@ begin
   end loop;
 end $$;
 
+-- P04-A. The S4 template is read-only and never written into historical rows.
+create function dfl_season_private.defaults() returns jsonb language sql immutable set search_path='' as $$
+ select '{"ucl":4,"uel":4,"supercup":true,"goals":true,"yashin":true,"ballon":true,"bestxi":true}'::jsonb
+$$;
+create function dfl_season_private.valid_rules(r jsonb,n integer) returns boolean
+language sql immutable set search_path='' as $$
+ select coalesce(jsonb_typeof(r)='object' and n between 8 and 32
+  and r-array['ucl','uel','supercup','goals','yashin','ballon','bestxi']='{}'::jsonb
+  and jsonb_typeof(r->'ucl')='number' and jsonb_typeof(r->'uel')='number'
+  and r->>'ucl' in ('0','2','4','8','16','32') and r->>'uel' in ('0','2','4','8','16','32')
+  and (r->>'ucl')::int+(r->>'uel')::int<=n
+  and (r->'supercup'='false'::jsonb or (r->>'ucl'<>'0' and r->>'uel'<>'0'))
+  and not exists(select from unnest(array['supercup','goals','yashin','ballon','bestxi']) k
+    where jsonb_typeof(r->k) is distinct from 'boolean'),false)
+$$;
+create table public.dfl_season_rules(
+ season_id integer primary key references public.v144_seasons(season_id) on delete restrict check(season_id>=5),
+ rules jsonb not null
+);
+alter table public.dfl_season_rules enable row level security;
+revoke all on public.dfl_season_rules from public,anon,authenticated,service_role;
+grant select on public.dfl_season_rules to anon,authenticated;
+create policy registered_rules on public.dfl_season_rules for select to anon,authenticated
+ using(exists(select from public.v144_seasons s where s.season_id=dfl_season_rules.season_id));
+create function dfl_season_private.lock_rules() returns trigger language plpgsql set search_path='' as $$
+begin
+ if tg_op<>'INSERT' then raise exception 'RULES_LOCKED'; end if;
+ if not exists(select from public.v144_seasons where season_id=new.season_id and status='upcoming'
+   and dfl_season_private.valid_rules(new.rules,cardinality(participants))) then
+   raise exception 'INVALID_RULES';
+ end if;
+ return new;
+end $$;
+create trigger locked_rules before insert or update or delete on public.dfl_season_rules
+ for each row execute function dfl_season_private.lock_rules();
+
 -- P03. Never expose drafts through legacy public v127 readers.
 create table dfl_season_private.draft (
  season_id integer primary key check(season_id between 5 and 999),
  season_name text not null,
  participants jsonb not null,
+ rules jsonb not null,
  matches jsonb not null default '[]',
  revision bigint not null default 0
 );
@@ -114,6 +151,7 @@ declare
   live public.v144_seasons%rowtype;
   draft dfl_season_private.draft%rowtype;
   next_id integer;
+  policy_value jsonb;
   teams jsonb;
   result jsonb;
   game public.v144_matches%rowtype;
@@ -138,11 +176,14 @@ begin
     select coalesce(jsonb_agg(season_id order by season_id desc),'[]') into past from public.v144_archives;
     return jsonb_build_object('current',case when live.season_id is not null then to_jsonb(live) end,
       'roster', (select participants from public.v144_seasons where season_id=next_id-1),
+      'previous_rules',case when next_id=5 then dfl_season_private.defaults()
+        else (select rules from public.dfl_season_rules where season_id=next_id-1) end,
+      'current_rules',(select rules from public.dfl_season_rules where season_id=live.season_id),
       'past',past,'next',jsonb_build_object('season_id',next_id,'season_name',draft.season_name,
-      'revision',draft.revision,'participants',draft.participants,'matches',draft.matches));
+      'rules',draft.rules,'revision',draft.revision,'participants',draft.participants,'matches',draft.matches));
   end if;
   if target is null or target not between 5 and 999 then raise exception 'INVALID_TARGET'; end if;
-  if action in ('save','fixtures','unlock','prepare') then
+  if action in ('save','rules','fixtures','unlock','prepare') then
     if target<>next_id or expected is distinct from draft.revision then raise exception 'STALE_DRAFT'; end if;
     if action<>'save' and draft.season_id is null then raise exception 'DRAFT_REQUIRED'; end if;
     if action='save' then
@@ -158,13 +199,20 @@ begin
           where length(value) between 1 and 40 and value !~ '[[:cntrl:]]' and value ~ '[^[:space:]]')<>jsonb_array_length(teams)
          or exists(select from jsonb_array_elements(form->'participants') where jsonb_typeof(value)<>'string')
       then raise exception 'INVALID_ROSTER'; end if;
+      policy_value:=coalesce(form->'rules',draft.rules,dfl_season_private.defaults());
+      if not dfl_season_private.valid_rules(policy_value,jsonb_array_length(teams)) then raise exception 'INVALID_RULES';end if;
       if draft.season_id is null then
-        insert into dfl_season_private.draft(season_id,season_name,participants)
-          values(target,trim(form->>'name'),teams);
+        insert into dfl_season_private.draft(season_id,season_name,participants,rules)
+          values(target,trim(form->>'name'),teams,policy_value);
       else
-        update dfl_season_private.draft as d set season_name=trim(form->>'name'),participants=teams,
+        update dfl_season_private.draft as d set season_name=trim(form->>'name'),participants=teams,rules=policy_value,
           revision=revision+1 where season_id=target;
       end if;
+    elsif action='rules' then
+      if not dfl_season_private.valid_rules(form->'rules',jsonb_array_length(draft.participants)) then
+        raise exception 'INVALID_RULES';
+      end if;
+      update dfl_season_private.draft set rules=form->'rules',revision=revision+1 where season_id=target;
     elsif action='fixtures' then
       if draft.participants is distinct from form->'participants' or draft.matches<>'[]'
         then raise exception 'ROSTER_CHANGED'; end if;
@@ -180,6 +228,7 @@ begin
         then raise exception 'INVALID_FIXTURES'; end if;
       result:=dfl_season_private.v144_season_action('prepare',target,jsonb_build_object(
         'season_name',draft.season_name,'participants',draft.participants,'matches',draft.matches));
+      insert into public.dfl_season_rules values(target,draft.rules);
       delete from dfl_season_private.draft where season_id=target;
       return result;
     end if;
@@ -187,8 +236,11 @@ begin
   end if;
   if target is distinct from live.season_id or expected is distinct from live.revision or
      form->>'stage' is distinct from live.status then raise exception 'STALE_SEASON'; end if;
+  select rules into strict policy_value from public.dfl_season_rules where season_id=target;
   if action='start' then perform dfl_season_private.require_archive(target-1); end if;
   if action='advance' then
+    if policy_value->>'ucl'<>'4' or policy_value->>'uel'<>'4' or policy_value->>'supercup'<>'true'
+      then raise exception 'VARIABLE_CUPS_PENDING';end if;
     if live.status='active' then
       n:=cardinality(live.participants);
       if n is null or n<8 or (select count(*) from public.v144_matches where season_id=target and phase='regular')<>n*(n-1)/2

@@ -165,6 +165,7 @@ function installOperations(_legacyPlanner, sandbox = null, multiSeason = false) 
       if(common && next && (id==='draft'||!current||current.season_id>4)){
         if(id==='v1291Open'){message.textContent='해당 시즌 연동 검증 대기';return;}
         const submit=async (action,target,form,label)=>{
+          if(action==='prepare'&&dirty){message.textContent='운영 규정을 먼저 저장하세요.';return;}
           if(target.season_id<=4||busy||!active()||!confirm('시즌 '+target.season_id+' · '+label+' 작업을 실행할까요?'))return;
           busy=true;
           const inputs=[...detail.querySelectorAll('input,textarea,button')].filter(n=>!n.disabled);
@@ -180,6 +181,7 @@ function installOperations(_legacyPlanner, sandbox = null, multiSeason = false) 
             }
 
           }catch(error){message.textContent=({
+            INVALID_RULES:'대회 인원과 슈퍼컵 설정을 확인하세요.',
             STALE_SEASON:'운영 단계가 변경되었습니다. 새로고침하세요.',
             REGULAR_MATCHES_UNFINISHED:'정규리그를 모두 완료해야 합니다.',
             NO_CUP_ADVANCEMENT:'진출자가 결정된 새 대진이 없습니다.',
@@ -204,6 +206,48 @@ function installOperations(_legacyPlanner, sandbox = null, multiSeason = false) 
           nameField.append(name);rosterField.append(roster);
           detail.append(element('h4','준비 현황'),summary([['시즌 '+next.season_id,locked?'대진 확정':next.revision==null?'미개설':'준비 중'],['참가자',(next.participants?.length||0)+'명'],['확정 대진',(next.matches?.length||0)+'경기']]),nameField,rosterField);
           name.disabled=roster.disabled=locked;
+          const base={ucl:4,uel:4,supercup:true,goals:true,yashin:true,ballon:true,bestxi:true};
+          const fields={},hint=element('p');
+          detail.append(element('h4','시즌 운영 규정'));
+          const values=()=>Object.fromEntries(Object.entries(fields).map(([k,f])=>
+            [k,f.tagName==='SELECT'?Number(f.value):!!f.checked]));
+          function counts(){
+            const {ucl,uel}=values();
+            fields.supercup.disabled=!ucl||!uel;
+            if(fields.supercup.disabled)fields.supercup.checked=false;
+            const games=n=>Math.max(0,n-1);
+            hint.textContent='챔피언스리그 '+games(ucl)+'경기 · 유로파리그 '+games(uel)+'경기 · 컵 총 '+
+              (games(ucl)+games(uel)+Number(fields.supercup.checked))+'경기';
+          }
+          for(const [key,title] of Object.entries({ucl:'챔피언스리그',uel:'유로파리그',supercup:'슈퍼컵',goals:'득점왕',yashin:'야신상',ballon:'발롱도르',bestxi:'시즌 베스트 XI'})){
+            if(key==='goals')detail.append(hint,element('h4','개인 수상'));
+            const select=key==='ucl'||key==='uel',field=element(select?'select':'input');
+            field.setAttribute('aria-label',title);fields[key]=field;
+            if(select)for(const n of [0,2,4,8,16,32]){
+              const option=element('option',n?n+'명':'미개최');option.value=String(n);field.append(option);
+            }else field.type='checkbox';
+            const label=element('label',title);label.append(field);detail.append(label);
+            field.onchange=()=>{dirty=true;counts();};
+          }
+          function fill(rules){
+            for(const [key,f] of Object.entries(fields)){
+              if(f.tagName==='SELECT'){
+                for(const opt of f.children)opt.selected=false;
+                [...f.children].find(o=>Number(o.value)===rules[key]).selected=true;
+              }else f.checked=rules[key];
+            }
+            counts();
+          }
+          fill(next.rules||base);
+          detail.append(button('직전 시즌 규정 복사',()=>{fill(context.previous_rules||base);dirty=true;}));
+          const fits=()=>{
+            const r=values();
+            if(r.ucl+r.uel<=read().length)return true;
+            message.textContent='양대 컵 진출 인원 합계가 참가 인원을 초과합니다.';return false;
+          };
+          if(locked)detail.append(button('운영 규정 저장',()=>{
+            if(fits())return submit('rules',next,{rules:values()},'운영 규정 저장');
+          }));
           if(!locked){
             const sourceNames=[...new Set(context.roster||current?.participants||[])];
             const choices=sourceNames.map(team=>{
@@ -237,7 +281,7 @@ function installOperations(_legacyPlanner, sandbox = null, multiSeason = false) 
             };
             detail.append(button('준비 정보 저장',()=>{
               const participants=validated();
-              if(participants)return submit('save',next,{name:name.value.trim(),participants},'준비 정보 저장');
+              if(participants&&fits())return submit('save',next,{name:name.value.trim(),participants,rules:values()},'준비 정보 저장');
             }));
             detail.append(button('대진표 미리보기',()=>{
               const names=validated();if(!names)return;
