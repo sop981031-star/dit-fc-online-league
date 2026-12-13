@@ -1,3 +1,69 @@
+-- P02 isolated review only. One transaction, no data repair or production installation.
+begin;
+set local lock_timeout='5s';
+select pg_advisory_xact_lock(1273144);
+lock table public.v144_seasons in access exclusive mode;
+do $$
+begin
+  if (select count(*) from public.v144_seasons where status <> 'completed') > 1 then
+    raise exception 'AMBIGUOUS_SEASON';
+  end if;
+end $$;
+alter table public.v144_seasons alter column status set not null;
+create unique index dfl_single_open_season on public.v144_seasons ((1))
+  where status <> 'completed';
+
+-- Keep the original tournament logic and OID. No client execution of the inner function.
+create schema dfl_season_private;
+revoke all on schema dfl_season_private from public,anon,authenticated,service_role;
+alter function public.v144_season_action(text,integer,jsonb) set schema dfl_season_private;
+revoke all on function dfl_season_private.v144_season_action(text,integer,jsonb)
+  from public,anon,authenticated,service_role;
+
+-- Retain the existing S4 score gateway, including its row locks and optimistic check.
+-- Refuse unexpected bodies rather than replacing newer code with an old copy.
+do $$
+declare
+  source text := pg_get_functiondef('public.dfl_s4_manage_result(bigint,timestamptz,text,integer,integer,text)'::regprocedure);
+  needle text := 'return public.v144_season_action(''score'',4,';
+begin
+  if cardinality(string_to_array(source,needle)) <> 2 then
+    raise exception 'REVIEW_S4_RESULT_GATEWAY';
+  end if;
+  execute replace(source,needle,'return dfl_season_private.v144_season_action(''score'',4,');
+end $$;
+
+-- Legacy S4 progression only. New seasons require the revision-checked gateway below.
+create function public.v144_season_action(p_action text,p_season_id integer,p_data jsonb default '{}')
+returns jsonb language plpgsql security definer set search_path='' as $$
+begin
+  if auth.uid() is null or not exists(select from public.league_admins where user_id=auth.uid()) then
+    raise exception 'ADMIN_REQUIRED' using errcode='42501';
+  end if;
+  if p_season_id is distinct from 4 or p_action is null or p_action not in ('start','advance','complete') then
+    raise exception 'SEASON_GATEWAY_REQUIRED' using errcode='42501';
+  end if;
+  perform pg_advisory_xact_lock(1273144);
+  return dfl_season_private.v144_season_action(p_action,4,'{}');
+end $$;
+revoke all on function public.v144_season_action(text,integer,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.v144_season_action(text,integer,jsonb) to authenticated;
+
+revoke insert,update,delete,truncate on public.v144_seasons, public.v144_matches, public.v144_archives
+  from public,anon,authenticated;
+-- Fail closed on inherited or column-level mutation privileges.
+do $$
+declare rel regclass; client text;
+begin
+  foreach rel in array array['public.v144_seasons'::regclass,'public.v144_matches'::regclass,'public.v144_archives'::regclass] loop
+    foreach client in array array['anon','authenticated'] loop
+      if has_any_column_privilege(client,rel,'INSERT,UPDATE') or has_table_privilege(client,rel,'DELETE,TRUNCATE') then
+        raise exception 'REVIEW_DIRECT_GRANTS % %',client,rel;
+      end if;
+    end loop;
+  end loop;
+end $$;
+
 -- Review candidate. Apply to an isolated test database only.
 -- The original result, archive and tournament functions retain their business rules.
 create or replace function public.dfl_operations(
@@ -43,7 +109,8 @@ begin
       'past',past,'next',jsonb_build_object('season_id',next_id,'season_name',draft.season_name,
       'revision',state_row.revision,'participants',state_row.payload->'teams','matches',state_row.payload->'matches'));
   end if;
-  if target is null or target not between 4 and 999 then raise exception 'INVALID_TARGET';end if;
+  if target is null or target not between 5 and 999 then raise exception 'INVALID_TARGET';end if;
+  if action in ('fixtures','prepare') and draft.season_id is null then raise exception 'DRAFT_REQUIRED'; end if;
   if action in ('save','fixtures','prepare') then
     if target<>next_id or expected is distinct from state_row.revision then raise exception 'STALE_DRAFT'; end if;
     if action='save' then
@@ -88,7 +155,7 @@ begin
       if live.season_id is not null or coalesce(jsonb_array_length(state_row.payload->'matches'),0)=0 then
         raise exception 'NOT_READY';
       end if;
-      return public.v144_season_action('prepare',target,jsonb_build_object('season_name',draft.season_name,
+      return dfl_season_private.v144_season_action('prepare',target,jsonb_build_object('season_name',draft.season_name,
         'participants',state_row.payload->'teams','matches',state_row.payload->'matches'));
     end if;
     return jsonb_build_object('season_id',target);
@@ -96,7 +163,7 @@ begin
   if target is distinct from live.season_id or expected is distinct from live.revision or
      form->>'stage' is distinct from live.status then raise exception 'STALE_SEASON'; end if;
   if action in ('start','advance','complete') then
-    return public.v144_season_action(action,target,'{}');
+    return dfl_season_private.v144_season_action(action,target,'{}');
   end if;
   if action='score' and target>4 then
     if coalesce(form->>'home_score','') !~ '^[0-9]{1,2}$' or
@@ -109,10 +176,11 @@ begin
     if game.updated_at is distinct from (form->>'updated_at')::timestamptz or game.home_score is not null or game.away_score is not null then
       raise exception 'STALE_FIXTURE';
     end if;
-    return public.v144_season_action(action,target,jsonb_build_object('phase',game.phase,'slot',game.slot,
+    return dfl_season_private.v144_season_action(action,target,jsonb_build_object('phase',game.phase,'slot',game.slot,
       'home_score',form->'home_score','away_score',form->'away_score'));
   end if;
   raise exception 'UNSUPPORTED_ACTION';
 end $$;
-revoke all on function public.dfl_operations(text,integer,bigint,jsonb) from public,anon;
+revoke all on function public.dfl_operations(text,integer,bigint,jsonb) from public,anon,service_role;
 grant execute on function public.dfl_operations(text,integer,bigint,jsonb) to authenticated;
+commit;

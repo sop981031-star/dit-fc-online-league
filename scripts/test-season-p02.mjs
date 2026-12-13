@@ -1,0 +1,154 @@
+// Local disposable cluster only. Loopback only, random per-run credentials.
+import {randomBytes,randomInt} from 'node:crypto';
+import {writeFileSync} from 'node:fs';
+import {Client} from 'pg';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {resolve} from 'node:path';
+import assert from 'node:assert/strict';
+import {setup,gateway} from './season-test-setup.mjs';
+const sql=readFileSync('review/season-operations.sql','utf8');
+const original=readFileSync(process.argv[2],'utf8');
+const bin=resolve(process.argv[3]||'node_modules/@embedded-postgres/linux-x64/native/bin');
+const root=mkdtempSync('/tmp/dfl-p02-'),dir=root+'/data';
+const run=(name,...args)=>execFileSync(bin+'/'+name,['-D',dir,...args],{stdio:'pipe'});
+const password=randomBytes(32).toString('hex'),port=randomInt(20000,49000);
+writeFileSync(root+'/pw',password,{mode:0o600});
+let started=false;
+const clients=[];
+async function connect(){
+ const c=new Client({host:"127.0.0.1",password,user:'postgres',database:'postgres',port,ssl:false});
+ await c.connect();clients.push(c);
+ await c.query("set statement_timeout='8s';set request.uid='00000000-0000-4000-8000-000000000001'");
+ return c;
+}
+const value=async(c,q)=>(await c.query(q)).rows[0].x;
+try{
+ run('initdb','-U','postgres','-A','scram-sha-256','--pwfile='+root+'/pw','--no-locale','-E','UTF8');
+ run('pg_ctl','-l',root+'/log','-o',"-c listen_addresses=127.0.0.1 -c unix_socket_directories='' -p "+port,'-w','start');
+ started=true;
+ const owner=await connect(),a=await connect(),b=await connect();
+ const q=s=>owner.query(s);
+ await q(setup);await q(original);await q(gateway);
+ await q(`insert into league_admins select auth.uid();
+ insert into v144_matches(season_id,phase,slot,home,away,home_score,away_score) values(4,'regular','0001','A','B',2,1);
+ insert into v144_archives values(3,'{"historical":true}');
+ grant insert,update,delete,truncate on v144_seasons,v144_matches,v144_archives to authenticated;
+ insert into v144_seasons(season_id,status) values(5,'upcoming')`);
+ await assert.rejects(q(sql),/AMBIGUOUS_SEASON/);
+ await q('rollback');
+ assert.equal(await value(owner,'select count(*)::int x from v144_seasons'),2);
+ await q('delete from v144_seasons where season_id=5');
+ // A late installation error must roll back the index and function move as well.
+ await assert.rejects(q(sql.replace('commit;', "select 1/0;commit;")),/division by zero/);
+ await q('rollback');
+ assert.equal(await value(owner,"select to_regclass('public.dfl_single_open_season') is null x"),true);
+ assert.equal(await value(owner,"select to_regnamespace('dfl_season_private') is null x"),true);
+ const fingerprint=()=>value(owner,`select md5(row_to_json(s)::text||(select json_agg(m order by id)::text from v144_matches m where season_id=4)||(select snapshot::text from v144_archives where season_id=3)) x from v144_seasons s where season_id=4`);
+ const baseline=await fingerprint();
+ await q(sql);
+ assert.equal(await fingerprint(),baseline);
+ const start="select dfl_operations('start',5,0,'{\"stage\":\"upcoming\"}')";
+ const legacy="select v144_season_action('start',5)";
+ await a.query('set role anon');
+ await assert.rejects(a.query(legacy),/permission denied/);
+ await a.query("set role authenticated;set request.uid='00000000-0000-4000-8000-000000000002'");
+ for(const stmt of [start,legacy,"select dfl_s4_manage_result(1,now(),'score',1,0)"])await assert.rejects(a.query(stmt),/ADMIN_REQUIRED/);
+ await a.query("set request.uid='00000000-0000-4000-8000-000000000001'");
+ await b.query('set role authenticated');
+ for(const stmt of [legacy,"select v144_season_action('score',4)","select dfl_season_private.v144_season_action('start',5)","update v144_seasons set status='completed'","delete from v144_archives","truncate v144_matches","insert into v144_seasons(season_id,status) values(5,'active')"]){
+  await assert.rejects(a.query(stmt),e=>e.code==='42501');
+ }
+ for(const status of ['upcoming','active','playoffs']){
+  await assert.rejects(q("insert into v144_seasons(season_id,status) values(5,'"+status+"')"),e=>e.code==='23505');
+ }
+ console.log('PASS conflict preflight, grants, private/direct calls and DB uniqueness');
+ // Exercise actual S4 management code without retaining edits.
+ const stamp=await value(owner,"select updated_at::text x from v144_matches where id=1");
+ await a.query('begin');
+ const edit=await value(a,"select (dfl_s4_manage_result(1,'"+stamp+"','reset')->>'ok')::boolean x");
+ assert.equal(edit,true);
+ await a.query('rollback');
+ await a.query('begin');
+ await a.query("select dfl_s4_manage_result(1,$1,'score',3,1)",[stamp]);
+ await assert.rejects(a.query("select dfl_s4_manage_result(1,$1,'reset')",[stamp]),/다른 운영진/);
+ await a.query('rollback');
+ assert.equal(await fingerprint(),baseline);
+ // Force the second backend to wait on the first. No timing-only race assertions.
+ async function contend(first,second,expected,rollback=false){
+  await a.query('begin');await a.query(first);
+  const pending=b.query(second).then(()=>null,e=>e);
+  let blocked=false;
+  for(let i=0;i<150&&!blocked;i++){
+   blocked=await value(owner,'select '+a.processID+'=any(pg_blocking_pids('+b.processID+')) x');
+   if(!blocked)await new Promise(r=>setTimeout(r,10));
+  }
+  await a.query(rollback?'rollback':'commit');
+  const error=await pending;
+  assert.ok(blocked,'second backend never waited');
+  if(expected)assert.match(error?.message||'',expected);else assert.equal(error,null);
+ }
+ const save=`select dfl_operations('save',5,null,'{"name":"S5","participants":["A","B","C","D","E","F","G","H"]}')`;
+ await contend(save,save,null,true);
+ await assert.rejects(a.query(save),/STALE_DRAFT/);
+ await a.query(`select dfl_operations('fixtures',5,0,'{"participants":["A","B","C","D","E","F","G","H"]}')`);
+ const prepare="select dfl_operations('prepare',5,1)";
+ await assert.rejects(a.query(prepare),/NOT_READY/);
+ assert.equal(await fingerprint(),baseline);
+ console.log('PASS concurrent draft, S4 result guard and unchanged S4 fingerprint');
+ // Complete synthetic S4 through its existing public endpoint.
+ await q(`insert into v144_matches(season_id,phase,slot,home,away,home_score,away_score)
+ select 4,'regular',lpad((1+row_number() over(order by i,j))::text,4,'0'),chr(i),chr(j),2,1
+ from generate_series(65,72) i cross join generate_series(65,72) j
+ where i<j and (i,j)<>(65,66)`);
+ for(const count of [4,2,1]){
+  await a.query("select v144_season_action('advance',4)");
+  const games=await q("select id,updated_at::text stamp from v144_matches where season_id=4 and home_score is null");
+  assert.equal(games.rowCount,count);
+  for(const game of games.rows)await a.query("select dfl_s4_manage_result($1,$2,'score',2,1)",[game.id,game.stamp]);
+ }
+ await q(`
+ create function reject_completion() returns trigger language plpgsql as $$begin raise exception 'FAULT_AFTER_ARCHIVE';end$$;
+ create trigger fault before update on v144_seasons for each row execute function reject_completion()`);
+ const complete="select v144_season_action('complete',4)";
+ await assert.rejects(a.query(complete),/FAULT_AFTER_ARCHIVE/);
+ assert.equal(await value(owner,'select count(*)::int x from v144_archives where season_id=4'),0);
+ assert.equal(await value(owner,'select status x from v144_seasons where season_id=4'),'playoffs');
+ await q('drop trigger fault on v144_seasons');
+ await contend(complete,complete,/CUPS_NOT_STARTED/);
+ const frozen=()=>value(owner,"select md5(snapshot::text) x from v144_archives where season_id=4");
+ const hash=await frozen();assert.ok(hash);
+ assert.equal(await value(owner,"select jsonb_array_length(snapshot->'matches') x from v144_archives where season_id=4"),35);
+ const finalS4=await fingerprint();
+ await q(`create function reject_fixture() returns trigger language plpgsql as $$begin raise exception 'FAULT_FIXTURE';end$$;
+ create trigger fault before insert on v144_matches for each row when (new.slot='0003') execute function reject_fixture()`);
+ await assert.rejects(a.query(prepare),/FAULT_FIXTURE/);
+ assert.equal(await value(owner,"select count(*)::int x from v144_matches where season_id=5"),0);
+ assert.equal(await value(owner,"select count(*)::int x from v144_seasons where season_id=5"),0);
+ await q('drop trigger fault on v144_matches');
+ await assert.rejects(a.query("select v144_season_action('prepare',5)"),/SEASON_GATEWAY_REQUIRED/);
+ await contend(prepare,prepare,/STALE_DRAFT|NOT_READY|DRAFT_REQUIRED/);
+ await contend(start,start,/STALE_SEASON/);
+ assert.equal(await value(owner,"select count(*)::int x from v144_matches where season_id=5"),28);
+ assert.equal(await value(owner,"select count(*)::int x from v144_seasons where status='active' and season_id=5"),1);
+ await assert.rejects(a.query("select v144_season_action('start',4)"),/NOT_UPCOMING/);
+ await assert.rejects(a.query("select dfl_s4_manage_result(1,$1,'score',9,0)",[stamp]),/현재 시즌 단계/);
+ assert.equal(await value(owner,"select revision::int x from v144_seasons where season_id=5"),1);
+ await assert.rejects(a.query(start),/STALE_SEASON/);
+ assert.equal(await frozen(),hash);
+ console.log('PASS S4 archive rollback, duplicate completion/prepare, fixture rollback, waiting draft after rollback, concurrent starts');
+ // Two privileged writes bypass RPC locks and compete directly on the unique index.
+ await q("update v144_seasons set status='completed' where season_id=5");
+ await a.query('reset role');await b.query('reset role');
+ const insert=id=>"insert into v144_seasons(season_id,status) values("+id+",'active')";
+ await contend(insert(6),insert(7),/dfl_single_open_season/);
+ assert.equal(await value(owner,"select count(*)::int x from v144_seasons where status<>'completed'"),1);
+ assert.equal(await frozen(),hash);
+ assert.equal(await fingerprint(),finalS4);
+ console.log('PASS competing season IDs at unique index, S4 archive unchanged');
+} catch(e){if(e.stderr)console.error(String(e.stderr),readFileSync(root+'/log','utf8'));throw e;}
+finally{
+ await Promise.allSettled(clients.map(c=>c.end()));
+ if(started)run('pg_ctl','-m','immediate','-w','stop');
+ rmSync(root,{recursive:true,force:true});
+}
