@@ -20,7 +20,7 @@ function installOperations() {
   const menu = [
     ['경기 관리', [['공식 경기 관리','matches'],['넥슨 매치 검색','v1291Open']]],
     ['시즌 운영', [['현재 시즌 운영','season']]],
-    ['참가자 관리', [['계정 발급·삭제·비밀번호 초기화','memberManageOpen'],['넥슨 감독 연동','v1290Open']]],
+    ['참가자 관리', [['계정 발급·삭제·비밀번호 초기화','memberManageOpen'],['넥슨 감독 연동','v1290Open'],['추가 감독 관리','extraCoach']]],
     ['미디어 관리', [['뉴스 관리','v143NewsManage'],['방송·다시보기 관리','v147ManageButton']]],
     ['기록 및 아카이브', [['과거 시즌 관리','past'],['기록 백업·조회','v124OpenSeason']]]
   ];
@@ -65,7 +65,7 @@ function installOperations() {
   let generation=0, last, scroll=0;
   function allowed(id){
     if(!operator())return false;
-    if(['matches','season','past'].includes(id))return true;
+    if(['extraCoach','matches','season','past'].includes(id))return true;
     const source=byId(id);
     return source&&!source.hidden&&!source.disabled&&getComputedStyle(source).display!=='none';
   }
@@ -108,6 +108,53 @@ function installOperations() {
     const reload=()=>open(id,title,source);
     try{
       message.textContent='';
+      if(id==='extraCoach'){
+        let working=false;
+        const invoke=async body=>{
+          const {data,error}=await cloudClient.functions.invoke('nexon-extra-coach',{body});
+          if(error){
+            let reason;
+            try{reason=(await error.context.json()).error;}catch{}
+            throw Error(reason||'추가 감독 요청 실패');
+          }
+          if(!data?.ok)throw Error('추가 감독 요청 실패');
+          return data;
+        };
+        const list=await invoke({action:'list'});
+        if(!active())return;
+        const select=element('select'),nick=element('input');
+        select.setAttribute('aria-label','참가자 및 대표 감독');
+        nick.placeholder='추가 감독 닉네임';nick.maxLength=40;
+        for(const p of list.primary)select.add(new Option(p.player+' · 대표 '+p.nickname,p.player));
+        const run=async task=>{
+          if(working||!active())return;
+          working=true;nick.disabled=select.disabled=true;
+          try{await task();}catch(e){if(active())message.textContent=e.message;}
+          finally{working=false;nick.disabled=select.disabled=false;}
+        };
+        detail.append(element('p','추가 감독은 경기 연동에만 사용합니다. 대표 감독과 선수단은 유지됩니다.'),select,nick,
+          button('감독 확인',()=>run(async()=>{
+            const input={player:select.value,nickname:nick.value.trim()};
+            if(!input.player||!input.nickname)throw Error('참가자와 감독명을 입력하세요.');
+            message.textContent='넥슨 감독 확인 중…';
+            const verified=await invoke({...input,action:'verify'});
+            if(!active())return;
+            message.textContent=verified.nickname+' · 넥슨 계정 확인 완료';
+            if(!confirm(input.player+' 참가자의 추가 감독으로 '+verified.nickname+' 계정을 등록할까요?'))return;
+            await invoke({...input,action:'add',proof:verified.proof});
+            if(active())await reload();
+          })));
+        for(const item of list.extra){
+          const line=element('p',item.player+' · '+item.nickname+(item.active?' ':' · 비활성'));
+          if(item.active)line.append(button('비활성화',()=>run(async()=>{
+            if(!confirm(item.nickname+'의 신규 경기 연동을 중지할까요? 기존 기록은 보존됩니다.'))return;
+            await invoke({action:'disable',id:item.id});
+            if(active())await reload();
+          })));
+          detail.append(line);
+        }
+        return;
+      }
       if(id==='past'){
         const {data,error}=await cloudClient.from('v144_archives').select('season_id').order('season_id',{ascending:false});
         if(!active())return;
@@ -187,7 +234,7 @@ function installOperations() {
       group.append(element('h3',title));
       for(const [name,id] of items){
         if(!allowed(id))continue;
-        const item=button(name,()=>['matches','season','past','v1291Open'].includes(id)?open(id,name,item):launch(id));
+        const item=button(name,()=>['extraCoach','matches','season','past','v1291Open'].includes(id)?open(id,name,item):launch(id));
         item.dataset.task=id;group.append(item);
       }
       if(group.childElementCount>1)grid.append(group);

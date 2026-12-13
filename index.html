@@ -4091,7 +4091,7 @@ button.v12941-player,button.v12941-player:hover,button.v12941-player:focus-visib
      const fields='match_id,match_date,player_a,player_b,match_stats';
      const lists=await Promise.all(['player_a','player_b'].map(k=>cloudClient.from('league_preseason_matches_v1298').select(fields).eq('match_type',type).eq(k,name).order('match_date',{ascending:false}).limit(5)));
      if(lists.some(x=>x.error))throw Error('경기 조회 실패');
-     const recent=lists.flatMap(x=>x.data||[]).sort((a,b)=>dflMatchTime(b.match_date)-dflMatchTime(a.match_date)).slice(0,5);
+     const recent=lists.flatMap(x=>x.data||[]).filter(m=>!m.match_stats?.[m.player_a===name?'a':'b']?.extra_coach).sort((a,b)=>dflMatchTime(b.match_date)-dflMatchTime(a.match_date)).slice(0,5);
      const match=selectMatch(recent.map(m=>{
       const side=m.match_stats?.[m.player_a===name?'a':'b'];
       return {id:m.match_id,date:m.match_date,endType:side?.matchDetail?.matchEndType??side?.match_end_type,players:side?.players};
