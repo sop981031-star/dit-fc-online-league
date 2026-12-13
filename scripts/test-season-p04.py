@@ -32,8 +32,10 @@ def serve(route):
             options=dict(goals=[dict(owner='A',goals=7,rank=1)],ballon=[dict(owner='B',person=20,count=6,score=8,average=7.7,titleBonus=0,rank=1)],
                          bestxi=dict(season=target,players=[],status='live'),yashin=dict(season=target,minimum_games=6,players=[],unqualified=[]))
             value=dict(season=target,awards={k:v for k,v in options.items() if seasons[target-4]['rules'].get(k)})
+            if target==5:value.update(settlement='final',held=[])
         if key=='dfl_season_stats':
             value=dict(season=json.loads(req.post_data)['p_season'],coverage=dict(linked=0,covered=0),rows=[])
+            if value['season']==5:value.update(career=dict(place=2,titles=['uel'],awards=['goals'],pending=False))
         if key=='dfl_competition':
             target=json.loads(req.post_data)['p_season'] or 6
             value=dict(catalog=seasons,season=seasons[target-4],matches=games(target))
@@ -46,6 +48,7 @@ with sync_playwright() as p:
     for width in (390,1280):
         t=b.new_page(viewport={'width':width,'height':850},service_workers='block')
         t.route('**/*',serve)
+        t.route_web_socket('**/*',lambda socket:None)
         errors=[]
         t.on('pageerror',lambda e:errors.append(str(e)))
         t.set_default_timeout(3500)
@@ -114,6 +117,12 @@ with sync_playwright() as p:
             if season!='6': picker.select_option(season)
             t.locator('#profile-test .dfl-squad-head').wait_for(timeout=5000)
             assert picker.input_value()==season
+            if season=='5':
+                t.get_by_text('정규리그 2위 · 유로파리그 우승 · 득점왕',exact=True).wait_for()
+        seasons[1]['rules']['goals']=True
+        t.evaluate("window.v143Navigate('league','season5/overview')")
+        root.get_by_text('시즌 종료 · 최종 확정',exact=True).wait_for()
+        seasons[1]['rules'].pop('goals')
         assert not errors,errors
         print('PASS browser',width,'S1–S6, selected vs active')
         # Keep contexts alive for single-process CI Chromium.

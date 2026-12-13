@@ -63,4 +63,7 @@ begin
  end loop;
 end $$;
 revoke all on function dfl_stats_private.seal(),dfl_stats_private.lock_record() from public,anon,authenticated,service_role;
+-- TRUNCATE does not run row-level archive guards.
+revoke truncate on public.v144_matches,public.v144_archives,public.v144_seasons,public.dfl_season_rules
+ from public,anon,authenticated,service_role;
 commit;

@@ -108,7 +108,9 @@ begin
    end if;
    if p_action='promote' or previous.ouid=p_ouid then
      insert into dfl_coach_private.permit values(txid_current(),who,p_ouid,p_nickname);
-     update public.league_nexon_accounts_v1290 set ouid=p_ouid,nickname=p_nickname where player_name=who;
+     update public.league_nexon_accounts_v1290 set ouid=p_ouid,nickname=p_nickname,
+      level=case when p_action='promote' then null else previous.level end,
+      synced_at=clock_timestamp(),updated_at=clock_timestamp() where player_name=who;
      delete from dfl_coach_private.permit where tx=txid_current();
    end if;
    if p_action='promote' then
@@ -128,4 +130,26 @@ end $$;
 revoke all on all functions in schema dfl_coach_private from public,anon,authenticated,service_role;
 revoke all on function public.dfl_extra_coach(uuid,text,text,text,text,uuid) from public,anon,authenticated;
 grant execute on function public.dfl_extra_coach(uuid,text,text,text,text,uuid) to service_role;
+-- Compare both the fetching identity and roster version while holding the account row.
+create function public.dfl_save_primary_squad(p_player text,p_ouid text,p_old_id text,p_old_time timestamptz,p_payload jsonb)
+returns boolean language plpgsql security definer set search_path='' as $$
+begin
+ perform 1 from public.league_nexon_accounts_v1290 where player_name=p_player and ouid=p_ouid for share;
+ if not found then return false;end if;
+ if jsonb_array_length(p_payload->'squad') is distinct from 11 or nullif(p_payload->>'match_id','') is null
+ then raise exception 'INVALID_LINEUP';end if;
+ if p_old_id is null and p_old_time is null then
+   insert into public.league_nexon_squad_profiles_v1294(player_name,match_id,match_date,squad,synced_at)
+   values(p_player,p_payload->>'match_id',(p_payload->>'match_date')::timestamptz,p_payload->'squad',clock_timestamp())
+   on conflict(player_name) do nothing;
+ else
+   update public.league_nexon_squad_profiles_v1294 set match_id=p_payload->>'match_id',
+    match_date=(p_payload->>'match_date')::timestamptz,squad=p_payload->'squad',synced_at=clock_timestamp()
+   where player_name=p_player and match_id=p_old_id and synced_at=p_old_time;
+ end if;
+ return found;
+end $$;
+revoke all on function public.dfl_save_primary_squad(text,text,text,timestamptz,jsonb) from public,anon,authenticated;
+grant execute on function public.dfl_save_primary_squad(text,text,text,timestamptz,jsonb) to service_role;
+revoke truncate on public.league_nexon_accounts_v1290 from public,anon,authenticated,service_role;
 commit;

@@ -185,6 +185,7 @@ try{
  const stage=(r,action='advance')=>"select dfl_operations('"+action+"',5,"+r+",'"+JSON.stringify({stage:r===1?'active':'playoffs'})+"')";
  const score=(m,r,h=1,v=0)=>"select dfl_operations('score',5,"+r+",'"+JSON.stringify({
    stage:r===1?'active':'playoffs',fixture:m.id,updated_at:m.updated_at,home_score:h,away_score:v})+"')";
+ const qa=process.env.DFL_FULL_QA==='1'?await (await import('./check-p08.mjs')).fullSeason(owner,reconnect,connect):null;
  const regular=(await snapshot(5)).matches;
  const publicModel=vm.runInNewContext(readFileSync('competition.js','utf8')+';DFLCompetition');
  const preview=async()=>publicModel.model(await snapshot(5),5);
@@ -225,6 +226,7 @@ try{
  assert.deepEqual(pairs(all),[...pairs(finals),'supercup/final/G/D']);
  await assert.rejects(a.query(stage(5)),/NO_CUP_ADVANCEMENT/);
  await a.query(score(all[6],5,2,0));
+ await qa?.sync();
  await q('create trigger fail_end before update on v144_seasons for each row execute function reject_completion()');
  await assert.rejects(a.query(stage(5,'complete')),/FAULT_AFTER_ARCHIVE/);
  assert.equal(await value(owner,'select count(*)::int x from v144_archives where season_id=5'),0);
@@ -243,6 +245,8 @@ try{
  assert.equal(await frozen(),hash);
  assert.equal(await fingerprint(),finalS4);
  console.log('PASS public selection, projected and fixed seeds, independent finals, supercup, duplicate stages and archive rollback');
+ await qa?.sealed();
+ await qa?.load();
  // Repeat transition without changing any application season constant.
  await a.query('begin');
  await a.query(save.replace("'save',5,", "'save',6,").replace('S5','S6'));
@@ -251,6 +255,7 @@ try{
  await a.query(start.replace("'start',5,", "'start',6,"));
  assert.equal((await value(a,'select dfl_operations() x')).current.season_id,6);
  assert.equal((await value(a,'select dfl_operations() x')).next.season_id,7);
+ await qa?.verify(a);
  await a.query('rollback');
  console.log('PASS S5 archive -> S6 active -> S7 draft target');
  // Two privileged writes bypass RPC locks and compete directly on the unique index.
@@ -262,7 +267,7 @@ try{
  assert.equal(await frozen(),hash);
  assert.equal(await fingerprint(),finalS4);
  console.log('PASS competing season IDs at unique index, S4 archive unchanged');
- await (await import("./check-official.mjs")).checkOfficial(owner,a,b,connect);
+ if(!qa)await (await import("./check-official.mjs")).checkOfficial(owner,a,b,connect);
  assert.equal(await fingerprint(),finalS4);assert.equal(await frozen(),hash);
 } catch(e){if(e.stderr)console.error(String(e.stderr),readFileSync(root+'/log','utf8'));throw e;}
 finally{
