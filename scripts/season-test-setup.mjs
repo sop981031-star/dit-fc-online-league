@@ -10,5 +10,5 @@ create table v144_matches(id bigserial primary key,season_id int,phase text,slot
 create table v144_archives(season_id int primary key,snapshot jsonb);
 create table league_seasons_v127(season_id int primary key,season_name text,status text);
 create table league_season_states_v127(season_id int primary key,payload jsonb,revision bigint,updated_at timestamptz);
-insert into v144_seasons(season_id,status) values(4,'active');
+insert into v144_seasons(season_id,status,participants) values(4,'active',array['A','B','C','D','E','F','G','H']);
 set request.uid='00000000-0000-4000-8000-000000000001';`;

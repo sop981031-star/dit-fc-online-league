@@ -9,10 +9,14 @@ for(const isolated of [false,true]){
  <button id="v118AccountTrigger"></button><div id="v118AccountMenu"></div><span id="adminStatus"></span></body></html>`);
  const current={season_id:4,status:'active',participants:Array.from('ABCDEFGH')};
  const writes=[],state={admin:true};
+ const next={season_id:5,revision:null};
  const sandbox=isolated?{rpc(name,args){
   assert.equal(name,'dfl_operations');
   if(args.action!=='read')writes.push(args);
-  return {data:{current,next:{season_id:5,revision:null}}};
+  if(args.action==='save')Object.assign(next,{revision:0,participants:args.form.participants});
+  if(args.action==='fixtures')Object.assign(next,{revision:1,matches:[{a:'A',b:'B'}]});
+  if(args.action==='unlock')Object.assign(next,{revision:2,matches:[]});
+  return {data:{current,next}};
  }}:null;
  const cloudClient={from(){return this},select(){return this},neq(){return this},limit(){return {data:[current]}}};
  vm.runInNewContext(code+';installOperations(null,sandbox)',{document,MutationObserver,state,currentUser:{},sandbox,cloudClient,window:{matchMedia:()=>({matches:false})},confirm:()=>true});
@@ -23,11 +27,25 @@ for(const isolated of [false,true]){
  await (draft||find('[data-task=matches]')).onclick();
  if(!isolated){assert.match(document.body.textContent,/경기 관리 열기/);continue;}
  const button=t=>[...document.querySelectorAll('button')].find(x=>x.textContent===t);
- button('현재 시즌 참가자 채우기').click();
+ button('기존 참가자 모두 추가').click();
+ const first=find('input[type=checkbox]');
+ first.checked=false;first.onchange();
+ assert.equal(find('textarea').value.split('\n').length,7);
+ await button('준비 정보 저장').onclick();assert.equal(writes.length,0);
+ button('기존 참가자 모두 추가').click();
  await button('준비 정보 저장').onclick();
  assert.deepEqual(writes.map(x=>[x.action,x.target]),[['save',5]]);
+ button('대진표 미리보기').click();
+ assert.equal(document.querySelectorAll('li').length,28);
+ assert.ok(!document.body.textContent.includes('R ·'));
+ await button('대진표 확정 저장').onclick();
+ assert.ok(find('textarea').disabled);
+ assert.equal(button('공식 등록'),undefined);
+ await button('대진표 확정 취소').onclick();
+ assert.ok(!find('textarea').disabled);
+ assert.equal(document.querySelectorAll('li').length,0);
  state.admin=false;
  button('준비 정보 저장').click();
- assert.equal(writes.length,1);
+ assert.equal(writes.length,3);
 }
 console.log('PASS default S4 and isolated draft');

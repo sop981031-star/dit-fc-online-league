@@ -9,7 +9,11 @@ async function readDflCurrentSeason(client) {
   return data[0];
 }
 
-function installOperations(planner, sandbox = null) {
+function dflSeasonPairs(names){
+  return names.flatMap((a,i)=>names.slice(i+1).map(b=>({a,b,sa:null,sb:null})));
+}
+
+function installOperations(_legacyPlanner, sandbox = null) {
   const byId = id => document.getElementById(id);
   const entry = byId('v141AdminEntry');
   const overlay = byId('v141AdminOverlay');
@@ -154,43 +158,85 @@ function installOperations(planner, sandbox = null) {
         const submit=async (action,target,form,label)=>{
           if(target.season_id<=4||busy||!active()||!confirm('시즌 '+target.season_id+' · '+label+' 작업을 실행할까요?'))return;
           busy=true;
+          const inputs=[...detail.querySelectorAll('input,textarea,button')].filter(n=>!n.disabled);
+          for(const field of inputs)field.disabled=true;
           try{
             await request(action,target.season_id,target.revision,{...form,stage:target.status});
             dirty=false;
             busy=false;
             if(active())await reload();
 
-          }catch(error){message.textContent='저장 실패 · '+error.message;}
-          finally{busy=false;}
+          }catch(error){message.textContent=({
+            STALE_DRAFT:'다른 운영진이 변경했습니다. 입력 내용을 확인한 뒤 새로고침하세요.',
+            ARCHIVE_REQUIRED:'이전 시즌의 종료·보관이 필요합니다.',
+            ARCHIVE_MISMATCH:'보관 기록과 경기 결과가 일치하지 않습니다.'
+          })[error.message]||'저장 실패 · '+error.message;}
+          finally{busy=false;for(const field of inputs)field.disabled=false;}
         };
         const action=(name,target,label,form={})=>button(label,()=>submit(name,target,form,label));
         if(id==='draft'){
-          const name=element('input'), roster=element('textarea'), plan=element('ol');
+          const name=element('input'), roster=element('textarea'), plan=element('ul');
           name.setAttribute('aria-label','시즌 이름');roster.setAttribute('aria-label','참가자 명단');
           name.value=next.season_name||'시즌 '+next.season_id;
           roster.value=(next.participants||[]).join('\n');roster.rows=8;
           const read=()=>roster.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-          const draw=games=>plan.replaceChildren(...games.map(m=>element('li',m.round+'R · '+m.a+' vs '+m.b)));
+          const draw=games=>plan.replaceChildren(...games.map(m=>element('li',m.a+' vs '+m.b)));
           const locked=!!next.matches?.length;
-          const nameField=element('label','시즌 이름'),rosterField=element('label','참가자 명단');
+          const nameField=element('label','시즌 이름'),rosterField=element('label','참가자 명단 · 한 줄에 한 명');
           nameField.append(name);rosterField.append(roster);
-          detail.append(element('h4','준비 현황'),summary([['시즌 '+next.season_id,next.revision==null?'미개설':'준비 중'],['참가자',(next.participants?.length||0)+'명'],['확정 대진',(next.matches?.length||0)+'경기']]),nameField,rosterField);
+          detail.append(element('h4','준비 현황'),summary([['시즌 '+next.season_id,locked?'대진 확정':next.revision==null?'미개설':'준비 중'],['참가자',(next.participants?.length||0)+'명'],['확정 대진',(next.matches?.length||0)+'경기']]),nameField,rosterField);
           name.disabled=roster.disabled=locked;
-          const changed=()=>{dirty=true;plan.replaceChildren()};
-          name.oninput=roster.oninput=changed;
           if(!locked){
-            if(current)detail.append(button('현재 시즌 참가자 채우기',()=>{roster.value=current.participants.join('\n');changed()}));
-            detail.append(button('준비 정보 저장',()=>{const names=read();if(!name.value.trim()||name.value.trim().length>100||names.length<8||names.length>32||names.some(n=>n.length>40)||new Set(names).size!==names.length){message.textContent='시즌명과 참가자 8~32명을 확인하세요.';return;}submit('save',next,{name:name.value.trim(),participants:names},'준비 정보 저장')}));
-            detail.append(button('대진표 미리보기',()=>{
+            const sourceNames=[...new Set(context.roster||current?.participants||[])];
+            const choices=sourceNames.map(team=>{
+              const box=element('input'),label=element('label',team);
+              box.type='checkbox';box.checked=read().includes(team);
+              box.onchange=()=>{
+                const names=read().filter(n=>n!==team);
+                if(box.checked)names.push(team);
+                roster.value=names.join('\n');changed();
+              };
+              label.prepend(box);return {box,label,team};
+            });
+            const changed=()=>{
+              dirty=true;plan.replaceChildren();message.textContent='';
+              for(const {box,team} of choices)box.checked=read().includes(team);
+            };
+            name.oninput=roster.oninput=changed;
+            if(choices.length){
+              detail.append(element('h4','기존 참가자 선택'),...choices.map(c=>c.label),
+                button('기존 참가자 모두 추가',()=>{
+                  roster.value=[...new Set([...read(),...sourceNames])].join('\n');changed();
+                }));
+            }
+            const validated=()=>{
               const names=read();
-              if(names.length<8||names.some(n=>n.length>40)||names.length>32||new Set(names).size!==names.length){message.textContent='중복 없이 8~32명을 입력하세요.';return;}
-              message.textContent='';draw(planner(names));
+              if(!name.value.trim()||name.value.trim().length>100||names.length<8||names.length>32||
+                 names.some(n=>n.length>40)||new Set(names).size!==names.length){
+                message.textContent='시즌명과 중복 없는 참가자 8~32명을 확인하세요.';return;
+              }
+              return names;
+            };
+            detail.append(button('준비 정보 저장',()=>{
+              const participants=validated();
+              if(participants)return submit('save',next,{name:name.value.trim(),participants},'준비 정보 저장');
+            }));
+            detail.append(button('대진표 미리보기',()=>{
+              const names=validated();if(!names)return;
+              const games=dflSeasonPairs(names);
+              message.textContent=games.length+'경기 · 인당 '+(names.length-1)+'경기 · 순서 자유';
+              draw(games);
             }));
             if(next.revision!=null)detail.append(button('대진표 확정 저장',()=>{
               if(dirty||!plan.children.length){message.textContent='명단 저장 후 미리보기를 확인하세요.';return;}
-              submit('fixtures',next,{participants:read()},'대진표 확정');
+              return submit('fixtures',next,{participants:read()},'대진표 확정');
             }));
-          }else draw(next.matches);
+          }else{
+            draw(next.matches);
+            detail.append(action('unlock',next,'대진표 확정 취소'));
+            if(!current)detail.append(action('prepare',next,'공식 등록'));
+            else detail.append(element('p','현재 시즌 종료 및 보관 후 공식 등록할 수 있습니다.'));
+          }
           detail.append(plan);
         }else if(!current){
           detail.append(element('p','공식 등록 전'));
