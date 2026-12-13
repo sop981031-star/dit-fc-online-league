@@ -97,7 +97,10 @@ export async function checkCups(db,call){
        assert.equal(report.unlinked,mode==='missing'?28:0);
        assert.ok(report.held.includes('yashin'));
        assert.equal(report.awards.yashin.review.length,56);
-       if(mode==='missing')assert.equal(report.held.length,4);
+       assert.ok(!report.held.includes('goals'));assert.equal(report.held.length,3);assert.equal(report.awards.goals[0].goals,14);
+       const frozen=(await read('select dfl_honours() x'))[0].x.find(x=>x.season===5);
+       assert.deepEqual(Object.keys(frozen.awards),['goals']);
+       assert.deepEqual(frozen.awards.goals,report.awards.goals.filter(row=>row.rank===1));
        await db.exec('rollback to review_case');
      }
      await db.exec("reset role;alter table dfl_stats_private.finals add constraint qa_fault check(false);set role authenticated");

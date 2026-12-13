@@ -27,6 +27,9 @@ def serve(route):
         if key=='v144_seasons':
             value=seasons[:1] if 'season_id=eq.4' in u.query else seasons
         if key=='v144_matches':value=games(4)
+        if key=='dfl_honours':
+            value=[dict(season=6,regular='B',cups={},awards={}),
+                   dict(season=5,regular='A',cups=dict(ucl='B'),awards=dict(goals=[dict(owner='B',goals=9)]*2))]
         if key=='dfl_season_awards':
             target=json.loads(req.post_data)['p_season']
             options=dict(goals=[dict(owner='A',goals=7,rank=1)],ballon=[dict(owner='B',person=20,count=6,score=8,average=7.7,titleBonus=0,rank=1)],
@@ -123,6 +126,17 @@ with sync_playwright() as p:
         t.evaluate("window.v143Navigate('league','season5/overview')")
         root.get_by_text('시즌 종료 · 최종 확정',exact=True).wait_for()
         seasons[1]['rules'].pop('goals')
+        t.evaluate("window.v143Navigate('hall')")
+        t.evaluate("window.dflOpenHall()")
+        t.locator('[data-dfl-hall-season="5"]').click(timeout=4000)
+        hall=t.locator('#halloffame')
+        assert hall.get_by_text('시즌 5 · 득점왕 · B · 9골',exact=True).count()==1
+        assert hall.get_by_text('시즌 5 · 챔피언스리그 우승 · B',exact=True).is_visible()
+        t.locator('[data-dfl-hall-season="6"]').click()
+        assert hall.get_by_text('시즌 6 · 정규리그 우승 · B',exact=True).is_visible()
+        assert '득점왕' not in hall.locator('section.v144-card').last.inner_text()
+        t.evaluate("DFLHonours.profile(cloudClient,'B',document.querySelector('#profile-test'))")
+        assert t.locator('#profile-test').get_by_text('시즌 5 · 득점왕 · B · 9골',exact=True).count()==1
         assert not errors,errors
         print('PASS browser',width,'S1–S6, selected vs active')
         # Keep contexts alive for single-process CI Chromium.

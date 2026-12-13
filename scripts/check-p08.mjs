@@ -36,6 +36,7 @@ export async function fullSeason(db,reader,connect){
  await installStats(q);
  await q('grant truncate on v144_archives,v144_seasons,v144_matches,league_nexon_accounts_v1290 to service_role');
  await q(sql('settlement'));
+ await q('create table league_season_archives_v124(season_id int,snapshot jsonb)');
  await q(sql('account-v2'));
  for(const table of ['v144_archives','v144_seasons','v144_matches','league_nexon_accounts_v1290'])
    await assert.rejects(worker.query('truncate '+table),/permission denied/);

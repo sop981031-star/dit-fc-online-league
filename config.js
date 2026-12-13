@@ -4,7 +4,7 @@ window.DIT_SUPABASE_ANON_KEY = 'sb_publishable_v9ak1CFxZO32lg1MXFTZkg_YJQJUBYm';
 
 // Non-production previews use public reads only. Local integration tests supply a separate test client.
 if (location.hostname !== 'dit-fc-online-league.vercel.app') {
-  const reads = new Set(['dfl_season_stats', 'dfl_season_awards', 'dfl_competition', 'dfl_s4_sync_status', 'dfl_s4_match_detail', 'dfl_best_xi',
+  const reads = new Set(['dfl_honours', 'dfl_season_stats', 'dfl_season_awards', 'dfl_competition', 'dfl_s4_sync_status', 'dfl_s4_match_detail', 'dfl_best_xi',
     'dfl_s4_player_totals', 'dfl_s4_ballon_top10', 'dfl_s4_yashin', 'dfl_s4_advanced_stats']);
   const request = window.fetch.bind(window);
   window.fetch = (input, options = {}) => {

@@ -70,10 +70,18 @@ create view dfl_coach_private.review as
  select l.season_id,null::bigint,t.player from public.league_nexon_fixture_links_v1296 l
  cross join lateral (values(l.player_a),(l.player_b)) t(player) where l.season_id<4
  union
- select a.season_id,null::bigint,t.player from public.v144_archives a
+ select a.season_id,null::bigint,t.player from (
+   select season_id,to_jsonb(old)->'snapshot' snapshot from public.league_season_archives_v124 old
+   union all select season_id,to_jsonb(modern)->'snapshot' from public.v144_archives modern
+ ) a
  cross join lateral jsonb_array_elements(to_jsonb(a)#>'{snapshot,matches}') g
  cross join lateral (values(g->>'a'),(g->>'b')) t(player)
- where a.season_id<4 and g->>'sa' is not null and t.player is not null;
+ where (g->>'sa' is not null or g->>'sb' is not null) and t.player is not null
+ and (a.season_id<4 or not exists (
+   select from public.v144_matches m where m.season_id=a.season_id
+   and (m.home,m.away,m.phase,m.slot)=(g->>'a',g->>'b',g->>'phase',g->>'slot')
+   and m.home_score::text=g->>'sa' and m.away_score::text=g->>'sb'
+ ));
 revoke all on dfl_coach_private.review,dfl_coach_private.evidence from public,anon,authenticated,service_role;
 
 alter function public.dfl_extra_coach(uuid,text,text,text,text,uuid) set schema dfl_coach_private;

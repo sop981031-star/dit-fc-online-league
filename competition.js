@@ -107,7 +107,7 @@ const DFLCompetition=(()=>{
       if(data.unlinked_ids?.length)box.append(node('p','검토 경기 #'+data.unlinked_ids.join(', #')));
       if(data.held?.includes('yashin'))for(const r of data.awards.yashin.review)
         box.append(node('p','#'+r.fixture_id+' · '+r.owner+' · '+({unlinked:'미연동',multiple_gk:'복수 GK',missing_gk_data:'GK 기록 누락'}[r.reason]||'검토 필요')));
-      if(data.unlinked)box.append(node('p','미연동 '+data.unlinked+'경기 · 집계에서 제외','v144-note'));
+      if(data.unlinked)box.append(node('p','미연동 '+data.unlinked+'경기 · 연동 선수 통계에서 제외','v144-note'));
       const details=node('div'),menu=node('div');
       const show=key=>{
         const rows=data.awards[key];

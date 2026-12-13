@@ -141,6 +141,7 @@ try{
  create schema dfl_sync_private;
  create table dfl_sync_private.links(fixture_id bigint,source jsonb);
  create table dfl_sync_private.verified(season_id int,fixture_id bigint,match_id text);`);
+ await q('create table league_season_archives_v124(season_id int,snapshot jsonb)');
  await q(readFileSync('review/account-v2.sql','utf8'));
  await assert.rejects(q("update dfl_coach_private.appearances set ouid='wrong'"),/IDENTITY_HISTORY_LOCKED/);
  const lineup=(ouid,id,stamp)=>one("select dfl_save_primary_squad('강석규',$1,$2,$3,$4) x",[ouid,id,stamp,{match_id:'lineup-'+ouid,squad:Array.from({length:11},(_,i)=>({sp_id:i+1}))}]);
@@ -149,6 +150,13 @@ try{
  const stamp=await one("select synced_at::text x from league_nexon_squad_profiles_v1294");
  const sealed=await snapshot(),eid=await extraId();
  const promote=c=>manage('promote','extra','강석규',eid,c);
+ const beforeLegacy=await primary();
+ await q('begin');
+ await q(`insert into league_season_archives_v124 values(3,'{"matches":[{"num":1,"a":"강석규","b":"B","sa":0,"sb":1}]}')`);
+ assert.equal((await manage('list')).rows[0].x.review.length,2);
+ await assert.rejects(promote(owner),/IDENTITY_REVIEW/);
+ await q('rollback');
+ assert.deepEqual(await primary(),beforeLegacy);
  await q("insert into v144_matches values(4,4,'ucl','sf1','강석규','C',1,1)");
  await assert.rejects(promote(a),/IDENTITY_REVIEW/);
  assert.equal((await manage('list')).rows[0].x.review.length,2);

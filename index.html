@@ -5109,6 +5109,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
 })();
 </script>
 
+<script src="./honours.js"></script>
 <script src="./competition.js"></script>
 <script>
 (function v140Navigation(){
@@ -5572,6 +5573,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      const xi=node('section','dfl-career-player-awards');awards.append(xi);
      card.append(awards);body.replaceChildren(card);
      DFLBestXI.history(name,xi);
+     DFLHonours.profile(cloudClient,name,awards);
    }
    async function draw(){
      const n=++ticket;picker.hidden=selected==='career';
@@ -6123,12 +6125,15 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
  };
  const cacheAge=45000;
  function readOfficial(key,rpcName,args){
-  const cached=officialCache.get(key);
+  const final=season?.status==='completed'&&['goals','ballon'].includes(key);
+  const cached=officialCache.get(key)?.final===final?officialCache.get(key):null;
   if(cached&&Date.now()<cached.expires)return cached;
-  const entry={expires:Infinity,request:null};
+  const entry={expires:Infinity,request:null,final};
+  if(final){rpcName='dfl_season_awards';args={p_season:4};}
   entry.request=Promise.resolve().then(()=>publicClient().rpc(rpcName,args)).then(({data,error})=>{
    if(error)throw error;
    entry.expires=Date.now()+cacheAge;
+   if(final)return data.held.includes(key)?Object.assign([],{held:true}):data.awards[key];
    return data;
   }).catch(error=>{
    if(officialCache.get(key)===entry)officialCache.delete(key);
@@ -6684,7 +6689,9 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    return {names:rows.map(([owner])=>owner),caption:rows.length?rows[0][1]+'골':'아직 득점 기록 없음'};
   };
   const ballon=async()=>{
-   const rows=(await readOfficial('ballon','dfl_s4_ballon_top10').request||[]).filter(row=>row.rank===1);
+   const list=await readOfficial('ballon','dfl_s4_ballon_top10').request;
+   if(list?.held)return {names:[],caption:'최종 확정 대기'};
+   const rows=(list||[]).filter(row=>row.rank===1);
    if(rows.length)await loadBallonNames();
    return {names:rows.map(row=>ballonName(row)+' · 참가자 '+row.owner),caption:rows.length?rows[0].score.toFixed(2)+'점':'출전 조건 충족 선수 없음'};
   };
@@ -6735,7 +6742,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    return name;
   };
   const leaders=result.rows.filter(r=>r.rank===1);
-  const stateText=awardError||(awardLoading?'선수 기록 조회 중':!result.total?'첫 경기 대기':'아직 집계 조건을 충족한 선수가 없습니다.');
+  const stateText=awardRecords?.held?'최종 확정 대기':awardError||(awardLoading?'선수 기록 조회 중':!result.total?'첫 경기 대기':'아직 집계 조건을 충족한 선수가 없습니다.');
   if(leaders.length)card.append(DFLAwardsUI.leader(leaders.length>1?'공동 1위 · '+leaders.length+'명':season?.status==='completed'?'시즌 수상자':'현재 1위',leaders.map(r=>({
    identity:identity(r),value:r.score.toFixed(2),photo:DFLAwardsUI.portrait(awardNames.get(r.person)?.id||r.person)
   })),awardTrophies.ballon));
@@ -6966,6 +6973,9 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   };
   function selectHall(next){
    hallSeason=next;
+   const selected=records.filter(r=>r.season===next);
+   frozen.hidden=!selected.length;
+   DFLHonours.render(frozen,selected);
    for(const button of buttons)button.setAttribute('aria-pressed',String(Number(button.dataset.dflHallSeason)===next));
    season3.hidden=next!==3;archivePanel.hidden=next!==4;legacy.hidden=next>2;
    if(next===3)window.dflLoadSeason3Posters?.();
@@ -6979,7 +6989,24 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    if(next===4&&!hallLoaded&&!hallRequest)hallRequest=loadHall().finally(()=>{hallRequest=null;});
   }
   for(const button of buttons)button.addEventListener('click',()=>selectHall(Number(button.dataset.dflHallSeason)));
-  window.dflOpenHall=()=>selectHall(hallSeason);
+  const frozen=el('section','v144-card');frozen.hidden=true;hall.append(frozen);
+  let records=[],ticket=0;
+  window.dflOpenHall=async()=>{
+   selectHall(hallSeason);
+   const request=++ticket;
+   try{
+    const data=await DFLHonours.read(publicClient());
+    if(request!==ticket)return;
+    records=data;
+    for(const {season:id} of records){
+     if(id<5||buttons.some(b=>Number(b.dataset.dflHallSeason)===id))continue;
+     const button=buttons.find(b=>b.dataset.dflHallSeason==='4').cloneNode(false);
+     button.removeAttribute('id');button.dataset.dflHallSeason=id;button.textContent='시즌 '+id;
+     button.onclick=()=>selectHall(id);buttons[0].before(button);buttons.push(button);
+    }
+    selectHall(hallSeason);
+   }catch{if(request===ticket&&hallSeason>=4){frozen.hidden=false;frozen.textContent='확정 기록 조회 실패';}}
+  };
  }
  let officialUser=currentUser?.id??null;
  publicClient()?.auth.onAuthStateChange((_event,session)=>{
