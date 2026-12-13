@@ -186,7 +186,7 @@ function installOperations(_legacyPlanner, sandbox = null, multiSeason = false) 
             REGULAR_MATCHES_UNFINISHED:'정규리그를 모두 완료해야 합니다.',
             NO_CUP_ADVANCEMENT:'진출자가 결정된 새 대진이 없습니다.',
             CUP_MATCH_REQUIRES_WINNER:'컵대회는 승패가 필요합니다.',
-            CUP_MATCHES_UNFINISHED:'슈퍼컵까지 완료해야 합니다.',
+            CUP_MATCHES_UNFINISHED:'개최한 대회의 모든 경기를 완료하세요.',
             STALE_DRAFT:'다른 운영진이 변경했습니다. 입력 내용을 확인한 뒤 새로고침하세요.',
             ARCHIVE_REQUIRED:'이전 시즌의 종료·보관이 필요합니다.',
             ARCHIVE_MISMATCH:'보관 기록과 경기 결과가 일치하지 않습니다.'
@@ -309,14 +309,25 @@ function installOperations(_legacyPlanner, sandbox = null, multiSeason = false) 
             detail.append(element('h4',labels[current.status]),button('공식 경기 관리',()=>open('matches','공식 경기 관리',source)));
             detail.append(element('h4','시즌 진행'));
             if(current.status==='upcoming')detail.append(action('start',current,'공식 개막'));
-            if(current.status==='active')detail.append(action('advance',current,'정규리그 종료 및 준결승 확정'));
+            const rules=context.current_rules;
+            if(rules){
+              const hosted=[['ucl','챔피언스리그'],['uel','유로파리그']].filter(([key])=>rules[key])
+                .map(([key,title])=>[title,rules[key]+'명 · '+(rules[key]-1)+'경기']);
+              if(rules.supercup)hosted.push(['슈퍼컵','1경기']);
+              if(hosted.length)detail.append(summary(hosted));
+            }
+            if(current.status==='active'){
+              if(!rules)throw Error('등록 규정 확인 필요');
+              detail.append(rules.ucl||rules.uel?action('advance',current,'정규리그 종료 및 컵 대진 확정'):
+                action('complete',current,'정규리그 종료 및 기록 보관'));
+            }
             if(current.status==='playoffs')detail.append(action('advance',current,'다음 컵 단계 생성'),action('complete',current,'시즌 종료 및 기록 보관'));
           }else{
             const {data,error}=await gateway().from('v144_matches').select('*').eq('season_id',current.season_id).order('id');
             if(!active())return;
             if(error)throw error;
             for(const game of data){
-              const label=({regular:'정규리그',ucl:'챔피언스리그',uel:'유로파리그',supercup:'슈퍼컵'})[game.phase]+(game.phase==='regular'||game.phase==='supercup'?'':game.slot==='final'?' 결승':' 준결승')+' · '+game.home+' vs '+game.away;
+              const label=({regular:'정규리그',ucl:'챔피언스리그',uel:'유로파리그',supercup:'슈퍼컵'})[game.phase]+(game.phase==='regular'||game.phase==='supercup'?'':game.slot==='final'?' 결승':game.slot.startsWith('sf')?' 준결승':' '+game.slot.slice(1).split('_')[0]+'강')+' · '+game.home+' vs '+game.away;
               const line=element('section');line.append(element('strong',label));
               if(game.home_score!=null)line.append(' '+game.home_score+' : '+game.away_score);
               else if(current.status===(game.phase==='regular'?'active':'playoffs')){

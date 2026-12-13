@@ -1,4 +1,4 @@
--- P04 isolated review only. One transaction, no data repair or production installation.
+-- P04-B isolated review only. One transaction, no data repair or production installation.
 begin;
 set local lock_timeout='5s';
 select pg_advisory_xact_lock(1273144);
@@ -119,9 +119,104 @@ language sql immutable set search_path='' as $$
  from roster a join roster b on a.i<b.i
 $$;
 
+-- P04-B. S4 still uses the untouched v144 tournament and snapshot implementation.
+create function dfl_season_private.cup_count(r jsonb) returns integer
+language sql immutable strict set search_path='' as $$
+ select greatest(0,(r->>'ucl')::int-1)+greatest(0,(r->>'uel')::int-1)+(r->>'supercup')::boolean::int
+$$;
+
+-- Each reflected half keeps the top two seeds on opposite sides of the draw.
+create function dfl_season_private.seed_order(size integer) returns integer[]
+language plpgsql immutable set search_path='' as $$
+declare seeds integer[]:=array[1]; expanded integer[]; k integer; width integer:=1;
+begin
+ if size not in (2,4,8,16,32) then raise exception 'INVALID_SIZE';end if;
+ while width<size loop
+   width:=width*2;expanded:='{}';
+   foreach k in array seeds loop expanded:=expanded||array[k,width+1-k];end loop;
+   seeds:=expanded;
+ end loop;
+ return seeds;
+end $$;
+
+create function dfl_season_private.regular_order(sid integer,roster text[]) returns text[]
+language plpgsql set search_path='' as $$
+declare ranked text[]; n integer:=cardinality(roster);
+begin
+ if n is null or n not between 8 and 32 or
+    (select count(*) from public.v144_matches where season_id=sid and phase='regular')<>n*(n-1)/2 or
+    (select count(distinct (least(home,away),greatest(home,away))) from public.v144_matches
+      where season_id=sid and phase='regular' and home_score is not null and away_score is not null
+        and home<>away and home=any(roster) and away=any(roster))<>n*(n-1)/2 then
+   raise exception 'REGULAR_MATCHES_UNFINISHED';
+ end if;
+ with games as (select * from public.v144_matches where season_id=sid and phase='regular'),
+ sides as (select home player,home_score gf,away_score ga from games union all
+           select away,away_score,home_score from games),
+ totals as (select player,sum(case when gf>ga then 3 when gf=ga then 1 else 0 end) pts,
+             sum(gf-ga) gd,sum(gf) goals from sides group by player)
+ select array_agg(player order by pts desc,gd desc,goals desc,player asc) into ranked from totals;
+ if cardinality(ranked) is distinct from n then raise exception 'INVALID_ROSTER';end if;
+ return ranked;
+end $$;
+
+-- Walk both cups independently. Verify all stored pairs and only add a ready stage.
+create function dfl_season_private.bracket(sid integer,r jsonb,ranked text[],building boolean)
+returns integer language plpgsql set search_path='' as $$
+declare
+ phase_key text; slot_key text; entrants text[]; winners text[]; champions text[]:='{}';
+ width integer; k integer; i integer; skipped integer:=0; created integer:=0; seen integer:=0;
+ m public.v144_matches%rowtype;
+begin
+ foreach phase_key in array array['ucl','uel','supercup'] loop
+   entrants:='{}';
+   if phase_key='supercup' then
+     if not (r->>'supercup')::boolean or cardinality(champions)<>2 then continue;end if;
+     entrants:=champions;
+   else
+     width:=(r->>phase_key)::int;
+     if width=0 then continue;end if;
+     foreach k in array dfl_season_private.seed_order(width) loop
+       entrants:=array_append(entrants,ranked[skipped+k]);
+     end loop;
+     skipped:=skipped+width;
+   end if;
+   loop
+     width:=cardinality(entrants);
+     winners:='{}';
+     for i in 1..(width/2) loop
+       slot_key:=case width when 2 then 'final' when 4 then 'sf'||i else 'r'||width||'_'||i end;
+       select * into m from public.v144_matches where season_id=sid and phase=phase_key and slot=slot_key;
+       seen:=seen+1;
+       if not found then
+         if not building then raise exception 'CUP_MATCHES_UNFINISHED';end if;
+         insert into public.v144_matches(season_id,phase,slot,home,away)
+          values(sid,phase_key,slot_key,entrants[2*i-1],entrants[2*i]);
+         created:=created+1;
+       elsif m.home is distinct from entrants[2*i-1] or m.away is distinct from entrants[2*i] then
+         raise exception 'BRACKET_MISMATCH';
+       elsif m.home_score is not null and m.away_score is not null and m.home_score<>m.away_score then
+         winners:=array_append(winners,case when m.home_score>m.away_score then m.home else m.away end);
+       elsif not building then raise exception 'CUP_MATCHES_UNFINISHED';
+       end if;
+     end loop;
+     exit when cardinality(winners)<>width/2;
+     if width=2 then
+       champions:=array_append(champions,winners[1]);
+       exit;
+     end if;
+     entrants:=winners;
+   end loop;
+ end loop;
+ if seen<>(select count(*) from public.v144_matches where season_id=sid and phase<>'regular')
+    or (not building and seen<>dfl_season_private.cup_count(r)) then raise exception 'BRACKET_MISMATCH';end if;
+ return created;
+end $$;
+revoke all on all functions in schema dfl_season_private from public,anon,authenticated,service_role;
+
 create function dfl_season_private.require_archive(previous integer) returns void
 language plpgsql set search_path='' as $$
-declare snap jsonb; original jsonb; n integer;
+declare snap jsonb; original jsonb; n integer; frozen_rules jsonb;
 begin
  select a.snapshot,cardinality(s.participants) into snap,n from public.v144_seasons s
  join public.v144_archives a using(season_id)
@@ -130,12 +225,17 @@ begin
  and a.snapshot->'participants'=to_jsonb(s.participants) and cardinality(s.participants) between 8 and 32
  for share of s,a;
  if not found then raise exception 'ARCHIVE_REQUIRED'; end if;
+ if previous=4 then frozen_rules:=dfl_season_private.defaults();
+ else
+   select rules into strict frozen_rules from public.dfl_season_rules where season_id=previous;
+   if snap->'rules' is distinct from frozen_rules then raise exception 'ARCHIVE_MISMATCH';end if;
+ end if;
  select jsonb_agg(jsonb_build_object('a',home,'b',away,'sa',home_score,'sb',away_score,
    'phase',phase,'slot',slot) order by id) into original
  from public.v144_matches where season_id=previous
  having bool_and(home_score is not null and away_score is not null)
  and count(*) filter(where phase='regular')=n*(n-1)/2
- and count(*) filter(where phase<>'regular')=7;
+ and count(*) filter(where phase<>'regular')=dfl_season_private.cup_count(frozen_rules);
  if original is null or snap->'matches' is distinct from original then
    raise exception 'ARCHIVE_MISMATCH';
  end if;
@@ -156,8 +256,7 @@ declare
   result jsonb;
   game public.v144_matches%rowtype;
   past jsonb;
-  before_count integer;
-  n integer;
+  ranked text[];
 begin
   if auth.uid() is null or not exists(select 1 from public.league_admins where user_id=auth.uid()) then
     raise exception 'ADMIN_REQUIRED' using errcode='42501';
@@ -238,33 +337,32 @@ begin
      form->>'stage' is distinct from live.status then raise exception 'STALE_SEASON'; end if;
   select rules into strict policy_value from public.dfl_season_rules where season_id=target;
   if action='start' then perform dfl_season_private.require_archive(target-1); end if;
-  if action='advance' then
-    if policy_value->>'ucl'<>'4' or policy_value->>'uel'<>'4' or policy_value->>'supercup'<>'true'
-      then raise exception 'VARIABLE_CUPS_PENDING';end if;
-    if live.status='active' then
-      n:=cardinality(live.participants);
-      if n is null or n<8 or (select count(*) from public.v144_matches where season_id=target and phase='regular')<>n*(n-1)/2
-         or exists(select from public.v144_matches where season_id=target and
-           (phase<>'regular' or home_score is null or away_score is null)) then
-        raise exception 'REGULAR_MATCHES_UNFINISHED';
+  if action in ('advance','complete') then
+    if live.status not in ('active','playoffs') then raise exception 'STALE_SEASON';end if;
+    ranked:=dfl_season_private.regular_order(target,live.participants);
+    if action='advance' then
+      if dfl_season_private.cup_count(policy_value)=0 then raise exception 'CUPS_DISABLED';end if;
+      if dfl_season_private.bracket(target,policy_value,ranked,true)=0 then
+        raise exception 'NO_CUP_ADVANCEMENT';
       end if;
+      update public.v144_seasons set status='playoffs',revision=revision+1 where season_id=target;
+      return jsonb_build_object('ok',true,'stage','advanced');
     end if;
-    select count(*) into before_count from public.v144_matches where season_id=target and phase<>'regular';
-    result:=dfl_season_private.v144_season_action(action,target,'{}');
-    if (select count(*) from public.v144_matches where season_id=target and phase<>'regular')<=before_count then
-      raise exception 'NO_CUP_ADVANCEMENT';
+    if (live.status='active') is distinct from (dfl_season_private.cup_count(policy_value)=0) then
+      raise exception 'CUP_MATCHES_UNFINISHED';
     end if;
-    -- The original function already increments revision on active -> playoffs.
-    if live.status='playoffs' then
-      update public.v144_seasons set revision=revision+1 where season_id=target;
-    end if;
-    return result;
+    perform dfl_season_private.bracket(target,policy_value,ranked,false);
+    insert into public.v144_archives(season_id,snapshot)
+      select target,jsonb_build_object('season_id',target,'season_name',live.season_name,
+        'participants',live.participants,'teams',live.participants,'rules',policy_value,
+        'completed_at',now(),'matches',jsonb_agg(jsonb_build_object('a',home,'b',away,
+        'sa',home_score,'sb',away_score,'phase',phase,'slot',slot) order by id))
+      from public.v144_matches where season_id=target;
+    update public.v144_seasons set status='completed',completed_at=now(),revision=revision+1 where season_id=target;
+    perform dfl_season_private.require_archive(target);
+    return jsonb_build_object('ok',true,'status','completed');
   end if;
-  if action in ('start','complete') then
-    result:=dfl_season_private.v144_season_action(action,target,'{}');
-    if action='complete' then perform dfl_season_private.require_archive(target); end if;
-    return result;
-  end if;
+  if action='start' then return dfl_season_private.v144_season_action(action,target,'{}');end if;
   if action='score' and target>4 then
     if coalesce(form->>'home_score','') !~ '^[0-9]{1,2}$' or
        coalesce(form->>'away_score','') !~ '^[0-9]{1,2}$' or
@@ -296,6 +394,7 @@ returns jsonb language sql stable security invoker set search_path='' as $$
  select jsonb_build_object(
    'catalog',(select jsonb_agg(jsonb_build_object('season_id',season_id,'status',status) order by season_id desc) from seasons),
    'season',(select jsonb_build_object('season_id',s.season_id,'status',s.status,'season_name',s.season_name,
+     'rules',(select rules from public.dfl_season_rules where season_id=s.season_id),
      'participants',(select jsonb_agg(player order by player) from unnest(s.participants) player)) from selected s),
    'matches',coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'season_id',m.season_id,
      'home',m.home,'away',m.away,'home_score',m.home_score,'away_score',m.away_score,

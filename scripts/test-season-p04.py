@@ -7,7 +7,7 @@ import json, shutil, os
 
 names=list("ABCDEFGH")
 seasons=[dict(season_id=i,participants=names,status='active' if i==6 else 'completed',
-              revision=1,season_name=f'시즌 {i}') for i in (4,5,6)]
+              rules=dict(ucl=4,uel=4,supercup=True),revision=1,season_name=f'시즌 {i}') for i in (4,5,6)]
 def games(s):
     return [dict(id=i+100*s,season_id=s,home=a,away=b,phase='regular',slot=str(i),
                  home_score=1 if i<s else None,away_score=0 if i<s else None,
@@ -68,6 +68,19 @@ with sync_playwright() as p:
         t.evaluate("window.v143Navigate('league','season5');window.v143Navigate('league','season1')")
         t.wait_for_timeout(150)
         assert t.locator('#dflLegacyArchive.active').is_visible()
+        seasons[2]['rules']=dict(ucl=0,uel=4,supercup=False)
+        t.evaluate("window.v143Navigate('league','season6/standings')")
+        root.get_by_text('유로파리그 1~4위',exact=True).wait_for()
+        assert root.locator('tr[data-zone=uel]').count()==4
+        assert root.locator('tr[data-zone=ucl]').count()==0
+        t.evaluate("window.v143Navigate('league','season6/cups')")
+        root.get_by_text('시즌 6 · 컵대회',exact=True).wait_for()
+        assert '챔피언스리그' not in root.inner_text() and '슈퍼컵' not in root.inner_text()
+        seasons[2]['rules']=dict(ucl=0,uel=0,supercup=False)
+        t.evaluate("window.v143Navigate('league','season6/cups')")
+        root.get_by_text('시즌 6 · 리그 홈',exact=True).wait_for()
+        assert '컵대회' not in t.locator('#v140Sub').inner_text()
+        seasons[2]['rules']=dict(ucl=4,uel=4,supercup=True)
         assert not errors,errors
         print('PASS browser',width,'S1–S6, selected vs active')
         # Keep contexts alive for single-process CI Chromium.

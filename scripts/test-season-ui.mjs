@@ -61,12 +61,12 @@ console.log('PASS default S4 and isolated draft');
  const cloudClient={rpc(name,args){
    assert.equal(name,'dfl_operations');
    if(args.action!=='read')writes.push(args);
-   return {data:{current:{season_id:6,revision:7,status:'active',participants:Array.from('ABCDEFGH')},next:{season_id:7}}};
+   return {data:{current_rules:{ucl:4,uel:4,supercup:true},current:{season_id:6,revision:7,status:'active',participants:Array.from('ABCDEFGH')},next:{season_id:7}}};
  }};
  vm.runInNewContext(code+';installOperations(null,null,true)',{document,MutationObserver,state:{admin:true},currentUser:{},cloudClient,window:{matchMedia:()=>({matches:false})},confirm:()=>true});
  document.querySelector('#v141AdminEntry').click();
  await document.querySelector('[data-task=season]').onclick();
- const advance=[...document.querySelectorAll('button')].find(n=>n.textContent.includes('준결승 확정'));
+ const advance=[...document.querySelectorAll('button')].find(n=>n.textContent.includes('컵 대진 확정'));
  await advance.onclick();
  assert.deepEqual(writes.map(x=>[x.action,x.target,x.expected,x.form.stage]),[['advance',6,7,'active']]);
  console.log('PASS S4 selection with S6 operations');
