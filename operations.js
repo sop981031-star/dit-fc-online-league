@@ -158,14 +158,37 @@ function installOperations(_legacyPlanner, sandbox = null, multiSeason = false) 
             await invoke({...input,action:'add',proof:verified.proof});
             if(active())await reload();
           })));
+        detail.append(button('동일 계정 닉네임 갱신',()=>run(async()=>{
+          const nickname=nick.value.trim(),player=select.value;
+          if(!nickname)throw Error('새 감독 닉네임을 입력하세요.');
+          if(!confirm(player+'의 기존 계정과 OUID가 일치할 때만 '+nickname+'으로 갱신할까요?'))return;
+          await invoke({action:'rename',nickname,player});
+          if(active())await reload();
+        })));
+        const review=list.review||[];
+        for(const player of new Set(review.map(r=>r.player))){
+          const refs=review.filter(r=>r.player===player).map(r=>'시즌 '+r.season_id+(r.id?' #'+r.id:''));
+          detail.append(element('p',player+' · 출전 감독 검토 필요 · '+refs.join(', ')));
+        }
         for(const item of list.extra){
           const line=element('p',item.player+' · '+item.nickname+(item.active?' ':' · 비활성'));
+          if(item.active&&!review.some(r=>r.player===item.player))line.append(button('대표로 변경',()=>run(async()=>{
+            if(!confirm(item.player+'의 대표 감독을 '+item.nickname+'으로 변경할까요? 기존 대표는 추가 감독으로 유지됩니다.'))return;
+            await invoke({action:'promote',id:item.id,player:item.player,nickname:item.nickname});
+            if(active())await reload();
+          })));
           if(item.active)line.append(button('비활성화',()=>run(async()=>{
             if(!confirm(item.nickname+'의 신규 경기 연동을 중지할까요? 기존 기록은 보존됩니다.'))return;
             await invoke({action:'disable',id:item.id});
             if(active())await reload();
           })));
           detail.append(line);
+        }
+        if(list.history?.length){
+          const history=element('details');
+          history.append(element('summary','최근 감독 변경 이력'));
+          for(const h of list.history)history.append(element('p',h.player+' · '+({add:'등록',disable:'비활성화',rename:'닉네임 갱신',promote:'대표 변경'}[h.action]||h.action)+' · '+new Date(h.at_time).toLocaleString('ko-KR')));
+          detail.append(history);
         }
         return;
       }

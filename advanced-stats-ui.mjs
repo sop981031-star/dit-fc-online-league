@@ -187,6 +187,14 @@ export function squad(section,owner,read,metadata) {
         control.append(identity(row,names,positions[row.position]||'—'),el('b',show(row.games)),el('b',rating(row.average_rating)),el('span','›'));
         roster.append(control);
       }
+      if(season>4){
+        const selected=season;
+        roster.prepend(button('시즌 '+selected+' 기록 보기',()=>window.v143Navigate('league','season'+selected+'/overview')));
+        if(data.career)roster.prepend(el('p','정규리그 '+data.career.place+'위 · '+[
+          ...data.career.titles.map(k=>({ucl:'챔피언스리그',uel:'유로파리그',supercup:'슈퍼컵'})[k]+' 우승'),
+          ...data.career.awards.map(k=>({goals:'득점왕',ballon:'발롱도르',yashin:'야신상',bestxi:'BEST XI'})[k])
+        ].join(' · ')+(data.career.pending?' · 일부 수상 검토 중':'')));
+      }
       if(!data.rows.length)roster.append(el('p','집계된 공식 출전 기록이 없습니다.'));
     }catch{
       if(token===request)roster.replaceChildren(button('선수 기록 다시 조회',load));

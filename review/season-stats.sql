@@ -234,6 +234,32 @@ select season_id,owner,person,games,card,position,gk_games,average_rating,goals,
   case when valid_block then dfl_awards_private.advanced_rate(blocks_completed,blocks_attempted) end block_accuracy
 from totals;
 
+-- P07 private immutable materialization. No OUID or source JSON in the public response.
+create table dfl_stats_private.finals(
+ season_id integer primary key, result jsonb not null, keepers jsonb not null,
+ minimums jsonb not null, fixtures jsonb not null, policy jsonb not null,
+ sealed_at timestamptz not null default clock_timestamp(), actor uuid, version text default 'P06-V1' not null);
+create table dfl_stats_private.final_rows as select * from dfl_stats_private.totals with no data;
+alter table dfl_stats_private.final_rows add primary key(season_id,owner,person);
+create view dfl_stats_private.reporting as
+ select * from dfl_stats_private.final_rows
+ union all select t.* from dfl_stats_private.totals t
+ where not exists(select from dfl_stats_private.finals f where f.season_id=t.season_id);
+
+create function dfl_stats_private.career(sid integer, participant text) returns jsonb
+language sql stable set search_path='' as $$
+ select jsonb_build_object(
+ 'place',(select n from jsonb_array_elements_text(result->'standings') with ordinality t(player,n) where player=participant),
+ 'titles',array(select k from jsonb_each_text(result->'champions') t(k,v) where v=participant order by k),
+ 'pending',result->>'settlement'='pending',
+ 'awards',array(select k from jsonb_each(result->'awards') t(k,v)
+  where not (result->'held' ? k) and exists(
+   select from jsonb_array_elements(case k when 'bestxi' then v->'players' when 'yashin' then v->'winners' else v end) a
+   where a->>'owner'=participant and (k in ('bestxi','yashin') or
+    (a->>'rank'='1' and (k<>'goals' or (a->>'goals')::integer>0)))) order by k))
+ from dfl_stats_private.finals where season_id=sid and result->'standings' ? participant
+$$;
+
 create function public.dfl_season_stats(p_season integer,p_owner text default null,p_metric text default null,p_offset integer default 0)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare
@@ -260,6 +286,7 @@ begin
   if p_metric is not null then
     select coalesce(jsonb_object_agg(m.metric,m.minimum),'{}') into policy
     from dfl_awards_private.s4_advanced_rate_minimums m;
+    policy:=coalesce((select minimums from dfl_stats_private.finals where season_id=p_season),policy);
     rate_minimum:=(policy->>p_metric)::integer;
   end if;
   select jsonb_build_object('linked',count(*),'covered',count(*) filter(where exists(
@@ -269,24 +296,24 @@ begin
   join public.v144_matches m on m.id=v.id and m.season_id=p_season and m.phase in ('regular','ucl','uel','supercup')
   where p_owner is null or p_owner in(v.player_a,v.player_b);
   if p_owner is not null then
-    stats:=dfl_stats_private.yashin(p_season);
+    stats:=coalesce((select keepers from dfl_stats_private.finals where season_id=p_season),dfl_stats_private.yashin(p_season));
     with yashin as (
       select p from jsonb_array_elements((stats->'players')||(stats->'unqualified')) p
       where p->>'owner'=p_owner
     )
     select coalesce(jsonb_agg(to_jsonb(t)||jsonb_build_object('yashin',y.p-'owner'-'cards'-'person'-'score'-'place')
       order by t.games desc,t.person),'[]') into rows
-    from dfl_stats_private.totals t
+    from dfl_stats_private.reporting t
     left join yashin y on y.p->>'person'=t.person::text
     where t.season_id=p_season and t.owner=p_owner;
-    return jsonb_build_object('season',p_season,'coverage',coverage,'rows',rows);
+    return jsonb_build_object('season',p_season,'coverage',coverage,'rows',rows,'career',dfl_stats_private.career(p_season,p_owner));
   end if;
   if attempts is not null and rate_minimum is null then
     return jsonb_build_object('season',p_season,'coverage',coverage,'status','pending_minimum','rows','[]'::jsonb);
   end if;
   with candidates as (
     select t.owner,t.person,t.card,t.games,(data->>p_metric)::numeric value,(data->>attempts)::bigint attempts
-    from dfl_stats_private.totals t cross join lateral to_jsonb(t) as record_json(data)
+    from dfl_stats_private.reporting t cross join lateral to_jsonb(t) as record_json(data)
     where t.season_id=p_season and data->>p_metric is not null and (rate_minimum is null or (data->>attempts)::bigint>=rate_minimum)
   ), ranked as (
     select *,rank() over(order by value desc) place from candidates
@@ -305,6 +332,8 @@ create function public.dfl_season_awards(p_season integer) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare ruleset jsonb; results jsonb:='{}'; payload jsonb; finished boolean; missing integer;
 begin
+ select result into payload from dfl_stats_private.finals where season_id=p_season;
+ if found then return payload;end if;
  select r.rules,s.status='completed' into ruleset,finished
  from public.dfl_season_rules r join public.v144_seasons s using(season_id)
  where r.season_id=p_season and p_season>4;

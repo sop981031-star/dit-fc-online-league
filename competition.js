@@ -78,6 +78,7 @@ const DFLCompetition=(()=>{
     for(const m of games){
       const stage=m.phase==='regular'||m.phase==='supercup'?'':m.slot==='final'?' 결승':m.slot.startsWith('sf')?' 준결승 '+m.slot.slice(-1):' '+m.slot.slice(1).replace('_','강 ');
       const line=node('div',null,'v144-card');
+      if(m.id)line.dataset.fixtureId=String(m.id);
       line.append(node('small',phases[m.phase]+stage),node('div',m.home+'  '+(done(m)?m.home_score+' : '+m.away_score:'vs')+'  '+m.away));
       box.append(line);
     }
@@ -91,7 +92,7 @@ const DFLCompetition=(()=>{
   async function awardsPanel(client,m,box,home){
     const keys=Object.keys(awards).filter(k=>m.season.rules[k]);
     if(!keys.length)return;
-    box.replaceChildren(node('h3',home?'수상 경쟁':'개인 수상'));
+    box.replaceChildren(node('h3',m.season.status==='completed'?'시즌 결산':home?'수상 경쟁':'개인 수상'));
     try{
       const {data,error}=await client.rpc('dfl_season_awards',{p_season:m.selected});
       if(error||data?.season!==m.selected||keys.some(k=>!data.awards?.[k]))throw Error();
@@ -101,7 +102,11 @@ const DFLCompetition=(()=>{
       }
       if(!box.isConnected)return;
       const who=p=>p.person?(names.get(p.person)||window.dflOfficialPlayerName?.(p.cards?.[0]||p.person)||'선수 '+p.person)+' · '+p.owner:p.owner;
-      if(data.settlement==='pending')box.append(node('p','시즌 종료 · 최종 확정 대기','v144-note'));
+      if(data.settlement==='final')box.append(node('p','시즌 종료 · 최종 확정','v144-note'));
+      if(data.settlement==='pending')box.append(node('p','최종 확정 대기 · '+(data.held||keys).map(k=>awards[k]).join(', '),'v144-note'));
+      if(data.unlinked_ids?.length)box.append(node('p','검토 경기 #'+data.unlinked_ids.join(', #')));
+      if(data.held?.includes('yashin'))for(const r of data.awards.yashin.review)
+        box.append(node('p','#'+r.fixture_id+' · '+r.owner+' · '+({unlinked:'미연동',multiple_gk:'복수 GK',missing_gk_data:'GK 기록 누락'}[r.reason]||'검토 필요')));
       if(data.unlinked)box.append(node('p','미연동 '+data.unlinked+'경기 · 집계에서 제외','v144-note'));
       const details=node('div'),menu=node('div');
       const show=key=>{
@@ -119,7 +124,7 @@ const DFLCompetition=(()=>{
         details.replaceChildren(card);
       };
       for(const key of keys){
-        let title=awards[key];
+        let title=awards[key]+(data.held?.includes(key)?' (잠정)':'');
         if(home){
           const rows=data.awards[key].players||data.awards[key];
           const leaders=rows.filter(p=>(p.rank??p.place)===1&&(key!=='goals'||p.goals>0));

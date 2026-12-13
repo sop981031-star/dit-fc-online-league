@@ -24,12 +24,14 @@ export async function checkCups(db,call){
  // PGlite projects synthetic verified sources from these actual P04 draws.
  // The separate native suite exercises real P05 link validation and invalidation.
  await db.exec(`reset role; create schema dfl_awards_private;create schema dfl_sync_private;
- create view dfl_sync_private.verified as
- select m.*,id fixture_id,id::text match_id,updated_at played_at,jsonb_build_object(
+ create table dfl_sync_private.links(season_id integer);create view dfl_sync_private.verified as
+ select m.*,id fixture_id,id::text match_id,updated_at played_at,case when current_setting('qa.mode',true)='review' then '{}'::jsonb else jsonb_build_object(
    'a','{"players":[{"sp_id":1,"sp_position":0,"goals":2,"rating":8}],"yashin_gks":[{"sp_id":1,"rating":8,"defending":2}],"advanced_source":[{"spId":1,"spPosition":0,"status":{"shoot":3}}]}'::jsonb,
    'b','{"players":[{"sp_id":1,"sp_position":0,"goals":1,"rating":8}],"yashin_gks":[{"sp_id":1,"rating":8,"defending":2}],"advanced_source":[{"spId":1,"spPosition":0,"status":{"shoot":2}}]}'::jsonb
- ) match_stats from v144_matches m where season_id=5 and home_score is not null;`);
+ ) end match_stats from v144_matches m where season_id=5 and home_score is not null
+ and current_setting('qa.mode',true) is distinct from 'missing';`);
  await installStats(sql=>db.exec(sql));
+ await db.exec(readFileSync('review/settlement.sql','utf8'));
  const original=await read('select * from v144_archives where season_id=4');
  for(const [ucl,uel,supercup] of cases){
    await db.exec('begin');
@@ -86,16 +88,37 @@ export async function checkCups(db,call){
      assert.equal(final?.home??null,winner);
      if(final)assert.ok(final.home_score>final.away_score);
    }
+   if(!ucl&&!uel){
+     for(const mode of ['missing','review']){
+       await db.exec('savepoint review_case;set local qa.mode='+mode);
+       await call('complete',revision,{stage});
+       const report=(await read("select dfl_season_awards(5) x"))[0].x;
+       assert.equal(report.settlement,'pending');
+       assert.equal(report.unlinked,mode==='missing'?28:0);
+       assert.ok(report.held.includes('yashin'));
+       assert.equal(report.awards.yashin.review.length,56);
+       if(mode==='missing')assert.equal(report.held.length,4);
+       await db.exec('rollback to review_case');
+     }
+     await db.exec("reset role;alter table dfl_stats_private.finals add constraint qa_fault check(false);set role authenticated");
+     await deny(()=>call('complete',revision,{stage}),/qa_fault/);
+     assert.equal((await read('select * from v144_archives where season_id=5')).length,0);
+     assert.equal((await read('select * from dfl_stats_private.final_rows where season_id=5')).length,0);
+     await db.exec("reset role;alter table dfl_stats_private.finals drop constraint qa_fault;set role authenticated");
+   }
    await call('complete',revision,{stage});
    const archive=(await read('select snapshot from v144_archives where season_id=5'))[0].snapshot;
    const data=(await read("select dfl_season_awards(5) x,dfl_season_stats(5,'P01') squad"))[0];
    const expected=participants.length-1+Math.log2(ucl||uel||1)+Number(supercup);
    assert.equal(data.x.unlinked,0);
+   assert.equal(data.x.settlement,'final');assert.equal(data.x.standings[0],'P01');assert.equal(data.x.awards.yashin.winners.length,data.x.awards.yashin.players.filter(p=>p.place===1).length);
+   await db.exec('reset role');await deny(()=>db.exec('delete from v144_matches where season_id=5'),/SEALED_RECORD/);await db.exec('set role authenticated');
    assert.equal(data.x.awards.goals.reduce((sum,p)=>sum+p.goals,0),3*archive.matches.length);
    assert.ok(data.x.awards.yashin.players.every(p=>p.games===participants.length-1));
    assert.equal(data.x.awards.yashin.players.length,participants.length);
    assert.equal(data.x.awards.ballon.find(p=>p.owner==='P01').count,expected);
    assert.equal(data.x.awards.bestxi.players[0].games,participants.length-1+Math.log2(Math.max(ucl,uel,1))+Number(supercup));
+   assert.equal(data.squad.career.place,1);assert.equal(data.squad.career.pending,false);
    assert.equal(data.squad.rows[0].games,expected);
    assert.deepEqual(archive.rules,rules);
    assert.equal(archive.matches.length,total+participants.length*(participants.length-1)/2);

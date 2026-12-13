@@ -26,8 +26,11 @@ with sync_playwright() as p:
         tab.locator('[data-task=extraCoach]').click()
         tab.get_by_placeholder('추가 감독 닉네임').fill('머빡이강석규')
         tab.get_by_text('감독 확인',exact=True).click()
+        tab.get_by_text('대표로 변경',exact=True).click()
+        tab.get_by_placeholder('추가 감독 닉네임').fill('변경된닉네임')
+        tab.get_by_text('동일 계정 닉네임 갱신',exact=True).click()
         tab.get_by_text('비활성화',exact=True).click()
         tab.get_by_text('강석규 · 머빡이강석규 · 비활성',exact=True).wait_for()
-        assert tab.evaluate('calls')==['list','verify','add','list','disable','list']
-        print('PASS verify/add/disable UI',width)
+        assert tab.evaluate('calls')==['list','verify','add','list','promote','list','rename','list','disable','list']
+        print('PASS verify/add/promote/rename/disable UI',width)
     b.close()

@@ -96,11 +96,11 @@ for(const malformed of ["matches - 1","jsonb_set(matches,'{1}',matches->0)"]){
 }
 await call('prepare',1);
 await assert.rejects(call('unlock',1),/STALE_DRAFT/);
-await db.exec("reset role;update v144_archives set snapshot=snapshot-'matches' where season_id=4;set role authenticated");
+await db.exec("reset role;alter table v144_archives disable trigger archive_guard;update v144_archives set snapshot=snapshot-'matches' where season_id=4;set role authenticated");
 await assert.rejects(call('start',0,{stage:'upcoming'}),/ARCHIVE_MISMATCH/);
 await db.exec(`reset role;update v144_archives set snapshot=snapshot||jsonb_build_object('matches',
  (select jsonb_agg(jsonb_build_object('a',home,'b',away,'sa',home_score,'sb',away_score,'phase',phase,'slot',slot) order by id)
- from v144_matches where season_id=4)) where season_id=4;set role authenticated`);
+ from v144_matches where season_id=4)) where season_id=4;alter table v144_archives enable trigger archive_guard;set role authenticated`);
 await call('start',0,{stage:'upcoming'});
 await assert.rejects(call('advance',0,{stage:'active'}),/STALE_SEASON/);
 await assert.rejects(call('score',1,{stage:'active'}),/INVALID_SCORE/);
