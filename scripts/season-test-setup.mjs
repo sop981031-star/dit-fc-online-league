@@ -1,0 +1,14 @@
+import {readFileSync as read} from 'node:fs';
+const migration=read('supabase/migrations/20261205000300_s4_result_management.sql','utf8');
+export const gateway=migration.slice(migration.indexOf('create function public.dfl_s4_manage_result'),migration.indexOf('to authenticated;',migration.indexOf('create function public.dfl_s4_manage_result'))+17);
+export const setup=`create role service_role;create role authenticated; create role anon;create schema auth;
+create function auth.uid() returns uuid language sql as $$select current_setting('request.uid',true)::uuid$$;
+create table league_nexon_fixture_links_v1296(season_id int,match_id text,match_date timestamptz,player_a text,player_b text,score_a int,score_b int);
+create table league_admins(user_id uuid);
+create table v144_seasons(season_id int primary key,season_name text,status text,participants text[],revision bigint default 0,started_at timestamptz,completed_at timestamptz);
+create table v144_matches(id bigserial primary key,season_id int,phase text,slot text,home text,away text,home_score int,away_score int,updated_at timestamptz default now(),unique(season_id,phase,slot));
+create table v144_archives(season_id int primary key,snapshot jsonb);
+create table league_seasons_v127(season_id int primary key,season_name text,status text);
+create table league_season_states_v127(season_id int primary key,payload jsonb,revision bigint,updated_at timestamptz);
+insert into v144_seasons(season_id,status,participants) values(4,'active',array['A','B','C','D','E','F','G','H']);
+set request.uid='00000000-0000-4000-8000-000000000001';`;

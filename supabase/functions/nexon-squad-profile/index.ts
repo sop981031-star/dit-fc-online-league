@@ -60,10 +60,11 @@ Deno.serve(async(req:Request)=>{
   const {status,payload}=await latestLineup(acc.ouid,old,api);
   if(status==='unchanged'||(status==='no_match'&&old))return respond(req,{ok:true,player_name:playerName,match_id:old.match_id});
   if(status!=='valid')return respond(req,{ok:false,error:'갱신 가능한 최신 선발 기록이 없습니다.'},409);
-  let write=old?db.from(table).update(payload).eq('player_name',playerName):db.from(table).insert({player_name:playerName,...payload});
-  if(old)for(const key of ['match_id','synced_at'])write=old[key]===null?write.is(key,null):write.eq(key,old[key]);
-  const {data:saved,error:se}=await write.select('match_id').maybeSingle();if(se)throw se;
+  const {data:saved,error:se}=await db.rpc('dfl_save_primary_squad',{
+   p_player:playerName,p_ouid:acc.ouid,p_old_id:old?.match_id??null,p_old_time:old?.synced_at??null,p_payload:payload
+  });
+  if(se)throw se;
   if(!saved)return respond(req,{ok:false,error:'경기 기록이 변경되었습니다. 다시 조회해 주세요.'},409);
-  return respond(req,{ok:true,player_name:playerName,match_id:saved.match_id,players:11});
+  return respond(req,{ok:true,player_name:playerName,match_id:payload.match_id,players:11});
  }catch(e){console.error('nexon-squad-profile',e instanceof Error?e.message:'unexpected');return respond(req,{ok:false,error:'서버 처리 실패. 함수 로그와 SQL 설치 상태를 확인해 주세요.'},500);}
 });

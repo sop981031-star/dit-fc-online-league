@@ -44,7 +44,7 @@ window.DFLBestXI = (() => {
     const status={live:'실시간 후보',final:'최종 확정',pending:'최종 확정 대기'}[data.status]||'';
     const grid=node('div','tots-layout'),pitch=node('div','tots-pitch'),aside=node('aside','tots-aside');
     const occupied=new Set(data.players.map(p=>p.slot+':'+p.ordinal)).size;
-    heading.append(node('small','','시즌 4　/　베스트 XI'),node('h2','','Team of the Season'),
+    heading.append(node('small','','시즌 '+data.season+'　/　베스트 XI'),node('h2','','Team of the Season'),
       node('p','',['4-3-3',status,occupied+'자리 / '+data.players.length+'명'].filter(Boolean).join('　·　')));
     const ties=data.players.filter(p=>p.joint);
     function asideInfo(){
@@ -99,11 +99,11 @@ window.DFLBestXI = (() => {
     if(!data.players.length)box.append(node('p','xi-note',data.status==='pending'?'시즌 결산 기록을 기다리고 있습니다.':'현재 출전 조건을 충족해 선정된 선수가 없습니다.'));
     box.append(grid);
   }
-  function panel(){
+  function panel(snapshot){
     const box=node('section','tots');box.setAttribute('aria-live','polite');
     async function refresh(){
       box.replaceChildren(node('p','','베스트 XI 조회 중…'));
-      try {const data=await read();if(data.players.length)await signatureLoadCatalog();if(box.isConnected)render(data,box);}
+      try {const data=snapshot??await read();if(data.players.length)await signatureLoadCatalog();if(box.isConnected)render(data,box);}
       catch{if(!box.isConnected)return;const retry=node('button','','다시 조회');retry.onclick=refresh;box.replaceChildren(node('p','','베스트 XI를 불러오지 못했습니다.'),retry);}
     }
     setTimeout(refresh,0);return box;
