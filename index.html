@@ -5162,12 +5162,12 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      custom('dflCompetition');
      paint('league',tab);
      document.getElementById('leagueYear').value='';
-     DFLCompetition.open(cloudClient,tab,view=>{
+     const request=DFLCompetition.open(cloudClient,tab,view=>{
        navigate('league','season4');
        window.v148SelectTab?.(view);
      });
      window.scrollTo?.({top:0,behavior:'instant'});
-     return;
+     return request;
    }
    if(section==='home'){root.classList.remove('v149-season4');custom('v140Portal');window.dflObserveHomeAwards?.();window.v147RefreshLive?.();}
    else if(section==='players'){root.classList.remove('v149-season4');custom('v140People');roster();}
@@ -5346,6 +5346,19 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
 .dfl-profile-match-team .branding-badge{width:26px;height:26px;flex:0 0 26px}
 .dfl-profile-match-team small{display:block;color:#aec0d0;font-size:11px}
 .dfl-profile-score{white-space:nowrap;color:#eef3fa;font-size:16px;font-variant-numeric:tabular-nums}
+.dfl-profile-fixtures{padding:12px 4px}
+.dfl-profile-fixtures h3{margin:0;color:var(--ink,#eef3fa)}
+.dfl-profile-fixture-group{display:flex;justify-content:space-between;gap:8px;margin:14px 0 4px;color:var(--subtle,#aec0d0);font-size:12px;font-weight:700}
+.dfl-profile-fixture-list{list-style:none;margin:0;padding:0}
+.dfl-profile-fixture-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;min-height:48px;border-bottom:1px solid var(--rule,#34495e)}
+.dfl-profile-fixture-row button{font:inherit;cursor:pointer}
+.dfl-profile-fixture-team{display:flex;align-items:center;gap:8px;min-width:0;text-align:left;border:0;background:none;color:var(--ink,#eef3fa);padding:8px 0}
+.dfl-profile-fixture-team .branding-badge{flex:0 0 28px;width:28px;height:28px}
+.dfl-profile-fixture-team span:last-child{min-width:0;overflow-wrap:anywhere}
+.dfl-profile-fixture-team small{display:block;font-size:11px;color:var(--subtle,#aec0d0);margin-top:3px}
+.dfl-profile-fixture-link{border:0;background:none;color:var(--accent,#d8ba7c);font-size:12px!important;font-weight:700!important;min-height:44px;padding:6px 4px;white-space:nowrap}
+.dfl-profile-fixture-link:focus-visible,.dfl-profile-fixture-team:focus-visible{outline:2px solid var(--accent,#d8ba7c);outline-offset:2px}
+.dfl-profile-fixture-target{outline:2px solid var(--accent,#d8ba7c);outline-offset:2px}
 @media(max-width:390px){.dfl-profile-match{grid-template-columns:minmax(0,1fr) minmax(0,4.65rem) auto min-content;column-gap:6px}.dfl-profile-match-date{font-size:11px}.dfl-profile-match-team .branding-badge{width:22px;height:22px;flex-basis:22px}}
 .v142-career{margin:12px 0 15px;display:grid;gap:9px}
 .v142-career-status{margin:0;padding:12px;border:1px dashed #54718d;border-radius:10px;font-size:12px;color:#b8cce1;line-height:1.6}
@@ -5388,6 +5401,40 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
  function badge(result){
    const [,tone,label]=results.find(([key])=>key===result);
    return node('span','dfl-profile-badge dfl-profile-result '+tone,label);
+ }
+ const pendingPhases=[['regular','정규리그'],['ucl','챔피언스리그'],['uel','유로파리그'],['supercup','슈퍼컵']];
+ function fixtureStage(m){
+   const slot=String(m.slot??'');
+   if(m.phase==='regular')return /^\d+$/.test(slot)?'MATCH #'+slot.padStart(3,'0'):'정규리그';
+   if(slot==='final')return '결승';
+   if(/^sf[12]$/.test(slot))return '준결승 '+slot.slice(2);
+   const round=/^r(\d+)_(\d+)$/.exec(slot);
+   return round?round[1]+'강 '+round[2]+'경기':'확정 대진';
+ }
+ function remainingSchedule(season,matches,name){
+   const section=node('section','dfl-profile-fixtures'),head=node('div','dfl-profile-section-head');
+   const roster=new Set(season.participants||[]);
+   const groups=pendingPhases.map(([phase,label])=>({label,rows:matches.filter(m=>m.phase===phase&&!validMatch(m)&&m.a!==m.b&&
+     roster.has(m.a)&&roster.has(m.b)&&(m.a===name||m.b===name)).sort((a,b)=>Number(a.id)-Number(b.id))}));
+   const count=groups.reduce((sum,g)=>sum+g.rows.length,0);
+   head.append(node('h3','','잔여 일정'),node('small','dfl-profile-meta',count+'경기'));section.append(head);
+   if(!count){section.append(node('p','note','현재 확정된 잔여 일정이 없습니다.'));return section;}
+   for(const {label,rows} of groups){
+     if(!rows.length)continue;
+     const heading=node('h4','dfl-profile-fixture-group');heading.append(node('span','',label),node('span','',rows.length+'경기'));
+     const list=node('ul','dfl-profile-fixture-list');section.append(heading,list);
+     for(const m of rows){
+       const opponent=m.a===name?m.b:m.a;
+       const row=node('li','dfl-profile-fixture-row'),team=node('button','dfl-profile-fixture-team'),icon=node('span'),copy=node('span');
+       team.type='button';team.dataset.profile=opponent;team.setAttribute('aria-label',opponent+' 참가자 프로필');
+       icon.innerHTML=crest(opponent);copy.append(node('b','',opponent),node('small','',fixtureStage(m)));team.append(icon,copy);
+       const link=node('button','dfl-profile-fixture-link','경기 확인 ›');link.type='button';
+       link.setAttribute('aria-label',label+' '+opponent+' 경기 확인');
+       link.onclick=()=>window.dflOpenProfileFixture(season.season_id,m.id,name);
+       row.append(team,link);list.append(row);
+     }
+   }
+   return section;
  }
  function seasonView(body,season,matches,name){
    const roster=season.participants||[],title=node('h3','','시즌 '+season.season_id+' 정규리그');
@@ -5438,6 +5485,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      section.append(list);return section;
    }
    body.append(matchHistory('최근 5경기',recent));
+   if(season.season_id>=4&&['upcoming','active','playoffs'].includes(season.status))body.append(remainingSchedule(season,matches,name));
    if(matchesPlayed.length>5)body.append(matchHistory('정규리그 경기 기록',matchesPlayed.slice(5)));
    const cups=played(matches.filter(m=>m.phase!=='regular'&&(m.a===name||m.b===name)));
    if(cups.length)body.append(matchHistory('컵대회 기록',cups));
@@ -5599,6 +5647,8 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
        picker.replaceChildren(...available.map(s=>new Option('시즌 '+s.season_id,s.season_id)));
        if(season)picker.value=season.season_id;
        if(!season){body.replaceChildren(node('p','note','현재 진행 중인 시즌 정보가 없습니다.'));return;}
+       // Active seasons must not reuse an older per-profile snapshot when switching tabs.
+       if(season.status!=='completed')results.delete(season.season_id);
        const matches=season.season_id===3?state.matches.map(m=>({...m,phase:'regular'})):await seasonMatches(season.season_id);
        if(active())seasonView(body,season,matches,name);
        entries().then(rows=>{
@@ -6472,6 +6522,30 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   return row;
  }
  let officialScope='all',officialPlayer='',officialOpponent='';
+ window.dflOpenProfileFixture=async function(sid,id,owner){
+  if(!Number.isInteger(sid)||sid<4||!/^\d+$/.test(String(id)))return;
+  const profile=document.getElementById('profileOverlay');
+  if(profile)profile.style.display='none';
+  const route='season'+sid+'/matches';
+  if(sid===4){
+   officialScope='all';officialPlayer=owner;officialOpponent='';fixtureView='all';
+   window.v143Navigate('league',route);
+   await load(false);
+   if(!season4Visible()||view!=='matches')return;
+   // Re-render even when navigating from an already open, differently filtered list.
+   render();
+  }else await window.v143Navigate('league',route);
+  if(location.hash!=='#/league/'+route)return;
+  const selector=sid===4?'#fixtures.active [data-v147-official]':'#dflCompetition.active [data-fixture-id]';
+  const row=[...document.querySelectorAll(selector)].find(el=>String(el.dataset.v147Official||el.dataset.fixtureId)===String(id));
+  if(!row)return;
+  if(row.tagName==='DETAILS')row.open=true;
+  const focus=row.querySelector('summary')||row;
+  if(focus===row)row.tabIndex=-1;
+  row.classList.add('dfl-profile-fixture-target');
+  row.scrollIntoView({block:'center',behavior:'instant'});focus.focus({preventScroll:true});
+  setTimeout(()=>row.classList.remove('dfl-profile-fixture-target'),3500);
+ };
  const isCompleted=m=>m.home_score!=null&&m.away_score!=null;
  function fixtures(){
   const wrap=el('div','v130-shell'),toolbar=el('div','fixture-bar'),tabs=el('div','ui ui-tabs');
