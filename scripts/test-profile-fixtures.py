@@ -42,6 +42,7 @@ def serve(route):
         key=u.path.split('/')[-1];value=[]
         if key=='v144_seasons':
             value=[s for s in seasons if s['season_id']==4] if q.get('season_id')==['eq.4'] else list(reversed(seasons))
+            if q.get('season_id',[''])[0].startswith('eq.'):value=[s for s in seasons if s['season_id']==int(q['season_id'][0].split('.')[-1])]
         if key=='v144_matches':
             sid=int(q.get('season_id',['eq.4'])[0].split('.')[-1]);value=games.get(sid,[])
         if key=='v1461_players':value=[dict(player_name=n,active=True) for n in names]
@@ -90,6 +91,17 @@ with sync_playwright() as p:
             t.evaluate(f'window.renderProfile({json.dumps(owner)})')
             root.wait_for()
             assert names[2] not in root.inner_text()
+            # Keep the same profile open through a result reset and re-registration.
+            def refresh():
+                if sid==4:t.evaluate('window.dflReloadOfficialResults()')
+                else:t.evaluate("window.dispatchEvent(new Event('focus'))")
+            games[sid][1].update(home_score=None,away_score=None)
+            refresh()
+            restored=root.locator('[data-profile="'+names[2]+'"]')
+            restored.wait_for()
+            games[sid][1].update(home_score=1,away_score=0)
+            refresh()
+            restored.wait_for(state='detached')
             # Historical season never shows pending fixtures.
             picker=t.locator('#v142Career select')
             if sid==5:

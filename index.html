@@ -1964,6 +1964,7 @@ function v1402ArrangeProfile(name){
    if(key==='career'||key==='official'){
      const record=career.querySelector(`[data-view="${key==='career'?'career':'current'}"]`);
      if(record?.getAttribute('aria-pressed')==='false')record.click();
+     else if(key==='official')career.dispatchEvent(new Event('dfl-fixtures-refresh'));
    }
  };
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-v1402-tab]');if(b)open(b.dataset.v1402Tab);});
@@ -5414,7 +5415,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
  function remainingSchedule(season,matches,name){
    const section=node('section','dfl-profile-fixtures'),head=node('div','dfl-profile-section-head');
    const roster=new Set(season.participants||[]);
-   const groups=pendingPhases.map(([phase,label])=>({label,rows:matches.filter(m=>m.phase===phase&&!validMatch(m)&&m.a!==m.b&&
+   const groups=pendingPhases.map(([phase,label])=>({label,rows:matches.filter(m=>m.phase===phase&&(phase==='regular'||season.status==='playoffs')&&!validMatch(m)&&m.a!==m.b&&
      roster.has(m.a)&&roster.has(m.b)&&(m.a===name||m.b===name)).sort((a,b)=>Number(a.id)-Number(b.id))}));
    const count=groups.reduce((sum,g)=>sum+g.rows.length,0);
    head.append(node('h3','','잔여 일정'),node('small','dfl-profile-meta',count+'경기'));section.append(head);
@@ -5431,7 +5432,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
        const link=node('button','dfl-profile-fixture-link','경기 확인 ›');link.type='button';
        link.setAttribute('aria-label',label+' '+opponent+' 경기 확인');
        link.onclick=()=>window.dflOpenProfileFixture(season.season_id,m.id,name);
-       row.append(team,link);list.append(row);
+       row.dataset.fixtureId=String(m.id);row.append(team,link);list.append(row);
      }
    }
    return section;
@@ -5623,7 +5624,36 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
      DFLBestXI.history(name,xi);
      DFLHonours.profile(cloudClient,name,awards);
    }
+   // Bind to the profile instance. Replacing the profile also removes its refresh handler.
+   let displayed=null,refreshing=false;
+   root.addEventListener('dfl-fixtures-refresh',async event=>{
+     if(refreshing||!displayed||selected!=='current'||!root.getClientRects().length)return;
+     const sid=Number(picker.value),version=ticket;
+     if(sid!==displayed.season.season_id||displayed.season.status==='completed')return;
+     if(event.detail===4&&sid!==4)return;
+     refreshing=true;
+     try{
+       const current=sid===4?await window.dflReadSeason4?.():null;
+       let season=current?.season;
+       if(sid!==4){
+         const {data,error}=await cloudClient.from('v144_seasons').select('season_id,status,participants').eq('season_id',sid).maybeSingle();
+         if(error)return;
+         season=data;
+       }
+       if(!season||season.season_id!==sid||version!==ticket||!body.isConnected)return;
+       results.delete(sid);
+       const matches=await seasonMatches(sid);
+       if(version!==ticket||!body.isConnected)return;
+       const next={season:{season_id:sid,status:season.status,participants:season.participants},matches};
+       if(JSON.stringify(next)===JSON.stringify(displayed))return;
+       seasons=seasons.map(x=>x.season_id===sid?next.season:x);
+       displayed=next;
+       seasonView(body,next.season,matches,name);
+     }catch{/* Keep the last valid view until the next visible refresh. */}
+     finally{refreshing=false;}
+   });
    async function draw(){
+     displayed=null;
      const n=++ticket;picker.hidden=selected==='career';
      root.closest('[data-v1402-panel]')?.classList.toggle('career-active',selected==='career');
      const active=()=>root.isConnected&&n===ticket;
@@ -5650,7 +5680,10 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
        // Active seasons must not reuse an older per-profile snapshot when switching tabs.
        if(season.status!=='completed')results.delete(season.season_id);
        const matches=season.season_id===3?state.matches.map(m=>({...m,phase:'regular'})):await seasonMatches(season.season_id);
-       if(active())seasonView(body,season,matches,name);
+       if(active()){
+         displayed={season:{season_id:season.season_id,status:season.status,participants:season.participants},matches};
+         seasonView(body,season,matches,name);
+       }
        entries().then(rows=>{
          if(active())paintMedals(rows);
        }).catch(()=>{});
@@ -6286,6 +6319,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
     const shouldRender=force||!loadedAt||seasonChanged||changed.size||admin!==me();
     season=nextSeason;matches=nextMatches;syncStates=nextSync;admin=me();loadedAt=Date.now();
     replayAvailability=nextAvailability;
+    if(seasonChanged||changed.size)document.getElementById('v142Career')?.dispatchEvent(new CustomEvent('dfl-fixtures-refresh',{detail:4}));
     if(season){homeResults();paintHomeSeason(season);homeStatusAt=loadedAt;}
     if(shouldRender){
      render();
@@ -6375,7 +6409,9 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   }
  }
  function refreshVisibleSeason(){
-  if(!document.hidden&&!busy&&season4Visible())load(false);
+  if(document.hidden||busy)return;
+  if(season4Visible())load(false);
+  document.getElementById('v142Career')?.dispatchEvent(new Event('dfl-fixtures-refresh'));
  }
  window.setInterval(refreshVisibleSeason,cacheAge);
  window.addEventListener('focus',refreshVisibleSeason);

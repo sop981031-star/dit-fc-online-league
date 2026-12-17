@@ -89,3 +89,9 @@ for(const sid of [4,5]){
  if(sid===4){assert.equal(row.open,true);assert.equal(renderCount,1);assert.equal(loaded,1);assert.deepEqual(Array.from(window.filters()),['all','A','','all']);}
 }
 console.log('PASS: S4 and S5+ exact fixture navigation and S4 filter reset');
+
+const cups=['ucl','uel','supercup'].map((phase,i)=>match(20+i,phase,'final','A','B'));
+const cupPanel=remainingSchedule(season,cups,'A');
+assert.equal(rows(cupPanel).length,3);
+for(const label of ['챔피언스리그','유로파리그','슈퍼컵'])assert.ok(cupPanel.textContent.includes(label));
+assert.equal(rows(remainingSchedule({...season,status:'active'},cups,'A')).length,0);
