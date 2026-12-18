@@ -239,3 +239,10 @@ body:has(#fixtures.active .match-focus[open]) :is(#v140Sub,#v14034SeasonHub) {di
 .career-record summary:after {content:"⌄";margin-left:8px}
 .career-record[open] summary:after {content:"⌃"}
 .career-record summary b {margin-left:auto}
+
+/* Preserve the badge footprint and initials fallback around loaded crests. */
+html.dfl-v15 body .branding-badge:has(> img) {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
