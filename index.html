@@ -2047,6 +2047,7 @@ function renderProfile(name){
   const standings=table();
   const row=standings.find(x=>x.name===name);
   if(!row && !window.v1461PlayerNames?.includes(name) && !DFLLegacy.names.includes(name))return;
+  window.dflBeforeProfile?.(name);
   const rank=row?standings.findIndex(x=>x.name===name)+1:0;
   const season3Row=row||{mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,gd:0};
   const matches=state.matches.filter(m=>done(m)&&(m.a===name||m.b===name)).sort((a,b)=>{
@@ -2114,6 +2115,7 @@ function renderProfile(name){
   document.getElementById('profileOverlay').style.display='flex';
   window.v1294LoadProfile?.(name);
   window.v1305ShowProfile?.(name);
+  window.dflAfterProfile?.();
 }
 function v118RenderRoster(){
  const target=document.getElementById('v118Roster');if(!target)return;
@@ -2165,7 +2167,7 @@ document.getElementById('export').onclick=()=>{let blob=new Blob([JSON.stringify
 document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();document.getElementById('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.matches))throw Error();state={...state,...x,admin:true};persist();alert('백업 파일을 불러왔습니다.')}catch(err){alert('올바른 백업 파일이 아닙니다.')}};
 document.getElementById('reset').onclick=()=>{if(!state.admin)return alert('관리자 로그인이 필요합니다.');if(confirm('정규 리그의 모든 경기 점수를 초기화할까요? 필요하면 먼저 백업을 내보내세요.')){state.matches=DATA.matches.map(x=>({...x,sa:null,sb:null}));persist()}};
 document.addEventListener('click',e=>{let el=e.target.closest('[data-profile]');if(el)renderProfile(el.dataset.profile)});document.addEventListener('click',e=>{const target=e.target.closest('[data-remaining-match]');if(!target)return;const id=Number(target.dataset.remainingMatch),owner=target.dataset.remainingPlayer;if(!Number.isInteger(id)||!DATA.teams.includes(owner))return;document.getElementById('profileOverlay').style.display='none';activate('fixtures');matchView='pending';document.getElementById('matchPlayerFilter').value=owner;document.getElementById('searchTeam').value='';renderFixtures();const fixtures=[...document.querySelectorAll('#fixtureList .fixture')];const pending=[...state.matches].filter(m=>!done(m)&&(m.a===owner||m.b===owner)).sort((a,b)=>a.num-b.num);const index=pending.findIndex(m=>m.num===id);const card=fixtures[index];if(card){card.classList.add('v114-target');card.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>card.classList.remove('v114-target'),3500)}else document.getElementById('fixtureList').scrollIntoView({behavior:'smooth',block:'start'});});
-document.getElementById('closeProfile').onclick=()=>document.getElementById('profileOverlay').style.display='none';document.getElementById('profileOverlay').onclick=e=>{if(e.target.id==='profileOverlay')e.currentTarget.style.display='none'};document.getElementById('lockTournament').onclick=()=>{if(!state.admin)return alert('관리자 로그인이 필요합니다.');if(state.matches.some(m=>!done(m)))return alert('정규리그 45경기를 모두 완료한 뒤 확정할 수 있습니다.');if(state.brackets.locked)return;if(!confirm('최종 순위를 기준으로 챔피언스리그·유로파리그 대진을 확정하고 토너먼트를 시작할까요? 시작 후 대진은 자동 변경되지 않습니다.'))return;seedBracket();state.brackets.locked=true;persist()};
+document.getElementById('lockTournament').onclick=()=>{if(!state.admin)return alert('관리자 로그인이 필요합니다.');if(state.matches.some(m=>!done(m)))return alert('정규리그 45경기를 모두 완료한 뒤 확정할 수 있습니다.');if(state.brackets.locked)return;if(!confirm('최종 순위를 기준으로 챔피언스리그·유로파리그 대진을 확정하고 토너먼트를 시작할까요? 시작 후 대진은 자동 변경되지 않습니다.'))return;seedBracket();state.brackets.locked=true;persist()};
 clubPickerInit();
 
 // V8: read-only featured match summary, draws from existing in-memory state.
@@ -6241,6 +6243,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    invalidateFixture(m.id);
    if(view==='matches')fixtureView=action==='reset'?'pending':'done';
    await load();
+   window.dispatchEvent(new CustomEvent('dfl-result-saved',{detail:String(m.id)}));
    status.textContent=action==='reset'?'결과 삭제 완료 · 미완료 경기로 복원했습니다.':'경기 결과를 저장했습니다.';
   }catch(e){status.textContent='처리 실패: '+e.message;alert(status.textContent);}
   finally{busy=false;}
@@ -6629,8 +6632,15 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
   return row;
  }
  let officialScope='all',officialPlayer='',officialOpponent='';
+ window.dflLeagueView=()=>({view,rankingView,awardView,officialScope,officialPlayer,officialOpponent,fixtureView});
+ window.dflRestoreLeague=s=>{
+  if(!s)return;
+  ({view,rankingView,awardView,officialScope,officialPlayer,officialOpponent,fixtureView}=s);
+  if(season4Visible()){window.v149SwitchS4(view);render();}
+ };
  window.dflOpenProfileFixture=async function(sid,id,owner){
   if(!Number.isInteger(sid)||sid<4||!/^\d+$/.test(String(id)))return;
+  window.dflFixtureEntry?.(sid,id);
   const profile=document.getElementById('profileOverlay');
   if(profile)profile.style.display='none';
   const route='season'+sid+'/matches';
@@ -7208,6 +7218,21 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
 </script>
 
 <style id="v145AppStyles">
+#dflDetailNav {display:none}
+@media(max-width:767px){
+ body.dfl-detail {--detail-height:calc(44px + env(safe-area-inset-top,0px))}
+ body.dfl-detail #dflDetailNav:not([hidden]) {position:fixed;inset:0 0 auto;z-index:1200;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding-top:env(safe-area-inset-top,0px);height:var(--detail-height);background:#040b17;color:#f1f4f8;box-shadow:0 1px #20334d;text-align:center;font:700 14px var(--sans);letter-spacing:.05em}
+ #dflDetailNav button {height:44px;font:22px var(--sans);background:none;border:none;color:#d8ba7c;cursor:pointer}
+ #dflDetailNav button:last-child {font-size:17px;color:#f1f4f8}
+ body.dfl-detail :is(.match-return,.profile-return,.v145-toolbar,.dfl-global-header) {display:none!important}
+ body.dfl-profile-open {overflow:hidden}
+ html.dfl-v15 body.dfl-profile-open #profileOverlay .v1402-tabs {top:-13px;background:#040b17!important}
+ html.dfl-v15 body.dfl-profile-open #profileOverlay {top:var(--detail-height);z-index:1100}
+ html.dfl-v15 body.dfl-profile-open #profileOverlay .profilebox {height:calc(100dvh - var(--detail-height));max-height:calc(100dvh - var(--detail-height));overscroll-behavior:contain}
+ body.dfl-detail:not(.dfl-profile-open) main.wrap {padding-top:var(--detail-height)!important}
+ body.dfl-detail .match-focus {scroll-margin-top:var(--detail-height)}
+}
+
 /* PWA navigation controls: scoped, no changes to season / match layouts */
 .v145-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 11px;min-height:35px}
 .v145-toolbar button{font:inherit;font-size:12px;font-weight:750;min-height:37px;padding:8px 12px;border:1px solid #44617b;border-radius:9px;color:#edd39c;background:#112b44}
@@ -7246,6 +7271,7 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
      tab=DFLCompetition.route.test(path)?path:leagueTabs.has(bits[1])?bits[1]:'current';
      if(tab==='season4'&&['standings','matches','awards'].includes(bits[2]))tab+='/'+bits[2];
    }
+   if(section==='league'&&bits[1]==='season4'&&bits[2]==='matches'&&/^\d+$/.test(bits[3]))return {section,tab:'season4/matches',kind:'match',official:true,matchId:bits[3]};
    if(section==='friendly')tab=friendlyTabs.has(bits[1])?bits[1]:'home';
    if(section==='players'&&bits[1]==='profile'&&bits[2])return {section,tab,kind:'profile',name:decode(bits.slice(2).join('/'))};
    if(section==='friendly'&&bits[1]==='matches'&&bits[2])return {section,tab:'fixtures',kind:'match',matchId:decode(bits.slice(2).join('/'))};
@@ -7254,6 +7280,8 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
  const make=(section,tab='')=>'#/'+section+((section==='league'||section==='friendly')?'/'+(tab||'home'):'');
  function setHash(route,mode='push'){
    if(restoring||!route)return;
+   if(current&&route!==current.url)endChain();
+   if(!current)++revision;
    if(location.hash===route){updateBack();return;}
    if(mode==='replace')history.replaceState({ditRoute:true},'',route);
    else history.pushState({ditRoute:true},'',route);
@@ -7268,32 +7296,252 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    else window.v143Navigate(section);
    lastBase={section,tab};
  }
- function openProfile(name,attempt=0){
-   if(!name)return;
-   if(typeof window.renderProfile==='function')window.renderProfile(name);
-   else if(attempt<8)setTimeout(()=>openProfile(name,attempt+1),150);
+ // One browser entry per detail. Keep UI state in memory, never in storage or the URL.
+ const overlay=document.getElementById('profileOverlay'),box=overlay.querySelector('.profilebox');
+ const title=document.getElementById('profileName'),content=document.getElementById('profileContent');
+ const strip=document.createElement('nav');
+ strip.id='dflDetailNav';strip.setAttribute('aria-label','상세 화면');strip.hidden=true;
+ strip.innerHTML='<button type="button" aria-label="뒤로가기">←</button><strong></strong><button type="button" aria-label="상세 화면 모두 닫기">✕</button>';
+ document.body.append(strip);
+ const records=new Map(), mobile=matchMedia('(max-width:767px)');
+ let current=null,serial=0,leaving=false,revision=0,opening=false;
+ const session=Date.now().toString(36);
+ const focused=()=>document.querySelector('.section.active details.v130-match[open].match-focus');
+ const visibleProfile=()=>overlay.style.display==='flex';
+ const scroll=y=>window.scrollTo({top:y,behavior:'instant'});
+ function paintDetail(){
+   const kind=current?.kind;
+   strip.hidden=!kind;
+   strip.querySelector('strong').textContent=kind==='profile'?'참가자 프로필':'MATCH CENTER';
+   document.body.classList.toggle('dfl-detail',!!kind);
+   document.body.classList.toggle('dfl-profile-open',!!kind&&visibleProfile());
  }
- function openMatch(id,attempt=0){
-   if(!id)return;
-   const target=[...document.querySelectorAll('#fixtures details.v130-match')].find(d=>d.querySelector('[data-v130-match-id]')?.dataset.v130MatchId===id);
-   if(target){target.open=true;target.scrollIntoView({block:'center',behavior:'instant'});return;}
-   if(attempt<12)setTimeout(()=>openMatch(id,attempt+1),250);
+ function capture(frame){
+   frame.y=scrollY;
+   frame.focus=document.activeElement;
+   if(frame.kind==='profile'||frame.inside){
+     frame.top=box.scrollTop;
+     frame.tab=content.querySelector('[data-v1402-tab][aria-selected=true]')?.dataset.v1402Tab;
+   }
+   if(!frame.kind){
+     frame.base=document.body.classList.contains('v149-season4')&&document.querySelector('#v144Panel')?.closest('.section.active')?{section:'league',tab:'season4'}:{...lastBase};
+     frame.section=document.querySelector('.section.active')?.id;
+     frame.search=document.getElementById('v140Search').value;
+     frame.league=window.dflLeagueView();
+     frame.expanded=[...document.querySelectorAll('.rank-name[aria-expanded=true]')].map(b=>b.textContent);
+   }
+ }
+ function write(frame,replace=false){
+   frame.key=session+'-'+(++serial);
+   records.set(frame.key,frame);
+   history[replace?'replaceState':'pushState']({ditRoute:true,dfl:frame.key},'',frame.url);
+   current=frame;updateBack();
+ }
+ function enter(frame){
+   ++revision;
+   // A new push discards the browser's forward entries and their detached panels.
+   if(current){
+     const chain=new Set();for(let item=current;item;item=item.prev)chain.add(item);
+     for(const [key,item] of records)if(!chain.has(item))records.delete(key);
+   }else records.clear();
+   if(!current){
+     const root={url:location.hash||'#/home',depth:0};
+     write(root,true);
+   }
+   capture(current);
+   frame.prev=current;frame.depth=current.depth+1;
+   if(frame.kind==='match'&&!current.kind&&current.base.section==='home'&&frame.row?.closest('#fixtures')){
+     current.forceBase=true;
+   }
+   write(frame);paintDetail();
+ }
+ function leave(all=false){
+   if(leaving||!current?.kind)return;
+   leaving=true;
+   history.go(all?-current.depth:-1);
+ }
+ window.addEventListener('dfl-result-saved',event=>{
+   if(current?.row?.dataset.v147Official===event.detail&&!current.row.isConnected)leave();
+ });
+ strip.firstElementChild.onclick=()=>leave();
+ strip.lastElementChild.onclick=()=>leave(true);
+ document.getElementById('closeProfile').onclick=()=>leave();
+ overlay.onclick=e=>{if(e.target===overlay)leave(true)};
+ window.dflBeforeProfile=name=>{
+   if(opening||leaving||current?.kind==='profile'&&current.name===name)return;
+   const parent=current;
+   enter({kind:'profile',name,url:'#/players/profile/'+encode(name)});
+   // Keep the original panels (including their listeners and form selections).
+   let owner=parent;
+   while(owner?.kind==='match')owner=owner.prev;
+   if(owner?.kind==='profile'&&!owner.nodes){
+     owner.nodes=[...content.childNodes];owner.classes=content.className;
+   }
+   box.scrollTop=0;
+ };
+ window.dflAfterProfile=()=>{paintDetail();if(mobile.matches)strip.firstElementChild.focus({preventScroll:true})};
+ window.dflFixtureEntry=(sid,id)=>{
+   if(current?.kind!=='profile')return;
+   enter({kind:'match',sid,id:String(id),url:'#/league/season'+sid+'/matches',fixture:true});
+   overlay.style.display='none';
+   paintDetail();
+ };
+ function rowId(row){return row.dataset.v147Official||row.querySelector('[data-v130-match-id]')?.dataset.v130MatchId}
+ function rowKey(row){return (row.dataset.v147Official?'official:':'friendly:')+rowId(row)}
+ function clearRow(row){
+   if(!row)return;
+   row.classList.remove('match-focus');
+   row.closest('.v130-shell')?.querySelector(':scope > .match-return')?.remove();
+   row.open=false;
+ }
+ function showRow(row){
+   const shell=row.closest('.v130-shell');
+   if(shell&&row.closest('#fixtures')&&!shell.querySelector(':scope > .match-return')){
+     const btn=document.createElement('button');btn.type='button';btn.className='match-return';
+     btn.textContent=row.dataset.v147Official?'‹ 리그 · 일정·결과':'‹ 친선전 · 일정';
+     btn.onclick=()=>leave();shell.prepend(btn);
+   }
+   row.classList.add('match-focus');
+   current.row=row;current.matchKey=rowKey(row);
+   paintDetail();
+   if(mobile.matches)strip.firstElementChild.focus({preventScroll:true});
+   if(row.closest('#fixtures .v130-match-list')&&row.dataset.completed==='true')scroll(0);
+   else row.scrollIntoView({block:'start',behavior:'instant'});
+ }
+ function matchEntry(row){
+   if(!rowId(row)||!row.closest('.section.active,#profileOverlay')||!row.getClientRects().length)return;
+
+   const inside=!!row.closest('#profileOverlay');
+   if(inside&&!visibleProfile())return;
+   if(current?.kind==='profile'&&!inside){
+     // A background refresh can remount a match under the profile.
+     if(current.prev?.matchKey===rowKey(row))current.prev.row=row;
+     return;
+   }
+   if(current?.kind==='match'&&current.matchKey===rowKey(row)){
+     if(current.row!==row)showRow(row);
+     return;
+   }
+   const id=rowId(row),official=!!row.dataset.v147Official;
+   enter({kind:'match',id,row,inside,official,matchKey:rowKey(row),
+     url:official?'#/league/season4/matches/'+encode(id):'#/friendly/matches/'+encode(id)});
+   if(!official||row.dataset.completed==='true')showRow(row);
+   else row.scrollIntoView({block:'center',behavior:'instant'});
+ }
+ document.addEventListener('toggle',event=>{
+   const row=event.target;
+   if(!row.matches?.('details.v130-match')||!row.isConnected||leaving)return;
+   if(!row.open){
+     if(current?.row===row)leave();
+     return;
+   }
+   if(current?.fixture&&current.id===row.dataset.v147Official){
+     if(current.row!==row){
+       if(row.dataset.completed==='true')showRow(row);
+       else current.row=row;
+     }
+     return;
+   }
+   matchEntry(row);
+ },true);
+ function endChain(){
+   ++revision;
+   clearRow(current?.row||focused());
+   overlay.style.display='none';current=null;paintDetail();
+ }
+ function restoreFrame(target){
+   const old=current,token=++revision;
+   if(old?.kind==='profile'&&old!==target){
+     old.nodes=[...content.childNodes];old.classes=content.className;
+   }
+   current=target;
+   if(old?.row&&old!==target&&target.prev!==old)clearRow(old.row);
+   if(!target.kind){
+     for(let item=old;item?.kind;item=item.prev)if(item.row?.open)clearRow(item.row);
+     overlay.style.display='none';
+     clearRow(focused());
+     const base=target.base;
+     if(target.section!==document.querySelector('.section.active')?.id||target.rebuild||target.forceBase){
+       restoring=true;
+       try{
+         document.getElementById('v140Search').value=target.search;
+         go(base.section,base.tab);
+         window.dflRestoreLeague(target.league);
+         document.querySelectorAll('.rank-name[aria-expanded=false]').forEach(b=>{
+           if(target.expanded.includes(b.textContent))b.click();
+         });
+       }finally{restoring=false;}
+       target.rebuild=false;
+     }
+   }else if(target.kind==='profile'){
+     if(target.nodes){
+       title.textContent=target.name;content.className=target.classes;
+       content.replaceChildren(...target.nodes);delete target.nodes;refreshClubViews();
+     }else if(title.textContent!==target.name||!content.children.length){
+       opening=true;try{renderProfile(target.name)}finally{opening=false}
+       if(target.tab)document.getElementById('v1402-tab-'+target.tab)?.click();
+     }
+     overlay.style.display='flex';
+   }else{
+     overlay.style.display=target.inside?'flex':'none';
+     if(target.inside&&target.prev.nodes){
+       title.textContent=target.prev.name;content.className=target.prev.classes;
+       content.replaceChildren(...target.prev.nodes);delete target.prev.nodes;refreshClubViews();
+     }
+     if(target.row?.isConnected&&(target.inside||target.row.closest('.section.active'))){
+       target.row.open=true;
+       if(target.row.dataset.completed==='true'||!target.row.dataset.v147Official)showRow(target.row);
+     }
+     else if(target.fixture)window.dflOpenProfileFixture(target.sid,target.id,target.prev.name);
+     else{
+       if(target.official&&!document.querySelector('#fixtures.active [data-v147-official]')){
+         restoring=true;try{go('league','season4/matches')}finally{restoring=false}
+       }
+       findMatch(target.id,target.official,token);
+     }
+   }
+   paintDetail();updateBack();
+   const position=()=>{
+     if(token!==revision||current!==target)return;
+     if(target.top!=null)box.scrollTop=target.top;
+     if(target.y!=null)scroll(target.y);
+   };
+   target.focus?.isConnected&&target.focus.focus({preventScroll:true});
+   position();requestAnimationFrame(position);
+ }
+ function findMatch(id,official,token,attempt=0){
+   if(token!==revision)return;
+   const row=[...document.querySelectorAll('.section.active details.v130-match')].find(d=>rowKey(d)===(official?'official:':'friendly:')+id);
+   if(row){row.open=true;return;}
+   if(attempt<40)setTimeout(()=>findMatch(id,official,token,attempt+1),150);
  }
  function restore(){
+   leaving=false;
+   const target=records.get(history.state?.dfl);
+   if(target){if(current!==target)restoreFrame(target);return;}
+   endChain();
+   const r=parse(),token=revision;
    restoring=true;
-   const r=parse();
    try{
-     const profile=document.getElementById('profileOverlay');if(profile)profile.style.display='none';
-     document.querySelectorAll('#fixtures details.v130-match[open]').forEach(d=>d.open=false);
+     if(r.kind!=='page')history.replaceState({ditRoute:true},'',make(r.section,r.tab));
      go(r.section,r.tab);
-     if(r.kind==='profile')setTimeout(()=>openProfile(r.name),180);
-     if(r.kind==='match')setTimeout(()=>openMatch(r.matchId),220);
-   }finally{setTimeout(()=>{restoring=false;updateBack()},0)}
+   }finally{restoring=false;updateBack()}
+   if(r.kind==='profile'){
+     const open=(n=0)=>{
+       if(token!==revision||current?.kind)return;
+       renderProfile(r.name);
+       if(!visibleProfile()&&n<30)setTimeout(()=>open(n+1),150);
+     };open();
+   }
+   if(r.kind==='match')findMatch(r.matchId,r.official,token);
  }
  function pageRoute(section,tab){return make(valid.has(section)?section:'home',tab||'home')}
  // Functions invoked externally (the v14.4 season manager, Hall of Fame, news and shortcuts).
  const oldNavigate=window.v143Navigate;
  if(typeof oldNavigate==='function')window.v143Navigate=function(section,tab){
+   if(current?.fixture){
+     let base=current;while(base.prev)base=base.prev;base.rebuild=true;
+   }
    const value=oldNavigate(section,tab);
    if(!restoring){lastBase={section,tab:tab||'home'};setHash(pageRoute(section,tab));}
    return value;
@@ -7305,60 +7553,13 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
    const main=el.closest('[data-v140-main]');if(main){const section=main.dataset.v140Main;const tab=section==='league'?'current':'home';setTimeout(()=>{lastBase={section,tab};setHash(pageRoute(section,tab))},0);return;}
    const sub=el.closest('[data-v140-child]');if(sub){const section=document.querySelector('#v140Nav [aria-current="page"]')?.dataset.v140Main||lastBase.section;const tab=sub.dataset.v140Child.startsWith('s4-')?'season4':sub.dataset.v140Child;setTimeout(()=>{lastBase={section,tab};setHash(pageRoute(section,tab))},0);return;}
    const route=el.closest('[data-v140-route]');if(route){const [section,tab]=route.dataset.v140Route.split(':');setTimeout(()=>{lastBase={section,tab};setHash(pageRoute(section,tab))},0);return;}
-   const match=el.closest('[data-v141-match-id]');if(match){const id=match.dataset.v141MatchId;setTimeout(()=>setHash('#/friendly/matches/'+encode(id)),20);return;}
-   const profile=el.closest('[data-v140-player],[data-profile]');if(profile){const name=profile.dataset.v140Player||profile.dataset.profile;if(name)setTimeout(()=>setHash('#/players/profile/'+encode(name)),0);return;}
-   if(el.closest('[data-v141-my-profile]')){setTimeout(()=>{const name=document.getElementById('profileName')?.textContent?.trim();if(name)setHash('#/players/profile/'+encode(name))},50);return;}
-   if(el.closest('#closeProfile')&&parse().kind==='profile'){setTimeout(()=>{history.back()},0);return;}
  },false);
- // Keep the selected card mounted so roster events and the replay cache survive the transition.
- const positions=new WeakMap();
- document.addEventListener('toggle',event=>{
-   const row=event.target;
-   if(!row.matches?.('#fixtures .v130-match-list > details.v130-match')||!row.isConnected)return;
-   if(row.dataset.completed!=='true'&&!row.querySelector('[data-v130-match-id]'))return;
-   const shell=row.closest('.v130-shell');if(!shell)return;
-   if(!row.open){
-     row.classList.remove('match-focus');
-     shell.querySelector(':scope > .match-return')?.remove();
-     if(positions.has(row)&&row.closest('.section.active')&&!restoring){
-       row.querySelector('summary').focus({preventScroll:true});
-       window.scrollTo({top:positions.get(row),behavior:'instant'});
-     }
-     positions.delete(row);return;
-   }
-   if(row.classList.contains('match-focus'))return;
-   positions.set(row,window.scrollY);
-   const back=document.createElement('button');back.type='button';back.className='match-return';
-   back.textContent=row.dataset.v147Official?'‹ 리그 · 일정·결과':'‹ 친선전 · 일정';
-   back.onclick=()=>{row.open=false};
-   shell.prepend(back);
-   row.classList.add('match-focus');
-   if(row.closest('.section.active')){window.scrollTo({top:0,behavior:'instant'});back.focus({preventScroll:true});}
- },true);
- // Other profile-opening paths and friendly match-detail toggles, including the legacy roster.
- const overlay=document.getElementById('profileOverlay');
- if(overlay){new MutationObserver(()=>{
-   if(restoring)return;
-   if(overlay.style.display==='flex'){
-     const name=document.getElementById('profileName')?.textContent?.trim();
-     if(name&&parse().kind!=='profile')setHash('#/players/profile/'+encode(name));
-   }
- }).observe(overlay,{attributes:true,attributeFilter:['style']});}
- document.addEventListener('toggle',event=>{
-   if(restoring)return;
-   const details=event.target;if(!details.matches?.('#fixtures details.v130-match'))return;
-   if(details.open){const id=details.querySelector('[data-v130-match-id]')?.dataset.v130MatchId;
-     if(id)setHash('#/friendly/matches/'+encode(id));}
-   else if(parse().kind==='match')setHash('#/friendly/fixtures','replace');
- },true);
- window.addEventListener('popstate',restore);
- window.addEventListener('hashchange',()=>{if(!restoring)restore()});
+ // popstate precedes hashchange during traversal. Only handle a new hash once.
+ let handled=location.href;
+ window.addEventListener('popstate',()=>{restore();handled=location.href});
+ window.addEventListener('hashchange',()=>{if(location.href!==handled){restore();handled=location.href}});
  back.addEventListener('click',()=>{
-   const r=parse();
-   if(r.kind==='profile'||r.kind==='match'){
-     if(history.length>1){history.back();return;}
-     setHash(r.kind==='profile'?'#/players':'#/friendly/fixtures','replace');restore();return;
-   }
+   if(current?.kind){leave();return;}
    if(history.length>1)history.back();else {setHash('#/home','replace');restore();}
  });
  // Optional install CTA. Browsers without beforeinstallprompt can still use their Share/Add-to-Home-Screen menu.
@@ -7368,7 +7569,9 @@ body.v144-active #v14034Season4 .v14034-prep-actions{display:none!important}
  // Do not cache authentication or Supabase responses; service worker contains only an offline fallback.
  if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(e=>console.warn('PWA service worker:',e)));
  if(!location.hash||!location.hash.startsWith('#/'))setHash('#/home','replace');
- setTimeout(restore,250);
+ if('scrollRestoration' in history)history.scrollRestoration='manual';
+ const initial=location.href,initialRevision=revision;
+ setTimeout(()=>{if(initial===location.href&&!current&&initialRevision===revision)restore()},250);
 })();
 </script>
 <style id="v1461-style">
