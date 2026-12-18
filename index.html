@@ -1682,10 +1682,10 @@ async function initCloud(){
   if(!error&&data&&data.payload){const x=data.payload;state.matches=DATA.matches.map(m=>({...m,...((x.matches||[]).find(z=>z.num===m.num)||{})}));state.scorers=x.scorers||{};state.brackets=x.brackets||{};state.playerClubs=x.playerClubs||{};cloudReady=true;}
   else {console.warn('Cloud state not loaded',error);status.textContent='온라인 설정 확인 필요'}
   const {data:sessionData}=await cloudClient.auth.getSession();currentUser=sessionData?.session?.user||null;state.admin=await checkAdmin(currentUser);render();
-  cloudClient.channel('league-state-live').on('postgres_changes',{event:'*',schema:'public',table:'league_state',filter:'id=eq.1'},payload=>{if(!payload.new?.payload)return;const x=payload.new.payload;state.matches=DATA.matches.map(m=>({...m,...((x.matches||[]).find(z=>z.num===m.num)||{})}));state.scorers=x.scorers||{};state.brackets=x.brackets||{};state.playerClubs=x.playerClubs||{};localStorage.setItem(STORE,JSON.stringify({...state,admin:false}));render()}).subscribe();
+  cloudClient.channel('league-state-live').on('postgres_changes',{event:'*',schema:'public',table:'league_state',filter:'id=eq.1'},payload=>{if(!payload.new?.payload)return;const x=payload.new.payload;state.matches=DATA.matches.map(m=>({...m,...((x.matches||[]).find(z=>z.num===m.num)||{})}));state.scorers=x.scorers||{};state.brackets=x.brackets||{};state.playerClubs=x.playerClubs||{};refreshClubViews();localStorage.setItem(STORE,JSON.stringify({...state,admin:false}));render()}).subscribe();
   cloudClient.auth.onAuthStateChange(async(_event,session)=>{currentUser=session?.user||null;state.admin=await checkAdmin(currentUser);render();});
-  await clubRefresh();
   cloudClient.channel('dit-club-preferences').on('postgres_changes',{event:'*',schema:'public',table:CLUB_PREF_TABLE},()=>clubRefresh()).subscribe();
+  await clubRefresh();
 }
 function toast(){const t=document.getElementById('toast');t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',1100)}
 function done(m){return Number.isFinite(m.sa)&&Number.isFinite(m.sb)}
@@ -1718,8 +1718,8 @@ let pendingClubId='';
 // v11.8.2 club selections: dedicated RLS-protected table; NEVER write to league_state.
 const CLUB_PREF_TABLE='league_club_preferences';
 let clubOverrides={};
-let clubPrefsLoaded=false;
-function clubChosenId(name){return Object.prototype.hasOwnProperty.call(clubOverrides,name) ? clubOverrides[name] : ((state.playerClubs||{})[name]||'');}
+let clubPrefsLoaded=false,clubPrefsFailed=false;
+function clubChosenId(name){if(cloudClient&&!clubPrefsLoaded)return "";return Object.prototype.hasOwnProperty.call(clubOverrides,name) ? clubOverrides[name] : ((state.playerClubs||{})[name]||'');}
 function clubEditableName(){return v115Member && (window.v1461PlayerNames||DATA.teams).includes(v115Member.player_name) ? v115Member.player_name : '';}
 function clubCanEdit(){return !!state.admin || !!clubEditableName();}
 function clubUpdateAccess(){
@@ -1733,21 +1733,59 @@ function clubUpdateAccess(){
  else if(permitted.length)sel.value=permitted[0];
  sel.disabled=!state.admin;
 }
-let clubRows;
+let clubRows,clubRequest=0,clubSaveVersion=0;
+const clubSavedAt=new Map();
+// Refresh mounted views without re-opening the profile, losing tab state or fetching stats.
+function refreshClubViews(){
+ const brands=new Map();
+ for(const badge of document.querySelectorAll('.branding-badge[data-club-owner]')){
+  const name=badge.dataset.clubOwner;
+  if(!brands.has(name))brands.set(name,teamBrand(name));
+  const brand=brands.get(name);
+  if(badge.dataset.clubKey===brand.key)continue;
+  badge.dataset.clubKey=brand.key;
+  badge.title=brand.club;
+  badge.style.setProperty('--club-color',brand.color);
+  badge.innerHTML=clubLabel(brand);
+ }
+ const hero=document.querySelector('.v9-profile-hero');
+ if(hero){
+  const brand=teamBrand(hero.dataset.owner);
+  hero.style.setProperty('--team-color',brand.color);
+  hero.querySelector('.v9-profile-copy p').textContent=brand.club;
+  const mark=hero.querySelector('.v9-profile-watermark');
+  if((mark?.getAttribute('src')||'')!==brand.emblem){
+   mark?.remove();
+   hero.insertAdjacentHTML('afterbegin',clubWatermark(brand));
+  }
+ }
+ for(const label of document.querySelectorAll('#v140Roster [data-club-label]')){
+  label.textContent=teamBrand(label.dataset.clubLabel).club;
+ }
+}
 function applyClubRows(){
  if(!clubRows)return;
  const next=Object.fromEntries(clubRows.filter(x=>(window.v1461PlayerNames||DATA.teams).includes(x.player_name)).map(x=>[x.player_name,x.club_id||'']));
  const changed=!clubPrefsLoaded||Object.keys(next).length!==Object.keys(clubOverrides).length||
   Object.keys(next).some(name=>next[name]!==clubOverrides[name]);
  clubOverrides=next;clubPrefsLoaded=true;
- if(changed)render();
+ if(changed)refreshClubViews();
  if(document.getElementById('clubOverlay').classList.contains('open'))clubPickerSync();
 }
 async function clubRefresh(){
  if(!cloudClient)return;
+ const request=++clubRequest,version=clubSaveVersion;
  const {data,error}=await cloudClient.from(CLUB_PREF_TABLE).select('player_name,club_id');
- if(error){console.warn('구단 설정 조회 실패:',error.message);return;}
- clubRows=data||[];
+ if(request!==clubRequest)return;
+ if(error){
+  console.warn('구단 설정 조회 실패:',error.message);
+  if(!clubPrefsLoaded){clubPrefsFailed=true;refreshClubViews();}
+  return;
+ }
+ // Preserve local saves made during this read without dropping other players' updates.
+ const protectedNames=new Set([...clubSavedAt].filter(([,v])=>v>version).map(([name])=>name));
+ clubRows=[...(data||[]).filter(row=>!protectedNames.has(row.player_name)),
+           ...(clubRows||[]).filter(row=>protectedNames.has(row.player_name))];
  applyClubRows();
 }
 let activeTeamKind='club';
@@ -1821,14 +1859,47 @@ async function clubPickerSave(clear){
   const {error}=await cloudClient.from(CLUB_PREF_TABLE)
     .upsert({player_name:name,club_id:value,updated_at:new Date().toISOString()},{onConflict:'player_name'});
   if(error)throw error;
-  clubOverrides[name]=value;
-  render();clubPickerSync();
+  clubSavedAt.set(name,++clubSaveVersion);
+  clubRows=clubRows.filter(row=>row.player_name!==name);
+  clubRows.push({player_name:name,club_id:value});
+  applyClubRows();
+  clubPickerSync();
   status.textContent='구단 설정이 저장되었습니다.';
  }catch(e){console.error('club save failed',e);status.textContent='저장에 실패했습니다. 계정 권한이나 SQL 설정을 확인해 주세요. '+(e.message||'');}
  finally{btn.disabled=false;clearBtn.disabled=false;}
 }
-function teamBrand(name){const idx=DATA.teams.indexOf(name);const custom=TEAM_BRANDING[name]||{};const chosen=CLUBS.find(c=>c.id===clubChosenId(name));return {short:custom.short||'---',club:chosen?.name||custom.club||'DIT LEAGUE',color:custom.color||BRAND_COLORS[(idx<0?0:idx)%BRAND_COLORS.length],emblem:chosen?.crest||custom.emblem||''}}
-function crest(name,size='mini'){const b=teamBrand(name);const label=b.emblem?`<img src="${esc(b.emblem)}" alt="${esc(b.club)} 엠블럼" loading="lazy" onerror="this.style.display='none';this.parentElement.textContent='${esc(b.short)}'">`:esc(b.short);return `<span class="branding-badge ${size}" style="--club-color:${esc(b.color)}" title="${esc(b.club)}">${label}</span>`}
+// The catalog has no color field. Use shared kit-inspired accents by team ID.
+const clubAccents=new Map();
+for(const [color,ids] of Object.entries({
+ '#d92b3b':'57 402 354 64 66 351 71 77 78 79 298 87 89 559 98 104 107 5890 3 5 721 10 17 15 16 28 1 44 548 521 522 529 512 525 533 519',
+ '#2456a6':'1048 397 61 62 80 82 88 92 102 103 7397 108 487 2 7 524 523 576 1045',
+ '#80bde4':'65 558 110 113 516','#802e49':'58 328 563 81 100 586 545',
+ '#e7eaf0':'63 341 73 86 95 109 112 115 19 532','#248454':'285 90 471 12 18 11',
+ '#efbd36':'76 263 94 450 4 546 543','#7943ac':'99 511',
+ '#323844':'1044 67 457 20'
+}))for(const id of ids.split(' '))clubAccents.set('fd-'+id,color);
+for(const [color,codes] of Object.entries({
+ '#d92b3b':'gb-eng es pt be hr ch dk no pl tr at cz rs gb-wls hu kr cn ir ae jo id th vn cl pe py us ca cr pa ma eg gh tn',
+ '#2456a6':'fr it gb-sct gr sk si fi is jp uz hn sv cd',
+ '#efe9de':'de nz', '#ed8327':'nl ci', '#efbd36':'se ua ro au br co ec jm za ml',
+ '#248454':'ie sa iq bo mx sn ng dz cm', '#802e49':'qa ve', '#80bde4':'ar uy fj'
+}))for(const code of codes.split(' '))clubAccents.set('nt-'+code,color);
+function teamBrand(name){
+ const custom=TEAM_BRANDING[name]||{}, chosen=clubById(clubChosenId(name));
+ const loading=cloudClient&&!clubPrefsLoaded;
+ return {key:loading?'pending':chosen?.id||'none',short:custom.short||'---',
+  club:loading?(clubPrefsFailed?'조회 실패':'…'):chosen?.name||custom.club||'DIT LEAGUE',
+  color:loading?'#9BAABC':clubAccents.get(chosen?.id)||custom.color||BRAND_COLORS[Math.max(0,DATA.teams.indexOf(name))%BRAND_COLORS.length],
+  emblem:loading?'':chosen?.crest||custom.emblem||''};
+}
+function clubWatermark(brand){
+ return brand.emblem?`<img class="v9-profile-watermark" src="${esc(brand.emblem)}" alt="" aria-hidden="true" onerror="this.remove()">`:'';
+}
+function clubLabel(b){return b.emblem?`<img src="${esc(b.emblem)}" alt="${esc(b.club)} 엠블럼" loading="lazy" onerror="this.style.display='none';this.parentElement.textContent='${esc(b.short)}'">`:esc(b.short)}
+function crest(name,size='mini'){
+ const b=teamBrand(name);
+ return `<span class="branding-badge ${size}" data-club-owner="${esc(name)}" data-club-key="${esc(b.key)}" style="--club-color:${esc(b.color)}" title="${esc(b.club)}">${clubLabel(b)}</span>`;
+}
 function nameWithCrest(name,reverse=false){return `<span class="team-ident ${reverse?'reverse':''}">${crest(name)}<span class="clickname" data-profile="${esc(name)}">${esc(name)}</span></span>`}
 
 function table(){let o={};DATA.teams.forEach(n=>o[n]={name:n,mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});state.matches.forEach(m=>{if(!done(m)||!o[m.a]||!o[m.b])return;let a=o[m.a],b=o[m.b];a.mp++;b.mp++;a.gf+=m.sa;a.ga+=m.sb;b.gf+=m.sb;b.ga+=m.sa;if(m.sa>m.sb){a.w++;a.pts+=3;b.l++}else if(m.sa<m.sb){b.w++;b.pts+=3;a.l++}else{a.d++;b.d++;a.pts++;b.pts++}});return Object.values(o).map(t=>({...t,gd:t.gf-t.ga})).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf||a.name.localeCompare(b.name,'ko'))}
@@ -2018,7 +2089,7 @@ function renderProfile(name){
   const brand=teamBrand(name);
   document.getElementById('profileName').textContent=name;
   document.getElementById('profileContent').innerHTML=`
-    <div class="v9-profile-hero" style="--team-color:${esc(brand.color)}">${brand.emblem?`<img class="v9-profile-watermark" src="${esc(brand.emblem)}" alt="" aria-hidden="true" onerror="this.onerror=null;this.outerHTML='<span class=&quot;cup-photo-fallback&quot;>🏆</span>'">`:''}${crest(name,'large')}<div class="v9-profile-copy"><small>DIT FC ONLINE LEAGUE · PLAYER</small><h3>${esc(name)}</h3><p>${esc(brand.club)}</p><span class="v9-profile-meta">공식 리그 · 친선전 · 선수단</span><div class="dfl-career-medals"><span class="v6-rank-chip" id="dflCareerTitles" hidden></span><span class="v6-rank-chip dfl-career-silver" id="dflCareerRunnersUp" hidden></span></div></div></div>
+    <div class="v9-profile-hero" data-owner="${esc(name)}" style="--team-color:${esc(brand.color)}">${clubWatermark(brand)}${crest(name,'large')}<div class="v9-profile-copy"><small>DIT FC ONLINE LEAGUE · PLAYER</small><h3>${esc(name)}</h3><p>${esc(brand.club)}</p><span class="v9-profile-meta">공식 리그 · 친선전 · 선수단</span><div class="dfl-career-medals"><span class="v6-rank-chip" id="dflCareerTitles" hidden></span><span class="v6-rank-chip dfl-career-silver" id="dflCareerRunnersUp" hidden></span></div></div></div>
     <div class="v6-profile-metrics">
       <div class="v6-profile-metric highlight"><small>${state.matches.every(done)?'시즌 3 정규리그 최종 순위':'시즌 3 정규리그 현재 순위'}</small><strong>${row?rank+"위":"—"}</strong></div>
       <div class="v6-profile-metric highlight"><small>${state.matches.every(done)?'최종 승점':'승점'}</small><strong>${season3Row.pts} PTS</strong></div>
@@ -5219,7 +5290,7 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    for(const n of names){const b=document.createElement('button');b.type='button';b.className='club-person';b.dataset.v140Player=n;
      const ident=document.createElement('span');ident.className='club-ident';
      const badge=document.createElement('span');badge.innerHTML=crest(n);const span=document.createElement('span');span.textContent=n;ident.append(badge,span);
-     const meta=document.createElement('span');meta.className='club-meta';const strong=document.createElement('strong');strong.textContent=n;const club=document.createElement('small');club.textContent=players().includes(n)?teamBrand(n)?.club||'구단 미설정':'과거 대회 참가';meta.append(strong,club);ident.replaceChildren(badge,meta);const e=document.createElement('em');e.textContent='›';b.append(ident,e);box.append(b);}
+     const meta=document.createElement('span');meta.className='club-meta';const strong=document.createElement('strong');strong.textContent=n;const club=document.createElement('small');if(players().includes(n))club.dataset.clubLabel=n;club.textContent=players().includes(n)?teamBrand(n)?.club||'구단 미설정':'과거 대회 참가';meta.append(strong,club);ident.replaceChildren(badge,meta);const e=document.createElement('em');e.textContent='›';b.append(ident,e);box.append(b);}
  }
  function renderPreview(){
    // V14.2: no partial participant previews on the home page.
