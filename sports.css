@@ -246,3 +246,34 @@ html.dfl-v15 body .branding-badge:has(> img) {
   border-color: transparent;
   box-shadow: none;
 }
+
+/* Larger unframed crests in tables and results. Emphasize only identity views. */
+.rank-grid .rank-name { --crest-size:29px }
+.v130-match > summary .v130-team { --crest-size:30px }
+.v130-match[open] > summary .v130-team { --crest-size:54px }
+.club-person { --crest-size:40px }
+html.dfl-v15 body #profileOverlay #profileContent .v9-profile-hero:has(.branding-badge > img) {
+  --crest-size:66px;
+  grid-template-columns:var(--crest-size) minmax(0,1fr)!important;
+}
+html.dfl-v15 body :is(.rank-grid .rank-name,.v130-match > summary .v130-team,.club-person,#profileOverlay #profileContent .v9-profile-hero) .branding-badge[data-club-owner]:has(> img) {
+  position:relative;
+  width:var(--crest-size)!important;
+  height:var(--crest-size)!important;
+  border:0;
+  overflow:visible;
+}
+html.dfl-v15 body :is(.rank-grid .rank-name,.v130-match > summary .v130-team,.club-person,#profileOverlay #profileContent .v9-profile-hero) .branding-badge > img {
+  position:relative;
+  width:100%;
+  height:100%;
+  padding:0;
+  object-fit:contain;
+}
+:is(.v130-match[open] > summary .v130-team,.club-person,.v9-profile-hero) .branding-badge:has(> img)::before {
+  content:"";
+  position:absolute;
+  inset:-42%;
+  pointer-events:none;
+  background:radial-gradient(color-mix(in srgb,var(--club-color) 34%,transparent),transparent 70%);
+}
