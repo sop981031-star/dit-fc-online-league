@@ -74,7 +74,7 @@ with verified as (select * from dfl_stats_private.sources where season_id=p_seas
  classes as (
  select owner,person,array_agg(card order by n desc,last_used desc nulls last,card) cards from cards group by owner,person),
  primary_role as (select owner,person,min(pos) pos from roles where preference=1 group by owner,person having count(*)=1),
- groups(pos,slot,capacity) as (values (0,'GK',1),(7,'LB',1),(8,'LB',1),(1,'CB',2),(4,'CB',2),(5,'CB',2),(6,'CB',2),(2,'RB',1),(3,'RB',1),(9,'MF',3),(10,'MF',3),(11,'MF',3),(13,'MF',3),(14,'MF',3),(15,'MF',3),(18,'MF',3),(16,'LW',1),(19,'LW',1),(27,'LW',1),(21,'ST',1),(24,'ST',1),(25,'ST',1),(26,'ST',1),(12,'RW',1),(17,'RW',1),(23,'RW',1)),
+ groups(pos,slot,capacity) as (values (0,'GK',1),(7,'LB',1),(8,'LB',1),(1,'CB',2),(4,'CB',2),(5,'CB',2),(6,'CB',2),(2,'RB',1),(3,'RB',1),(9,'MF',3),(10,'MF',3),(11,'MF',3),(13,'MF',3),(14,'MF',3),(15,'MF',3),(18,'MF',3),(16,'LW',1),(19,'LW',1),(27,'LW',1),(20,'ST',1),(21,'ST',1),(22,'ST',1),(24,'ST',1),(25,'ST',1),(26,'ST',1),(12,'RW',1),(17,'RW',1),(23,'RW',1)),
  pool as (select e.*,p.pos,g.slot,g.capacity,c.cards from eligible e join primary_role p using(owner,person) join groups g using(pos) join classes c using(owner,person)),
  ranked as (select *,rank() over(partition by slot order by score desc,average desc,games desc) place,
  count(*) over(partition by slot,score,average,games) peers,
