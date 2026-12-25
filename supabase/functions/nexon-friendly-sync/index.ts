@@ -1,3 +1,4 @@
+import { teamGoals } from '../_shared/score.mjs';
 // V14.6.0 — Recent-only 1v1 friendly sync. Official league matches are never imported as friendlies.
 // API game times are UTC. Only matches from the last 36 hours are eligible for a new import.
 // IMPORTANT: This endpoint MUST retain x-friendly-sync-secret authentication. Verify JWT is OFF
@@ -20,7 +21,7 @@ function parseMatchDate(value:any):string|null{
  const zoned=/(?:Z|[+-]\d\d:?\d\d)$/i.test(normalized)?normalized:normalized+'Z';
  const ms=Date.parse(zoned);return Number.isFinite(ms)?new Date(ms).toISOString():null;
 }
-function summary(p:any){return {nickname:String(p.nickname||''),goals:n(p.shoot?.goalTotal),shoot_total:n(p.shoot?.shootTotal),shoot_effective:n(p.shoot?.effectiveShootTotal),possession:n(p.matchDetail?.possession),pass_total:n(p.pass?.passTry),pass_success:n(p.pass?.passSuccess),players:(Array.isArray(p.player)?p.player:[]).slice(0,30).map((s:any)=>({sp_id:n(s.spId),sp_position:n(s.spPosition),sp_grade:n(s.spGrade),rating:n(s.status?.spRating),goals:n(s.status?.goal),assists:n(s.status?.assist)})).filter((x:any)=>Number.isSafeInteger(x.sp_id)&&x.sp_id>0),timeline_source:projectTimelineSource(p)};}
+function summary(p:any,other:any){return {nickname:String(p.nickname||''),goals:teamGoals(p,other),shoot_total:n(p.shoot?.shootTotal),shoot_effective:n(p.shoot?.effectiveShootTotal),possession:n(p.matchDetail?.possession),pass_total:n(p.pass?.passTry),pass_success:n(p.pass?.passSuccess),players:(Array.isArray(p.player)?p.player:[]).slice(0,30).map((s:any)=>({sp_id:n(s.spId),sp_position:n(s.spPosition),sp_grade:n(s.spGrade),rating:n(s.status?.spRating),goals:n(s.status?.goal),assists:n(s.status?.assist)})).filter((x:any)=>Number.isSafeInteger(x.sp_id)&&x.sp_id>0),timeline_source:projectTimelineSource(p)};}
 async function api(path:string){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const res=await fetch('https://open.api.nexon.com'+path,{headers:{'x-nxopen-api-key':secret('NEXON_OPEN_API_KEY')},signal:controller.signal});if(!res.ok)throw Error('NEXON HTTP '+res.status);return await res.json();}finally{clearTimeout(timer);}}
 Deno.serve(async request=>{
  if(request.method!=='POST')return respond({ok:false,error:'POST only'},405);
@@ -78,7 +79,7 @@ Deno.serve(async request=>{
    if(error)throw error;
    job=claimed;
    if(!job)return respond({ok:true,state:'idle'});
-   const result=await scanOfficial(job,api,parseMatchDate,(side:any)=>({...summary(side),yashin_gks:projectGoalkeepers(side),advanced_source:projectAdvancedSource(side)}));
+   const result=await scanOfficial(job,api,parseMatchDate,(side:any,other:any)=>({...summary(side,other),yashin_gks:projectGoalkeepers(side),advanced_source:projectAdvancedSource(side)}));
    const {data:state,error:finish}=await finishJob(job,result.candidates,result.scans);
    if(finish)throw finish;
    if(state!=='linked')console.info('Official sync deferred',JSON.stringify({
@@ -142,12 +143,12 @@ Deno.serve(async request=>{
     if(!participants[0].name||!participants[1].name||participants[0].name===participants[1].name){skipped++;await remember(id);continue;}
     const first=participants[0],second=participants[1];
     const [left,right]=String(first.name).localeCompare(String(second.name),'ko')<=0?[first,second]:[second,first];
-    const sa=n(left.info.shoot?.goalTotal),sb=n(right.info.shoot?.goalTotal);
+    const sa=teamGoals(left.info,right.info),sb=teamGoals(right.info,left.info);
     if(sa===null||sb===null||![sa,sb].every(v=>Number.isInteger(v)&&v>=0&&v<=99)){skipped++;await remember(id);continue;}
     // Recheck official links immediately before writing. Existing official match rows are never touched.
     const {data:nowOfficial,error:officialErr}=await db.rpc('dfl_official_reserved_ids',{p_ids:[id]});
     if(officialErr)throw officialErr;if(nowOfficial?.length){skipped++;continue;}
-    const stats={match_id:id,match_type:40,match_date:date,player_a:left.name,player_b:right.name,a:summary(left.info),b:summary(right.info)};
+    const stats={match_id:id,match_type:40,match_date:date,player_a:left.name,player_b:right.name,a:summary(left.info,right.info),b:summary(right.info,left.info)};
     const save=await db.rpc('dfl_save_friendly',{p_stats:stats,p_left:left.info.ouid,p_right:right.info.ouid});
     if(save.error){if(save.error.code==='23505'){skipped++;continue;}throw save.error;}if(!save.data){skipped++;continue;}imported++;
    }catch(e){errors++;console.error('Recent match import failed',id,String(e));}

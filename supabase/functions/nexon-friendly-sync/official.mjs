@@ -13,7 +13,7 @@ function classify(raw, job, id, time, summarize) {
   const sides = [home, away];
   if (sides.some(p => p.matchDetail?.matchEndType == null)) return null;
   if (sides.some(p => p.matchDetail.matchEndType !== 0)) return false;
-  const [a, b] = sides.map(p => ({...summarize(p), match_end_type: p.matchDetail.matchEndType}));
+  const [a, b] = sides.map((p, i) => ({...summarize(p, sides[1-i]), match_end_type: p.matchDetail.matchEndType}));
   if (a.goals == null || b.goals == null) return null;
   if (a.goals !== job.home_score || b.goals !== job.away_score) return false;
   if ([a,b].some(p => !p.players.some(x => Number.isInteger(x.sp_id) && x.sp_id > 0 && x.rating > 0 && x.rating <= 10))) return null;

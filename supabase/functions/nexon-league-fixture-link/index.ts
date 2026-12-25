@@ -1,3 +1,4 @@
+import { teamGoals } from '../_shared/score.mjs';
 // V12.9.6 - draft fixture linking, no official score mutations.
 // Secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, NEXON_OPEN_API_KEY.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -44,7 +45,7 @@ Deno.serve(async(req:Request)=>{
    const record=await response.json(),infos=Array.isArray(record?.matchInfo)?record.matchInfo:[];
    const ia=infos.find((p:any)=>p?.ouid===a.ouid),ib=infos.find((p:any)=>p?.ouid===b.ouid);
    if(infos.length!==2||!ia||!ib||Number(record.matchType)!==40)return err(req,'해당 경기는 두 참가자의 스페셜 매치 클래식 1:1이 아닙니다.',409);
-   const scoreA=num(ia.shoot?.goalTotal),scoreB=num(ib.shoot?.goalTotal);
+   const scoreA=teamGoals(ia,ib),scoreB=teamGoals(ib,ia);
    if(scoreA===null||scoreB===null)return err(req,'경기 스코어를 확인할 수 없습니다.',422);
    return reply(req,{ok:true,test_only:true,match_id:String(input.match_id),match_date:record.matchDate||null,player_a:pA,player_b:pB,score_a:scoreA,score_b:scoreB,notice:'실제 넥슨 경기 일치 검증 성공 · 저장하지 않았습니다.'});
   }
@@ -122,12 +123,12 @@ Deno.serve(async(req:Request)=>{
   const detail=await apiRes.json();const infos=Array.isArray(detail?.matchInfo)?detail.matchInfo:[];
   const a=infos.find((p:any)=>p?.ouid===accA.ouid),b=infos.find((p:any)=>p?.ouid===accB.ouid);
   if(infos.length!==2||!a||!b||Number(detail.matchType)!==40)return err(req,'스페셜 매치 클래식 1:1 또는 참가자 OUID가 일치하지 않습니다.',409);
-  const summarize=(p:any)=>({
-   nickname:String(p.nickname||''),goals:num(p.shoot?.goalTotal),shoot_total:num(p.shoot?.shootTotal),shoot_effective:num(p.shoot?.effectiveShootTotal),
+  const summarize=(p:any,other:any)=>({
+   nickname:String(p.nickname||''),goals:teamGoals(p,other),shoot_total:num(p.shoot?.shootTotal),shoot_effective:num(p.shoot?.effectiveShootTotal),
    yashin_gks:projectGoalkeepers(p),timeline_source:projectTimelineSource(p),possession:num(p.matchDetail?.possession),pass_total:num(p.pass?.passTry),pass_success:num(p.pass?.passSuccess),
    players:(Array.isArray(p.player)?p.player:[]).slice(0,30).map((x:any)=>({sp_id:num(x.spId),sp_position:num(x.spPosition),sp_grade:num(x.spGrade),rating:num(x.status?.spRating),goals:num(x.status?.goal),assists:num(x.status?.assist)})).filter((x:any)=>x.sp_id!==null)
   });
-  const sa=summarize(a),sb=summarize(b);
+  const sa=summarize(a,b),sb=summarize(b,a);
   const advanced = detail.matchId===matchId && [a,b].every(side=>side.matchDetail?.matchEndType===0);
   if(sa.goals===null||sb.goals===null||!Number.isInteger(sa.goals)||!Number.isInteger(sb.goals)||sa.goals<0||sb.goals<0||sa.goals>99||sb.goals>99)return err(req,'넥슨에서 정상적인 경기 스코어를 확인할 수 없습니다.',422);
   // Prevent a matchId being assigned to any other fixture, including concurrent requests (DB UNIQUE).

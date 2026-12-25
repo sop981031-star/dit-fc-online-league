@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {teamGoals} from '../supabase/functions/_shared/score.mjs';
+const side=(goalTotal,goalTotalDisplay,ownGoal,shootOutScore=0)=>({shoot:{goalTotal,goalTotalDisplay,ownGoal,shootOutScore}});
+const a=side(3,3,1), b=side(7,8,0);
+assert.deepEqual([teamGoals(a,b),teamGoals(b,a)],[3,8]);
+assert.equal(b.shoot.goalTotal,7);
+assert.equal(teamGoals(side(8,8,0),a),8);
+assert.equal(teamGoals(side(7,9,0),a),null);
+assert.equal(teamGoals(side(7,8,0,1),a),7);
+assert.equal(teamGoals(side(0,2,1),side(2,3,2)),2);
+assert.equal(teamGoals(side(2),side(0)),2);
+assert.equal(teamGoals({},a),null);
