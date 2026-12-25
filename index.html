@@ -4664,21 +4664,29 @@ body.v12910-preseason .section.active>.v12910-pane{display:block}
    const missing='<p class="dfl-goal-timeline-note">득점 기록 미수집</p>';
    const timeline=m.goal_timeline;
    if(!timeline)return missing;
-   if(timeline.status!=='verified'){
+   const partial=timeline.status==='own_goal_partial';
+   if(!partial&&timeline.status!=='verified'){
      const note=timeline.status==='own_goal_unattributed'?'자책골 시각·선수 기록 미제공':'득점 기록 확인 필요';
      return `<p class="dfl-goal-timeline-note">${note}</p>`;
    }
-   if(!timeline.events?.length)return m.score_a===0&&m.score_b===0?'<p class="dfl-goal-timeline-note">득점 없음</p>':missing;
+   if(!partial&&!timeline.events?.length)return m.score_a===0&&m.score_b===0?'<p class="dfl-goal-timeline-note">득점 없음</p>':missing;
    const sides=m.timelineReversed?['b','a']:['a','b'];
    const columns=sides.map((side,index)=>{
-     const rows=timeline.events.filter(goal=>goal.side===side).map(goal=>{
+     let rows=timeline.events.filter(goal=>goal.side===side).map(goal=>{
        const name=`<span>${safe(playerName(goal.sp_id))}</span>`;
        const time=`<span class="dfl-goal-timeline-time">${safe(goal.time_label)} ${goal.period.startsWith('extra_time')?'연장 ':''}<span aria-hidden="true">⚽</span></span>`;
        return `<li>${index===0?name+time:time+name}</li>`;
      }).join('');
+     // Own goals are reported on the conceding side, without a timestamp.
+     const own=side==='a'?timeline.own_goals_b:timeline.own_goals_a;
+     if(partial&&Number.isInteger(own)&&own>0){
+       const label=`<span>상대 자책골 ${own}골</span>`;
+       const mark='<span class="dfl-goal-timeline-time">OG</span>';
+       rows+=`<li style="border-top:1px dashed #375872;margin-top:4px;padding-top:4px">${index===0?label+mark:mark+label}</li>`;
+     }
      return `<ol aria-label="${safe(index===0?m.player_a:m.player_b)} 득점 기록">${rows}</ol>`;
    }).join('');
-   return `<div class="dfl-goal-timeline" role="group" aria-label="득점 타임라인">${columns}</div>`;
+   return `<div class="dfl-goal-timeline" role="group" aria-label="득점 타임라인">${columns}</div>${partial?'<p class="dfl-goal-timeline-note">자책골은 시각과 선수 정보가 없어 별도로 표시해요.</p>':''}`;
  }
  function matchTabs(root,m){
    const view=root.querySelector('.v1304-detail'),card=root.closest('details');
