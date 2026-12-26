@@ -6,6 +6,8 @@ const respond=(obj:Record<string,unknown>,status=200)=>new Response(JSON.stringi
 const BUCKET='dit-news-media', DRAFTS='dit-news-drafts';
 const POST='id,title,category,status,is_pinned,created_by,created_at,draft_revision';
 const WITH_IMAGES=`${POST},media_news_images(path,sort_order)` as const;
+// Set only through Supabase Auth administration. User metadata is untrusted.
+const DRAFT_AUTOMATION_ACTIONS = new Set(['permissions', 'list_drafts', 'get_draft', 'stage_image', 'save_draft']);
 const CATEGORIES=new Set(['리그','친선전','선수','공지','기타']);
 const uuid=(s:unknown)=>typeof s==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s);
 Deno.serve(async(req)=>{
@@ -25,8 +27,11 @@ Deno.serve(async(req)=>{
    db.from('league_admins').select('user_id').eq('user_id',user.id).maybeSingle(),
    db.from('media_news_editors').select('user_id').eq('user_id',user.id).maybeSingle()
   ]);
+  const draftAutomation = user.app_metadata?.dfl_newsroom_role === 'draft_automation';
+  if(draftAutomation && !DRAFT_AUTOMATION_ACTIONS.has(action))
+   return respond({ok:false,error:'Action is outside the draft automation scope'},403);
   if(adminError||editorError)return respond({ok:false,error:'Permission lookup failed'},500);
-  const isAdmin=!!a,canEdit=isAdmin||!!e;
+  const isAdmin=!draftAutomation&&!!a,canEdit=isAdmin||!!e||draftAutomation;
   if(action==='permissions')return respond({ok:true,is_admin:isAdmin,can_edit:canEdit});
   if(!canEdit)return respond({ok:false,error:'News editor permission required'},403);
   if(action==='grant'||action==='revoke'){
@@ -75,6 +80,7 @@ Deno.serve(async(req)=>{
   if(!uuid(payload.id))return respond({ok:false,error:'Invalid post ID'},400);
   const {data:post,error:findError}=await db.from('media_news_posts').select(WITH_IMAGES).eq('id',payload.id).maybeSingle();
   if(findError)throw findError;
+  if(draftAutomation&&post?.status==='published')return respond({ok:false,error:'Published articles are outside the draft scope'},403);
   if(post&&!isAdmin&&post.created_by!==user.id)return respond({ok:false,error:'이 기사에 대한 편집 권한이 없습니다.'},403);
   if(!post&&!['stage_image','save_draft'].includes(action))
    return action==='delete'?respond({ok:true}):respond({ok:false,error:'기사를 찾을 수 없습니다.'},404);
@@ -109,7 +115,7 @@ Deno.serve(async(req)=>{
       !Array.isArray(paths)||paths.length<1||paths.length>8||paths.some(x=>typeof x!=='string'||x.length>240))
     return respond({ok:false,error:'제목, 분류와 이미지 1~8장을 확인해 주세요.'},400);
    const result=await transaction('save',{p_expected:payload.expected??null,p_revision:payload.revision,
-    p_title:title,p_category:category,p_pinned:!!payload.pinned,p_paths:paths});
+    p_title:title,p_category:category,p_pinned:!draftAutomation&&!!payload.pinned,p_paths:paths});
    if(result.ok)await remove(DRAFTS,result.cleanup||[]);
    return respond(result,result.status||200);
   }
